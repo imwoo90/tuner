@@ -226,6 +226,7 @@ async fn handle_early_args(args: &[String]) -> Result<Option<()>, String> {
     let has = |f: &str| args.iter().any(|a| a == f);
     if has("--doctor") { setup::doctor_fix::run_doctor_cli(args)?; }
     else if has("--vault") { security::vault_cli::run_vault_cli(args).await?; }
+    else if has("--office") { messenger::web::office::cli::run_office_cli(args).await?; }
     else if has("--dashboard") { messenger::web::cli_dash::run_dashboard_cli(args).await?; }
     else if has("--help") || has("-h") {
         println!("tuner {} (verified agy: {})\nUsage: tuner [OPTIONS]\n\nOptions:\n  --setup            Run the interactive configuration wizard\n  --doctor [--fix]   Check (and optionally install) required tools & dependencies\n  --dashboard        Issue a single-use Web Dashboard Magic Link (--profile, --set-pin)\n  --install-systemd  Register tuner as a systemd user service\n  --upgrade          Upgrade tuner to the latest release\n  --vault <subcmd>   Manage per-profile vault credentials (list|auth|session|exec)\n  --version, -V      Print version information\n  --help, -h         Print help information", env!("CARGO_PKG_VERSION"), env!("TUNER_VERIFIED_AGY_VERSION"));

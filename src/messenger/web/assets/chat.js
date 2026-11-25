@@ -15,7 +15,9 @@ export function createChatController({
   onRefreshSessions,
   onTelegramConnected,
   getActiveTransport,
-  getPreferredTgChatId
+  getPreferredTgChatId,
+  getOfficeBots,
+  getDraftOwnerBotId
 }) {
   const els = {
     scrollWrap: document.getElementById("chat-scroll"),
@@ -83,6 +85,7 @@ export function createChatController({
     draft: { provider: "antigravity", model: "", effort: "" },
     messages: [],
     liveStream: "",
+    liveBotStreams: new Map(),
     activeAsk: null,
     selectedIndices: new Set(),
     pendingFiles: [],
@@ -145,9 +148,12 @@ export function createChatController({
       div.title = ts;
       div.innerHTML = `<div class="msg-body">${renderMarkdown(m.text || "")}</div>${filesHtml}`;
     } else {
+      const speakerLabel = m.bot_name
+        ? `${escapeHtml(m.bot_avatar || "🤖")} ${escapeHtml(m.bot_name)}${m.bot_id ? ` <span class="mono muted">@${escapeHtml(m.bot_id)}</span>` : ""}`
+        : "Tuner";
       div.innerHTML = `
         <div class="msg-meta">
-          <span>Tuner</span>
+          <span>${speakerLabel}</span>
           <span class="msg-time">${escapeHtml(ts)}</span>
         </div>
         <div class="msg-body">${renderMarkdown(m.text || "")}</div>
@@ -321,14 +327,23 @@ export function createChatController({
   }
 
   function renderLiveStream() {
-    if (state.managingEngines || !state.liveStream) {
+    const hasMulti = state.liveBotStreams.size > 0;
+    if (state.managingEngines || (!state.liveStream && !hasMulti)) {
       els.liveBubble.classList.add("hidden");
-      if (!state.liveStream) els.liveBody.innerHTML = "";
+      els.liveBody.innerHTML = "";
       return;
     }
     const stick = isNearBottom();
     els.liveBubble.classList.remove("hidden");
-    els.liveBody.innerHTML = renderMarkdown(state.liveStream);
+    if (hasMulti) {
+      els.liveBody.innerHTML = Array.from(state.liveBotStreams.values())
+        .map(
+          (st) => `<div class="multi-bot-stream-item"><div class="msg-meta"><span>${escapeHtml(st.avatar)} ${escapeHtml(st.name)} <span class="mono muted">@${escapeHtml(st.botId)}</span> · ${escapeHtml(t("streaming"))}</span></div><div>${renderMarkdown(st.text || "")}</div></div>`
+        )
+        .join("<hr style=\"border:none;border-top:1px solid var(--border);margin:8px 0;\">");
+    } else {
+      els.liveBody.innerHTML = renderMarkdown(state.liveStream);
+    }
     if (stick) scrollToBottom();
   }
 
@@ -570,6 +585,7 @@ export function createChatController({
     }
     state.messages = [];
     state.liveStream = "";
+    state.liveBotStreams.clear();
     state.activeAsk = null;
     state.pendingFiles = session?.pending_attachments ? [...session.pending_attachments] : [];
     slashCtrl.closeMenu();
@@ -700,6 +716,7 @@ export function createChatController({
     getProvider: () => activeProv(),
     getCommands: () => state.commandCatalog[activeProv()] || [],
     getModels: () => state.modelCatalog[activeProv()] || [],
+    getOfficeBots: () => (typeof getOfficeBots === "function" ? getOfficeBots() : []),
     onRunBuiltin: runBuiltinSlash
   });
 
@@ -711,6 +728,7 @@ export function createChatController({
     const effort = !els.selEffort?.disabled && els.selEffort?.value ? els.selEffort.value : null;
     const tr = typeof getActiveTransport === "function" ? getActiveTransport() : "web";
     const prefChat = tr === "tg" && typeof getPreferredTgChatId === "function" ? getPreferredTgChatId() : null;
+    const ownerBot = tr === "web" && typeof getDraftOwnerBotId === "function" ? getDraftOwnerBotId() : "default";
     const res = await apiFetch("/dashboard/api/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -721,7 +739,8 @@ export function createChatController({
         topic_name: title,
         provider: prov,
         model,
-        effort
+        effort,
+        owner_bot_id: ownerBot
       })
     });
     if (!res.ok) return null;
@@ -852,6 +871,30 @@ export function createChatController({
     } else if (ev.type === "stream_delta") {
       state.liveStream = ev.text || "";
       renderLiveStream();
+    } else if (ev.type === "office_bot_delta") {
+      state.liveBotStreams.set(ev.bot_id, {
+        botId: ev.bot_id,
+        name: ev.bot_name || ev.bot_id,
+        avatar: ev.bot_avatar || "🤖",
+        text: ev.text || ""
+      });
+      renderLiveStream();
+    } else if (ev.type === "office_bot_result") {
+      state.liveBotStreams.delete(ev.bot_id);
+      renderLiveStream();
+      if (ev.text) {
+        state.messages.push({
+          sender: "bot",
+          bot_id: ev.bot_id,
+          bot_name: ev.bot_name,
+          bot_avatar: ev.bot_avatar,
+          text: ev.text,
+          files: ev.files || [],
+          timestamp: ev.timestamp,
+          is_success: !ev.is_error
+        });
+        renderMessages(true);
+      }
     } else if (ev.type === "ask_question") {
       state.activeAsk = ev;
       state.session.asking = true;

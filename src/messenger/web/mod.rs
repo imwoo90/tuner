@@ -23,6 +23,7 @@
 //! - [`cli_dash`] (`cli_dash.rs`): `--dashboard` & `/dashboard`.
 //! - [`events`] (`events.rs`): `WebEventHub` broadcast.
 //! - [`events_bridge`] (`events_bridge.rs`): Telegram/Cron hooks.
+//! - [`office`] (`office/mod.rs`): Multi-bot Virtual Office & `@mention` bus.
 //! - [`provider_install`] (`provider_install.rs`): CLI installer.
 //! - [`provider_oauth`] (`provider_oauth.rs`): PTY OAuth bridge.
 //! - [`provider_oauth_watch`] (`provider_oauth_watch.rs`): OAuth harvester.
@@ -61,6 +62,7 @@ pub mod auth_store;
 pub mod cli_dash;
 pub mod events;
 pub mod events_bridge;
+pub mod office;
 pub mod provider_install;
 pub mod provider_oauth;
 pub mod provider_oauth_watch;
@@ -103,33 +105,33 @@ use std::sync::{Arc, OnceLock};
 use teloxide::Bot;
 use tokio::sync::RwLock;
 
-/// Shared control-plane state powering all `/dashboard` HTTP and WebSocket endpoints.
+/// Shared control-plane state for `/dashboard`.
 pub struct WebAppCtx {
-    /// Active profile name (`default`, etc.).
+    /// Active profile ID.
     pub profile: String,
-    /// Tuner home directory (`~/.tuner`).
+    /// `~/.tuner` root.
     pub tuner_home: PathBuf,
-    /// Per-profile encrypted vault directory.
+    /// Vault directory.
     pub vault_dir: PathBuf,
-    /// Active workspace root directory.
+    /// Workspace directory.
     pub working_dir: PathBuf,
-    /// Loaded profile configuration.
+    /// Profile config.
     pub config: Arc<CliConfig>,
-    /// Shared session manager and `LockPool`.
+    /// Session manager.
     pub sessions: Arc<SessionManager>,
-    /// Shared multi-provider CLI orchestrator.
+    /// CLI orchestrator.
     pub cli: Arc<AntigravityCli>,
-    /// Shared cron manager.
+    /// Cron manager.
     pub cron_manager: Arc<CronManager>,
-    /// Forum topic name cache.
+    /// Topic cache.
     pub topic_cache: Arc<TopicNameCache>,
-    /// Shared internal message bus.
+    /// Internal bus.
     pub bus: Arc<MessageBus>,
-    /// Optional attached Telegram bot handle (`None` in Web-Standalone mode).
+    /// Telegram bot handle.
     pub bot: RwLock<Option<Bot>>,
-    /// Real-time WebSocket event broadcast hub.
+    /// WebSocket event hub.
     pub events: Arc<WebEventHub>,
-    /// Persistent `0600` Web authentication store.
+    /// Web auth store.
     pub auth: Arc<WebAuthStore>,
 }
 
@@ -338,6 +340,7 @@ pub fn dashboard_routes() -> Router {
         .nest("/dashboard/api", api_session_routes().merge(api_ops_routes()))
         .merge(api_providers::provider_routes())
         .merge(api_telegram::telegram_routes())
+        .merge(office::office_routes())
 }
 
 /// Builds an isolated `/dashboard` router with an explicit [`WebAppCtx`] layer (for tests).

@@ -184,6 +184,10 @@ pub async fn execute_web_turn(
     raw_text: String,
     extra_files: Vec<String>,
 ) {
+    if super::office::runner::should_route_via_office(&ctx, &key, &raw_text).await {
+        super::office::runner::dispatch_human_turn_in_office(ctx, key, raw_text, extra_files).await;
+        return;
+    }
     let lock = ctx.sessions.lock_pool.get((key.chat_id, key.topic_id));
     let _topic_guard = lock.lock().await;
     let Ok(Some(mut sess)) = ctx.sessions.get_active(&key).await else {

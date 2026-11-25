@@ -10,9 +10,7 @@
 use super::auth_http::{json_err, require_auth, require_mutation_auth};
 use super::events::emit_session_updated;
 use super::{resolve_ctx, WebAppCtx};
-use crate::messenger::telegram::commands_model::{
-    apply_model_to_active_pty, is_valid_effort_level,
-};
+use crate::messenger::telegram::commands_model::apply_model_to_active_pty;
 use crate::messenger::telegram::commands_provider::switch_session_provider;
 use crate::messenger::telegram::commands_registry::update_chat_commands_for_provider;
 use crate::messenger::telegram::reply_directives::{
@@ -60,6 +58,14 @@ pub struct SessionSummary {
     pub asking: bool,
     /// True when pinned to the top of the sidebar.
     pub pinned: bool,
+    /// Primary / moderator bot ID (`"default"` unless assigned to a specialist).
+    pub owner_bot_id: String,
+    /// Participating actors (`"owner"` and/or `bot_id`s).
+    pub participants: Vec<String>,
+    /// True when created as a bot-only back-office room.
+    pub bot_only: bool,
+    /// True when `@owner` escalation or hop brake awaits owner attention.
+    pub needs_owner_attention: bool,
 }
 
 /// Checks whether `sess` currently has an in-flight turn or active `AskQuestion` state.
@@ -88,8 +94,11 @@ pub async fn build_session_summary(ctx: &WebAppCtx, sess: &SessionData) -> Sessi
     let sid = sess.get_session_id(&prov);
     let count = sess.get_message_count(&prov);
     let (busy, asking) = check_busy_and_asking(ctx, sess).await;
+    let sk = sess.session_key().storage_key();
+    let (office_busy, owner_bot_id, participants, bot_only, needs_owner_attention) =
+        super::office::rooms::resolve_session_office_fields(ctx, &sk, asking).await;
     SessionSummary {
-        session_key: sess.session_key().storage_key(),
+        session_key: sk,
         transport: sess.transport.clone(),
         chat_id: sess.chat_id,
         topic_id: sess.topic_id,
@@ -101,9 +110,13 @@ pub async fn build_session_summary(ctx: &WebAppCtx, sess: &SessionData) -> Sessi
         message_count: count,
         pending_attachments: sess.pending_attachments.clone(),
         last_active: sess.last_active.clone(),
-        busy,
+        busy: busy || office_busy,
         asking,
         pinned: sess.pinned,
+        owner_bot_id,
+        participants,
+        bot_only,
+        needs_owner_attention,
     }
 }
 
@@ -155,6 +168,15 @@ pub struct CreateSessionPayload {
     pub model: Option<String>,
     /// Optional reasoning effort level.
     pub effort: Option<String>,
+    /// Optional specialist bot ID owning this topic (`"default"` when omitted).
+    #[serde(default)]
+    pub owner_bot_id: Option<String>,
+    /// Optional explicit participants list.
+    #[serde(default)]
+    pub participants: Vec<String>,
+    /// True when creating a bot-only room without `"owner"`.
+    #[serde(default)]
+    pub bot_only: bool,
 }
 
 /// Creates a new `web:0:<tid>` or real Telegram `tg:<cid>:<tid>` topic (`POST /dashboard/api/sessions`).
@@ -170,8 +192,18 @@ pub async fn handle_create_session(
     if let Err(r) = require_mutation_auth(&ctx, &headers).await {
         return *r;
     }
+    let owner_bot = payload.owner_bot_id.clone();
+    let req_parts = payload.participants.clone();
+    let bot_only = payload.bot_only;
     match super::tg_topics::create_session_from_payload(&ctx, payload).await {
         Ok(sess) => {
+            super::office::rooms::init_web_session_room_meta(
+                &ctx.tuner_home,
+                &sess,
+                owner_bot,
+                req_parts,
+                bot_only,
+            );
             emit_session_updated(&ctx, &sess, false, false).await;
             (StatusCode::CREATED, Json(build_session_summary(&ctx, &sess).await)).into_response()
         }
@@ -196,31 +228,6 @@ pub struct PatchConfigPayload {
     pub pinned: Option<bool>,
 }
 
-fn validate_model_and_effort(
-    eff_prov: &str,
-    model_opt: Option<&str>,
-    effort_opt: Option<&str>,
-) -> Result<(Option<String>, Option<String>), String> {
-    let target_model = match model_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(raw) => Some(
-            SessionData::canonicalize_model_for_provider(eff_prov, raw)
-                .ok_or_else(|| format!("Model `{raw}` is incompatible with `{eff_prov}`"))?,
-        ),
-        None => None,
-    };
-    let clean_eff = match effort_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(raw) => {
-            let low = raw.to_ascii_lowercase();
-            if !is_valid_effort_level(&low) {
-                return Err(format!("Invalid effort level `{raw}`"));
-            }
-            Some(low)
-        }
-        None => None,
-    };
-    Ok((target_model, clean_eff))
-}
-
 async fn apply_model_and_effort_patch(
     ctx: &WebAppCtx,
     key: &SessionKey,
@@ -228,8 +235,11 @@ async fn apply_model_and_effort_patch(
     payload: &PatchConfigPayload,
 ) -> Result<(), String> {
     let eff_prov = SessionData::effective_provider(&sess.provider, &ctx.config.provider).to_string();
-    let (target_model, clean_eff) =
-        validate_model_and_effort(&eff_prov, payload.model.as_deref(), payload.effort.as_deref())?;
+    let (target_model, clean_eff) = super::api_models::validate_model_and_effort(
+        &eff_prov,
+        payload.model.as_deref(),
+        payload.effort.as_deref(),
+    )?;
     let name_opt = payload.topic_name.as_deref().map(str::trim).filter(|s| !s.is_empty());
     if let Ok(Some(updated)) = ctx
         .sessions

@@ -82,3 +82,29 @@ pub async fn handle_list_models(
     let commands = build_slash_catalog(prov);
     Json(serde_json::json!({ "provider": prov, "models": entries, "commands": commands })).into_response()
 }
+
+/// Validates and canonicalizes optional `(model, effort)` inputs for `eff_prov`.
+pub fn validate_model_and_effort(
+    eff_prov: &str,
+    model_opt: Option<&str>,
+    effort_opt: Option<&str>,
+) -> Result<(Option<String>, Option<String>), String> {
+    let target_model = match model_opt.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => Some(
+            SessionData::canonicalize_model_for_provider(eff_prov, raw)
+                .ok_or_else(|| format!("Model `{raw}` is incompatible with `{eff_prov}`"))?,
+        ),
+        None => None,
+    };
+    let clean_eff = match effort_opt.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => {
+            let low = raw.to_ascii_lowercase();
+            if !crate::messenger::telegram::commands_model::is_valid_effort_level(&low) {
+                return Err(format!("Invalid effort level `{raw}`"));
+            }
+            Some(low)
+        }
+        None => None,
+    };
+    Ok((target_model, clean_eff))
+}

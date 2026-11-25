@@ -1,4 +1,4 @@
-const CACHE_NAME = "tuner-dash-static-v20";
+const CACHE_NAME = "tuner-dash-static-v24";
 const STATIC_ASSETS = [
   "/dashboard/assets/dashboard.css",
   "/dashboard/assets/app.js",
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "/dashboard/assets/inspector.js",
   "/dashboard/assets/onboarding.js",
   "/dashboard/assets/voice.js",
+  "/dashboard/assets/office.js",
   "/dashboard/assets/markdown.js",
   "/dashboard/manifest.webmanifest",
   "/dashboard/icon.svg"

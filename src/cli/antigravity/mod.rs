@@ -153,8 +153,9 @@ impl AntigravityCli {
             ("SSH_CONNECTION".into(), "127.0.0.1 0 127.0.0.1 22".into()),
             ("TUNER_HOME".into(), th.to_string_lossy().into()),
         ]);
-        if let Some(tid) = self.config.topic_id {
-            env.insert("TUNER_TOPIC_ID".into(), tid.to_string());
+        if let Some(tid) = self.config.topic_id { env.insert("TUNER_TOPIC_ID".into(), tid.to_string()); }
+        if let Some((p, _)) = crate::workspace::paths::extract_profile_from_working_dir(&self.config.working_dir) {
+            env.insert("TUNER_BOT_ID".into(), p);
         }
         env
     }

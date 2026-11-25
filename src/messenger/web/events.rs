@@ -43,89 +43,123 @@ pub enum WebEvent {
     },
     /// User prompt accepted from Telegram or Web UI.
     UserMessage {
-        /// Storage key of the target session.
+        /// Session key.
         session_key: String,
-        /// Originating transport (`tg` or `web`).
+        /// Transport (`tg` or `web`).
         source: String,
-        /// Raw message text.
+        /// Message text.
         text: String,
-        /// RFC3339 timestamp.
+        /// Timestamp.
         timestamp: String,
     },
-    /// Incremental streaming text/thinking/tool preview delta.
+    /// Incremental streaming delta.
     StreamDelta {
-        /// Storage key of the target session.
+        /// Session key.
         session_key: String,
-        /// Accumulated streaming markdown preview.
+        /// Preview markdown.
         text: String,
-        /// Provider session identifier, if known.
+        /// Session ID.
         session_id: Option<String>,
     },
-    /// Active interactive `AskQuestion` prompt awaiting user response.
+    /// Interactive `AskQuestion` prompt awaiting answer.
     AskQuestion {
-        /// Storage key of the target session.
+        /// Session key.
         session_key: String,
-        /// Provider session identifier.
+        /// Session ID.
         session_id: String,
-        /// Active CLI provider name.
+        /// Provider name.
         provider: String,
-        /// Ordered questions list.
+        /// Questions list.
         questions: Vec<AskQuestionData>,
-        /// Zero-based active question index.
+        /// Active question index.
         current_index: usize,
-        /// Collected answers so far.
+        /// Collected answers.
         answers: Vec<String>,
     },
-    /// Interactive `AskQuestion` flow finished or cancelled.
+    /// Interactive `AskQuestion` resolved.
     AskResolved {
-        /// Storage key of the target session.
+        /// Session key.
         session_key: String,
-        /// Provider session identifier.
+        /// Session ID.
         session_id: String,
-        /// Summary of chosen answer or cancellation.
+        /// Resolution summary.
         summary: String,
     },
-    /// Final turn output persisted and ready in chat history.
+    /// Final turn output persisted in chat history.
     TurnResult {
-        /// Storage key of the target session.
+        /// Session key.
         session_key: String,
-        /// Provider session identifier, if any.
+        /// Session ID.
         session_id: Option<String>,
-        /// Final rendered text or formatted error string.
+        /// Final text.
         text: String,
-        /// True if the turn ended with an error.
+        /// Error flag.
         is_error: bool,
-        /// Safe workspace file paths referenced in the output.
+        /// Preview file paths.
         files: Vec<String>,
-        /// RFC3339 timestamp.
+        /// Timestamp.
         timestamp: String,
     },
-    /// Cron job enabled state or run status changed.
+    /// Cron job status changed.
     CronUpdated {
-        /// Cron job identifier.
+        /// Job ID.
         job_id: String,
-        /// Updated enabled flag.
+        /// Enabled flag.
         enabled: bool,
-        /// Latest run status string, if any.
+        /// Latest status.
         last_run_status: Option<String>,
     },
-    /// Active HITL remote browser auth sessions changed.
+    /// Active HITL browser auth state changed.
     HitlUpdated {
-        /// True when one or more `/auth/:token` routes are live.
+        /// Active flag.
         active: bool,
     },
-    /// CLI provider installation or authentication readiness changed.
+    /// CLI provider readiness changed.
     ProviderSetupUpdated {
-        /// Provider identifier (`antigravity`, `claude`, `codex`).
+        /// Provider ID.
         provider: String,
     },
-    /// Telegram bot connection state changed from the Web Dashboard.
+    /// Telegram connection state changed.
     TelegramStatusUpdated {
-        /// True when a validated Telegram `Bot` is active.
+        /// Connected flag.
         connected: bool,
-        /// Connected bot `@username` without leading `@`, if available.
+        /// Bot username.
         bot_username: Option<String>,
     },
+    /// Multi-bot Virtual Office streaming delta.
+    OfficeBotDelta {
+        /// Room key.
+        session_key: String,
+        /// Bot ID.
+        bot_id: String,
+        /// Bot name.
+        bot_name: String,
+        /// Bot avatar.
+        bot_avatar: String,
+        /// Preview text.
+        text: String,
+    },
+    /// Multi-bot Virtual Office turn result.
+    OfficeBotResult {
+        /// Room key.
+        session_key: String,
+        /// Bot ID.
+        bot_id: String,
+        /// Bot name.
+        bot_name: String,
+        /// Bot avatar.
+        bot_avatar: String,
+        /// Final text.
+        text: String,
+        /// Error flag.
+        is_error: bool,
+        /// Preview files.
+        files: Vec<String>,
+        /// RFC3339 time.
+        timestamp: String,
+    },
+    /// Virtual Office live state changed.
+    OfficeUpdated,
 }
 
 struct LiveBuffer {
@@ -246,6 +280,7 @@ pub async fn emit_session_updated(ctx: &Arc<super::WebAppCtx>, sess: &SessionDat
             asking,
         })
         .await;
+    ctx.events.publish(WebEvent::OfficeUpdated).await;
 }
 
 /// Helper to emit [`WebEvent::SessionUpdated`] via global context when available.

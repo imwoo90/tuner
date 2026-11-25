@@ -3,6 +3,7 @@ import { initLang, getLang, toggleLang, applyDomI18n, onLangChange, t } from "/d
 import { createChatController } from "/dashboard/assets/chat.js";
 import { createInspectorController } from "/dashboard/assets/inspector.js";
 import { createVoiceController } from "/dashboard/assets/voice.js";
+import { createOfficeController } from "/dashboard/assets/office.js";
 
 let csrfToken = "";
 let sessions = [];
@@ -63,8 +64,36 @@ const chat = createChatController({
     renderSessionList();
   },
   getActiveTransport: () => activeTransport,
-  getPreferredTgChatId
+  getPreferredTgChatId,
+  getOfficeBots: () => office?.getBots?.() || [],
+  getDraftOwnerBotId: () => {
+    const f = office?.getSelectedBotFilter?.() || "all";
+    return (f === "all" || f === "bot_only") ? "default" : f;
+  }
 });
+window.__tunerApiFetch = apiFetch;
+
+const office = createOfficeController({
+  apiFetch,
+  getSessions: () => sessions,
+  onOpenSessionInChat: async (sk) => {
+    await loadSessions();
+    const target = sessions.find((s) => s.session_key === sk);
+    if (target) {
+      if (target.transport !== activeTransport) activeTransport = target.transport;
+      await chat.selectSession(target);
+      renderSessionList();
+    }
+  },
+  onRefreshSessions: () => loadSessions(),
+  onExitVoiceIfActive: () => {
+    const vb = document.getElementById("voice-bar");
+    if (vb && !vb.classList.contains("hidden")) {
+      document.getElementById("btn-voice-hangup")?.click();
+    }
+  }
+});
+window.__tunerOffice = office;
 
 const voice = createVoiceController({
   apiFetch,
@@ -205,14 +234,23 @@ function buildSessionRow(s, activeKey) {
   btn.dataset.sessionKey = s.session_key;
 
   const label = getSessionLabel(s);
-  const statusDot = s.busy || s.asking ? `<span class="pulse-dot" title="${escapeHtml(t("runningTitle"))}"></span>` : "";
+  const statusDot = s.needs_owner_attention
+    ? `<span class="bot-chip-attn" title="${escapeHtml(t("officeNeedsOwnerBadge"))}">!</span>`
+    : (s.busy || s.asking ? `<span class="pulse-dot" title="${escapeHtml(t("runningTitle"))}"></span>` : "");
+  const parts = Array.isArray(s.participants) ? s.participants.filter((p) => p !== "owner") : [];
+  const avatars = parts
+    .map((bid) => office?.findBot?.(bid)?.avatar || (bid === "default" ? "🤖" : "🧑‍💻"))
+    .slice(0, 3)
+    .join("");
+  const roomTag = s.bot_only ? `<span class="bot-room-pill">${escapeHtml(t("botOnlyRoomTag"))}</span>` : "";
 
   btn.innerHTML = `
     <div class="session-item-top">
-      <span class="session-name">${escapeHtml(label)}</span>
+      <span class="session-name">${avatars ? `<span style="margin-right:4px;">${escapeHtml(avatars)}</span>` : ""}${escapeHtml(label)}</span>
       ${statusDot}
     </div>
     <div class="session-item-meta">
+      ${roomTag}
       <span>${escapeHtml(s.provider)}</span>
       <span>·</span>
       <span class="session-model-text">${escapeHtml(formatShortModel(s.model))}</span>
@@ -221,6 +259,7 @@ function buildSessionRow(s, activeKey) {
   btn.addEventListener("click", async () => {
     confirmingDeleteKey = "";
     closeDrawers();
+    if (office.isOpen()) office.toggleStage(false);
     await chat.selectSession(s);
     voice.notifyActiveTopic(s.session_key);
     renderSessionList();
@@ -315,7 +354,14 @@ function renderSessionList() {
     listEl.appendChild(hint);
   }
 
-  const tabSessions = sessions.filter((s) => s.transport === activeTransport);
+  const botFilter = office?.getSelectedBotFilter?.() || "all";
+  const tabSessions = sessions.filter((s) => {
+    if (s.transport !== activeTransport) return false;
+    if (botFilter === "all") return true;
+    if (botFilter === "bot_only") return Boolean(s.bot_only);
+    const parts = Array.isArray(s.participants) ? s.participants : [];
+    return s.owner_bot_id === botFilter || parts.includes(botFilter);
+  });
   const filtered = tabSessions.filter((s) => {
     if (!query) return true;
     const hay = `${s.topic_name || ""} ${s.session_key} ${s.provider} ${s.model}`.toLowerCase();
@@ -433,6 +479,7 @@ function connectWebSocket() {
       const ev = JSON.parse(msgEv.data);
       chat.handleWsEvent(ev);
       voice.handleWsEvent(ev);
+      office.handleWsEvent(ev);
       if (ev.type === "session_updated") {
         const target = sessions.find((s) => s.session_key === ev.session_key);
         if (target) {
@@ -455,7 +502,7 @@ function connectWebSocket() {
             inspector.refreshCurrentTab();
           }
         }
-      } else if (ev.type === "turn_result") {
+      } else if (ev.type === "turn_result" || ev.type === "office_bot_result") {
         loadSessions();
         if (!inspector.isCollapsed() && inspector.getActiveTab() === "tree") {
           inspector.refreshCurrentTab();
@@ -499,6 +546,7 @@ async function openDraftMode() {
   confirmingDeleteKey = "";
   renamingKey = "";
   closeDrawers();
+  if (office.isOpen()) office.toggleStage(false);
   await chat.selectSession(null);
   renderSessionList();
   chat.focusComposer();
@@ -651,7 +699,10 @@ async function boot() {
   }
 
   setupUiListeners();
-  await Promise.all([loadSessions(), chat.selectSession(null), refreshHitlBanner()]);
+  document.getElementById("btn-voice")?.addEventListener("click", () => {
+    if (office.isOpen()) office.toggleStage(false);
+  });
+  await Promise.all([office.refreshState(), loadSessions(), chat.selectSession(null), refreshHitlBanner()]);
   renderSessionList();
   connectWebSocket();
 

@@ -158,6 +158,9 @@ fn spawn_web_warmup(paths: &TunerPaths) {
         mgr.init_storage(review_path).await;
         let port = mgr.ensure_server_running().await;
         crate::security::vault_auth::proxy::publish_tunnel_endpoint(&vault_dir, port).await;
+        if let Some(ctx) = crate::messenger::web::global_web_ctx() {
+            crate::messenger::web::office::publish_office_ipc(&ctx, port);
+        }
         mgr.warmup().await;
     });
 }

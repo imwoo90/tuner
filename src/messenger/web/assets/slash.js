@@ -55,11 +55,13 @@ export function createSlashController({
   getProvider,
   getCommands,
   getModels,
+  getOfficeBots,
   onRunBuiltin
 }) {
   let items = [];
   let activeIndex = 0;
   let mode = "";
+  let replaceRange = null;
 
   function closeMenu() {
     items = [];
@@ -106,6 +108,48 @@ export function createSlashController({
       inputEl.focus();
     }
     const raw = inputEl.value;
+    const caret = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : raw.length;
+    const beforeCaret = raw.slice(0, caret);
+    const trailingAt = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
+
+    if (trailingAt) {
+      const q = (trailingAt[1] || "").toLowerCase();
+      const atStart = beforeCaret.lastIndexOf("@");
+      replaceRange = { start: atStart, end: caret };
+      const bots = (typeof getOfficeBots === "function" ? getOfficeBots() : []) || [];
+      const botItems = bots
+        .filter((b) => !q || b.id.toLowerCase().includes(q) || (b.name || "").toLowerCase().includes(q))
+        .map((b) => ({
+          type: "bot",
+          botId: b.id,
+          display: `${b.avatar || "🤖"} @${b.id}`,
+          desc: `${b.name} — ${b.role || ""}`,
+          badge: t("acBotBadge")
+        }));
+      const isFirstToken = raw.trimStart().startsWith("@") && raw.trimStart().indexOf(" ") === -1 && !raw.includes("\n");
+      const models = isFirstToken ? (getModels() || []) : [];
+      const modelItems = models
+        .filter((m) => !q || m.model.toLowerCase().includes(q))
+        .slice(0, 12)
+        .map((m) => ({
+          type: "model",
+          model: m.model,
+          display: `@${m.model}`,
+          desc: m.efforts?.length
+            ? t("acEffortsDesc", { list: m.efforts.join(" · ") })
+            : t("acFixedEffortDesc"),
+          badge: t("acModelBadge")
+        }));
+      items = [...botItems, ...modelItems];
+      if (items.length) {
+        mode = "mention";
+        activeIndex = 0;
+        renderMenu();
+        return;
+      }
+    }
+
+    replaceRange = null;
     if (raw.includes("\n")) {
       closeMenu();
       return;
@@ -143,33 +187,25 @@ export function createSlashController({
       return;
     }
 
-    if (trimmedStart.startsWith("@")) {
-      const q = trimmedStart.slice(1).toLowerCase();
-      const models = getModels() || [];
-      mode = "model";
-      items = models
-        .filter((m) => !q || m.model.toLowerCase().includes(q))
-        .slice(0, 14)
-        .map((m) => ({
-          type: "model",
-          model: m.model,
-          display: `@${m.model}`,
-          desc: m.efforts?.length
-            ? t("acEffortsDesc", { list: m.efforts.join(" · ") })
-            : t("acFixedEffortDesc"),
-          badge: t("acModelBadge")
-        }));
-      activeIndex = 0;
-      renderMenu();
-      return;
-    }
-
     closeMenu();
   }
 
   function applySelection(idx, trigger) {
     const item = items[idx];
     if (!item) return false;
+
+    if (item.type === "bot") {
+      const cur = inputEl.value;
+      const start = replaceRange ? replaceRange.start : 0;
+      const end = replaceRange ? replaceRange.end : cur.length;
+      const inserted = `@${item.botId} `;
+      inputEl.value = `${cur.slice(0, start)}${inserted}${cur.slice(end)}`;
+      const nextPos = start + inserted.length;
+      inputEl.setSelectionRange?.(nextPos, nextPos);
+      closeMenu();
+      inputEl.focus();
+      return true;
+    }
 
     if (item.type === "model") {
       inputEl.value = `@${item.model} `;

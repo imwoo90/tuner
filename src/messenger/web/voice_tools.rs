@@ -124,6 +124,9 @@ async fn create_voice_topic(
         provider: Some(p.clone()),
         model: Some(m.clone()),
         effort: e.clone(),
+        owner_bot_id: None,
+        participants: Vec::new(),
+        bot_only: false,
     };
     let sess = super::tg_topics::create_session_from_payload(ctx, req)
         .await
