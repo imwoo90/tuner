@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["apply_bot_patch","build_spec_from_create","handle_create_bot","handle_delete_bot","handle_get_office_state","handle_update_bot","require_web_or_ipc_read","require_web_or_ipc_write","verify_loopback_office_token"],"struct":["CreateBotPayload","UpdateBotPayload"]};

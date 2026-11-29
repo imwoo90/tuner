@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_AUTONOMOUS_HOPS"],"fn":["advance_or_halt_wave","emit_hop_limit_halt","finish_bot_turn","interrupt_office_room","update_meta_after_bot_turn"]};

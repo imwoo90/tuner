@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BOTS_FILE","DEFAULT_SECRETARY_KO"],"fn":["build_colleague_system_prompt","combine_prompts","construct_runtime","default_secretary_spec","deterministic_slot_cid","ensure_bot_workspace","get_or_init_runtime","load_or_seed_bots","save_bots_atomic","validate_bot_id"],"struct":["BotWorkerRuntime","OfficeBotSpec"]};

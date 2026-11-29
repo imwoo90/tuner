@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["collect_unseen_for_bot","emit_bot_delta","ensure_bot_cli_sid","execute_single_bot_turn","lock_for_bot_in_room","run_bot_cli_stream","synthesize_test_bot_reply"],"static":["BOT_ROOM_LOCKS"],"type":["BotRoomLockKey","BotRoomLockMap"]};

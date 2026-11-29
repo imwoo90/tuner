@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["OWNER_ALIASES","TRAILING_PARTICLES"],"fn":["build_caller_instruction","format_room_turn_prompt","is_mention_boundary","match_token_against_bots","normalize_handle","parse_office_mentions","strip_code_spans"],"struct":["ParsedMentions"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["USAGE"],"fn":["cmd_discuss_or_send","cmd_list_bots","flag_val","print_discuss_result","resolve_ipc_connection","run_office_cli"]};

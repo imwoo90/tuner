@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/cli/antigravity/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="tuner" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">tuner/cli/antigravity/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! # Antigravity CLI Driver (index.md)
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/cli/antigravity/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="tuner" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">tuner/cli/antigravity/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! # Antigravity CLI Driver (index.md)
 <a href=#2 id=2 data-nosnippet>2</a>//!
 <a href=#3 id=3 data-nosnippet>3</a>//! ## Overview
 <a href=#4 id=4 data-nosnippet>4</a>//! Controls the `agy` executable, parsing real-time transcript logs, managing pseudo-terminals (PTY),
@@ -153,190 +153,191 @@
 <a href=#153 id=153 data-nosnippet>153</a>            (<span class="string">"SSH_CONNECTION"</span>.into(), <span class="string">"127.0.0.1 0 127.0.0.1 22"</span>.into()),
 <a href=#154 id=154 data-nosnippet>154</a>            (<span class="string">"TUNER_HOME"</span>.into(), th.to_string_lossy().into()),
 <a href=#155 id=155 data-nosnippet>155</a>        ]);
-<a href=#156 id=156 data-nosnippet>156</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(tid) = <span class="self">self</span>.config.topic_id {
-<a href=#157 id=157 data-nosnippet>157</a>            env.insert(<span class="string">"TUNER_TOPIC_ID"</span>.into(), tid.to_string());
-<a href=#158 id=158 data-nosnippet>158</a>        }
-<a href=#159 id=159 data-nosnippet>159</a>        env
-<a href=#160 id=160 data-nosnippet>160</a>    }
-<a href=#161 id=161 data-nosnippet>161</a>
-<a href=#162 id=162 data-nosnippet>162</a>    <span class="doccomment">/// Executes `discover_models` (discover models).
-<a href=#163 id=163 data-nosnippet>163</a>    </span><span class="kw">pub async fn </span>discover_models(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec&lt;String&gt; {
-<a href=#164 id=164 data-nosnippet>164</a>        <span class="kw">let </span>env = <span class="self">self</span>.build_env();
-<a href=#165 id=165 data-nosnippet>165</a>        <span class="kw">match </span><span class="self">self</span>.canonical_provider() {
-<a href=#166 id=166 data-nosnippet>166</a>            <span class="string">"claude" </span>=&gt; <span class="kw">crate</span>::cli::claude::discover_models_live(<span class="kw-2">&amp;</span>env).<span class="kw">await</span>,
-<a href=#167 id=167 data-nosnippet>167</a>            <span class="string">"codex" </span>=&gt; <span class="kw">crate</span>::cli::codex::discover_models_live(<span class="kw-2">&amp;</span>env).<span class="kw">await</span>,
-<a href=#168 id=168 data-nosnippet>168</a>            <span class="kw">_ </span>=&gt; {
-<a href=#169 id=169 data-nosnippet>169</a>                <span class="kw">let </span>models = discovery::discover_models(<span class="string">"agy"</span>).<span class="kw">await</span>;
-<a href=#170 id=170 data-nosnippet>170</a>                model_spec::update_live_catalog(<span class="kw-2">&amp;</span>models);
-<a href=#171 id=171 data-nosnippet>171</a>                models
-<a href=#172 id=172 data-nosnippet>172</a>            }
-<a href=#173 id=173 data-nosnippet>173</a>        }
-<a href=#174 id=174 data-nosnippet>174</a>    }
-<a href=#175 id=175 data-nosnippet>175</a>
-<a href=#176 id=176 data-nosnippet>176</a>    <span class="doccomment">/// Returns `true` when the given Antigravity model accepts `--effort` / `-&lt;effort&gt;` levels.
-<a href=#177 id=177 data-nosnippet>177</a>    </span><span class="kw">pub fn </span>supports_effort(model: <span class="kw-2">&amp;</span>str) -&gt; bool {
-<a href=#178 id=178 data-nosnippet>178</a>        model_spec::supports_effort(model)
-<a href=#179 id=179 data-nosnippet>179</a>    }
-<a href=#180 id=180 data-nosnippet>180</a>
-<a href=#181 id=181 data-nosnippet>181</a>    <span class="doccomment">/// Returns the ordered reasoning effort levels supported by the given Antigravity model.
-<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="kw">pub fn </span>supported_efforts_for_model(model: <span class="kw-2">&amp;</span>str) -&gt; Vec&lt;String&gt; {
-<a href=#183 id=183 data-nosnippet>183</a>        model_spec::supported_efforts(model)
-<a href=#184 id=184 data-nosnippet>184</a>    }
-<a href=#185 id=185 data-nosnippet>185</a>
-<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>resolve_cli_model_effort(
-<a href=#187 id=187 data-nosnippet>187</a>        model: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
-<a href=#188 id=188 data-nosnippet>188</a>        effort: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
-<a href=#189 id=189 data-nosnippet>189</a>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;String&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;) {
-<a href=#190 id=190 data-nosnippet>190</a>        model_spec::resolve_cli_model_effort(model, effort)
-<a href=#191 id=191 data-nosnippet>191</a>    }
-<a href=#192 id=192 data-nosnippet>192</a>
-<a href=#193 id=193 data-nosnippet>193</a>    <span class="doccomment">/// Executes `build_command` (build command).
-<a href=#194 id=194 data-nosnippet>194</a>    </span><span class="kw">pub fn </span>build_command(
-<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#196 id=196 data-nosnippet>196</a>        prompt: <span class="kw-2">&amp;</span>str,
-<a href=#197 id=197 data-nosnippet>197</a>        resume_session: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
-<a href=#198 id=198 data-nosnippet>198</a>        continue_session: bool,
-<a href=#199 id=199 data-nosnippet>199</a>    ) -&gt; Vec&lt;String&gt; {
-<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">match </span><span class="self">self</span>.canonical_provider() {
-<a href=#201 id=201 data-nosnippet>201</a>            <span class="string">"claude" </span>=&gt; <span class="kw">return </span><span class="kw">crate</span>::cli::claude::build_command(<span class="self">self</span>, prompt, resume_session, continue_session),
-<a href=#202 id=202 data-nosnippet>202</a>            <span class="string">"codex" </span>=&gt; <span class="kw">return </span><span class="kw">crate</span>::cli::codex::build_command(<span class="self">self</span>, prompt, resume_session, continue_session),
-<a href=#203 id=203 data-nosnippet>203</a>            <span class="kw">_ </span>=&gt; {}
-<a href=#204 id=204 data-nosnippet>204</a>        }
-<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span><span class="kw-2">mut </span>cmd = <span class="macro">vec!</span>[
-<a href=#206 id=206 data-nosnippet>206</a>            <span class="string">"agy"</span>.to_string(),
-<a href=#207 id=207 data-nosnippet>207</a>            <span class="string">"--add-dir"</span>.to_string(),
-<a href=#208 id=208 data-nosnippet>208</a>            <span class="self">self</span>.agy_workspace().to_string_lossy().to_string(),
-<a href=#209 id=209 data-nosnippet>209</a>        ];
-<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">let </span>(m, eff) = <span class="self">Self</span>::resolve_cli_model_effort(<span class="self">self</span>.config.model.as_deref(), <span class="self">self</span>.config.effort.as_deref());
-<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(model) = m { cmd.extend([<span class="string">"--model"</span>.to_string(), model]); }
-<a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(effort) = eff { cmd.extend([<span class="string">"--effort"</span>.to_string(), effort]); }
-<a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(sid) = resume_session {
-<a href=#214 id=214 data-nosnippet>214</a>            cmd.extend([<span class="string">"--conversation"</span>.to_string(), sid.to_string()]);
-<a href=#215 id=215 data-nosnippet>215</a>        } <span class="kw">else if </span>continue_session {
-<a href=#216 id=216 data-nosnippet>216</a>            cmd.push(<span class="string">"--continue"</span>.to_string());
-<a href=#217 id=217 data-nosnippet>217</a>        }
-<a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">if </span><span class="self">self</span>.config.permission_mode == <span class="string">"bypassPermissions" </span>{
-<a href=#219 id=219 data-nosnippet>219</a>            cmd.push(<span class="string">"--dangerously-skip-permissions"</span>.to_string());
-<a href=#220 id=220 data-nosnippet>220</a>        }
-<a href=#221 id=221 data-nosnippet>221</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(params) = <span class="self">self</span>.config.cli_parameters.get(<span class="string">"antigravity"</span>) {
-<a href=#222 id=222 data-nosnippet>222</a>            cmd.extend(params.iter().cloned());
-<a href=#223 id=223 data-nosnippet>223</a>        }
-<a href=#224 id=224 data-nosnippet>224</a>        <span class="kw">if </span>!cmd.iter().any(|a| a == <span class="string">"--print-timeout" </span>|| a.starts_with(<span class="string">"--print-timeout="</span>))
-<a href=#225 id=225 data-nosnippet>225</a>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Ok</span>(val) = std::env::var(<span class="string">"TUNER_PRINT_TIMEOUT"</span>)
-<a href=#226 id=226 data-nosnippet>226</a>        {
-<a href=#227 id=227 data-nosnippet>227</a>            cmd.extend([<span class="string">"--print-timeout"</span>.to_string(), val]);
-<a href=#228 id=228 data-nosnippet>228</a>        }
-<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">if </span>!cmd.contains(<span class="kw-2">&amp;</span><span class="string">"--output-format"</span>.to_string()) {
-<a href=#230 id=230 data-nosnippet>230</a>            cmd.extend([<span class="string">"--output-format"</span>.to_string(), <span class="string">"json"</span>.to_string()]);
-<a href=#231 id=231 data-nosnippet>231</a>        }
-<a href=#232 id=232 data-nosnippet>232</a>        cmd.extend([<span class="string">"--print"</span>.to_string(), <span class="self">self</span>.format_prompt(prompt)]);
-<a href=#233 id=233 data-nosnippet>233</a>        cmd
-<a href=#234 id=234 data-nosnippet>234</a>    }
-<a href=#235 id=235 data-nosnippet>235</a>
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="doccomment">/// Executes `resolve_oneshot_timeout` (resolve oneshot timeout).
-<a href=#237 id=237 data-nosnippet>237</a>    </span><span class="kw">pub fn </span>resolve_oneshot_timeout(cmd_args: <span class="kw-2">&amp;</span>[String]) -&gt; (tokio::time::Duration, u64) {
-<a href=#238 id=238 data-nosnippet>238</a>        <span class="kw">let </span>explicit = cmd_args.iter().enumerate().find_map(|(i, arg)| {
-<a href=#239 id=239 data-nosnippet>239</a>            <span class="kw">if </span>arg == <span class="string">"--print-timeout" </span>{
-<a href=#240 id=240 data-nosnippet>240</a>                cmd_args.get(i + <span class="number">1</span>)<span class="question-mark">?</span>.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok()
-<a href=#241 id=241 data-nosnippet>241</a>            } <span class="kw">else if let </span><span class="prelude-val">Some</span>(val) = arg.strip_prefix(<span class="string">"--print-timeout="</span>) {
-<a href=#242 id=242 data-nosnippet>242</a>                val.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok()
-<a href=#243 id=243 data-nosnippet>243</a>            } <span class="kw">else </span>{
-<a href=#244 id=244 data-nosnippet>244</a>                <span class="prelude-val">None
-<a href=#245 id=245 data-nosnippet>245</a>            </span>}
-<a href=#246 id=246 data-nosnippet>246</a>        });
-<a href=#247 id=247 data-nosnippet>247</a>        <span class="kw">let </span>env_val = std::env::var(<span class="string">"TUNER_CLI_TIMEOUT_SECS"</span>)
-<a href=#248 id=248 data-nosnippet>248</a>            .or_else(|<span class="kw">_</span>| std::env::var(<span class="string">"TUNER_PRINT_TIMEOUT"</span>))
-<a href=#249 id=249 data-nosnippet>249</a>            .ok()
-<a href=#250 id=250 data-nosnippet>250</a>            .and_then(|s| s.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok());
-<a href=#251 id=251 data-nosnippet>251</a>        <span class="kw">const </span>DEFAULT_TIMEOUT_SECS: u64 = <span class="number">3600</span>;
-<a href=#252 id=252 data-nosnippet>252</a>        <span class="kw">let </span>base = explicit.or(env_val).unwrap_or(DEFAULT_TIMEOUT_SECS);
-<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">let </span>effective = <span class="kw">if </span>base == <span class="number">0 </span>{
-<a href=#254 id=254 data-nosnippet>254</a>            <span class="number">86400
-<a href=#255 id=255 data-nosnippet>255</a>        </span>} <span class="kw">else if </span>explicit.is_some() {
-<a href=#256 id=256 data-nosnippet>256</a>            base + <span class="number">15
-<a href=#257 id=257 data-nosnippet>257</a>        </span>} <span class="kw">else </span>{
-<a href=#258 id=258 data-nosnippet>258</a>            base
-<a href=#259 id=259 data-nosnippet>259</a>        };
-<a href=#260 id=260 data-nosnippet>260</a>        (tokio::time::Duration::from_secs(effective), base)
-<a href=#261 id=261 data-nosnippet>261</a>    }
-<a href=#262 id=262 data-nosnippet>262</a>
-<a href=#263 id=263 data-nosnippet>263</a><span class="kw">fn </span>append_section(target: <span class="kw-2">&amp;mut </span>String, content: <span class="kw-2">&amp;</span>str) {
-<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">let </span>trimmed = content.trim();
-<a href=#265 id=265 data-nosnippet>265</a>    <span class="kw">if </span>!trimmed.is_empty() {
-<a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">if </span>!target.is_empty() {
-<a href=#267 id=267 data-nosnippet>267</a>            target.push_str(<span class="string">"\n\n"</span>);
-<a href=#268 id=268 data-nosnippet>268</a>        }
-<a href=#269 id=269 data-nosnippet>269</a>        target.push_str(trimmed);
-<a href=#270 id=270 data-nosnippet>270</a>    }
-<a href=#271 id=271 data-nosnippet>271</a>}
-<a href=#272 id=272 data-nosnippet>272</a>
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>format_prompt(<span class="kw-2">&amp;</span><span class="self">self</span>, prompt: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">let </span><span class="kw-2">mut </span>final_prompt = String::new();
-<a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>sp) = <span class="self">self</span>.config.system_prompt {
-<a href=#276 id=276 data-nosnippet>276</a>            <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, sp);
-<a href=#277 id=277 data-nosnippet>277</a>        }
-<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>asp) = <span class="self">self</span>.config.append_system_prompt {
-<a href=#279 id=279 data-nosnippet>279</a>            <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, asp);
-<a href=#280 id=280 data-nosnippet>280</a>        }
-<a href=#281 id=281 data-nosnippet>281</a>        <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, prompt);
-<a href=#282 id=282 data-nosnippet>282</a>        final_prompt
-<a href=#283 id=283 data-nosnippet>283</a>    }
-<a href=#284 id=284 data-nosnippet>284</a>
-<a href=#285 id=285 data-nosnippet>285</a>    <span class="doccomment">/// Executes `agy_workspace` (agy workspace).
-<a href=#286 id=286 data-nosnippet>286</a>    </span><span class="kw">pub fn </span>agy_workspace(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; PathBuf {
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">let </span>working_dir = <span class="kw-2">&amp;</span><span class="self">self</span>.config.working_dir;
-<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">let </span>path_str = working_dir.to_string_lossy();
-<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">if </span>!path_str.contains(<span class="string">"/."</span>) {
-<a href=#290 id=290 data-nosnippet>290</a>            <span class="kw">return </span>working_dir.clone();
-<a href=#291 id=291 data-nosnippet>291</a>        }
-<a href=#292 id=292 data-nosnippet>292</a>
-<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span>components: Vec&lt;<span class="kw">_</span>&gt; = working_dir.components().collect();
-<a href=#294 id=294 data-nosnippet>294</a>        <span class="kw">for </span>(index, comp) <span class="kw">in </span>components.iter().enumerate() {
-<a href=#295 id=295 data-nosnippet>295</a>            <span class="kw">if let </span>std::path::Component::Normal(os_str) = comp {
-<a href=#296 id=296 data-nosnippet>296</a>                <span class="kw">let </span>segment = os_str.to_string_lossy();
-<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw">if </span>segment.starts_with(<span class="string">'.'</span>) &amp;&amp; segment != <span class="string">"." </span>&amp;&amp; segment != <span class="string">".." </span>{
-<a href=#298 id=298 data-nosnippet>298</a>                    <span class="kw">let </span><span class="kw-2">mut </span>dot_ancestor = PathBuf::new();
-<a href=#299 id=299 data-nosnippet>299</a>                    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>components[..=index] {
-<a href=#300 id=300 data-nosnippet>300</a>                        dot_ancestor.push(c);
-<a href=#301 id=301 data-nosnippet>301</a>                    }
-<a href=#302 id=302 data-nosnippet>302</a>
-<a href=#303 id=303 data-nosnippet>303</a>                    <span class="kw">let </span>link_name = <span class="kw-2">&amp;</span>segment[<span class="number">1</span>..];
-<a href=#304 id=304 data-nosnippet>304</a>                    <span class="kw">let </span><span class="kw-2">mut </span>link = dot_ancestor.clone();
-<a href=#305 id=305 data-nosnippet>305</a>                    link.set_file_name(link_name);
-<a href=#306 id=306 data-nosnippet>306</a>
-<a href=#307 id=307 data-nosnippet>307</a>                    <span class="kw">let </span><span class="kw-2">mut </span>remainder = PathBuf::new();
-<a href=#308 id=308 data-nosnippet>308</a>                    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>components[index + <span class="number">1</span>..] {
-<a href=#309 id=309 data-nosnippet>309</a>                        remainder.push(c);
-<a href=#310 id=310 data-nosnippet>310</a>                    }
-<a href=#311 id=311 data-nosnippet>311</a>
-<a href=#312 id=312 data-nosnippet>312</a>                    <span class="kw">if </span><span class="self">self</span>.ensure_agy_link(<span class="kw-2">&amp;</span>link, <span class="kw-2">&amp;</span>dot_ancestor) {
-<a href=#313 id=313 data-nosnippet>313</a>                        <span class="kw">return </span>link.join(remainder);
-<a href=#314 id=314 data-nosnippet>314</a>                    }
-<a href=#315 id=315 data-nosnippet>315</a>                    <span class="kw">return </span>working_dir.clone();
-<a href=#316 id=316 data-nosnippet>316</a>                }
-<a href=#317 id=317 data-nosnippet>317</a>            }
-<a href=#318 id=318 data-nosnippet>318</a>        }
-<a href=#319 id=319 data-nosnippet>319</a>        working_dir.clone()
-<a href=#320 id=320 data-nosnippet>320</a>    }
-<a href=#321 id=321 data-nosnippet>321</a>
-<a href=#322 id=322 data-nosnippet>322</a>    <span class="kw">fn </span>ensure_agy_link(<span class="kw-2">&amp;</span><span class="self">self</span>, link: <span class="kw-2">&amp;</span>std::path::Path, target: <span class="kw-2">&amp;</span>std::path::Path) -&gt; bool {
-<a href=#323 id=323 data-nosnippet>323</a>        <span class="kw">if </span>link.is_symlink() {
-<a href=#324 id=324 data-nosnippet>324</a>            <span class="kw">if let </span>(<span class="prelude-val">Ok</span>(r), <span class="prelude-val">Ok</span>(tc)) = (link.canonicalize(), target.canonicalize()) &amp;&amp; r == tc {
-<a href=#325 id=325 data-nosnippet>325</a>                <span class="kw">return </span><span class="bool-val">true</span>;
-<a href=#326 id=326 data-nosnippet>326</a>            }
-<a href=#327 id=327 data-nosnippet>327</a>            <span class="kw">let _ </span>= std::fs::remove_file(link);
-<a href=#328 id=328 data-nosnippet>328</a>        } <span class="kw">else if </span>link.exists() {
-<a href=#329 id=329 data-nosnippet>329</a>            <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#330 id=330 data-nosnippet>330</a>        }
-<a href=#331 id=331 data-nosnippet>331</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(parent) = link.parent() { <span class="kw">let _ </span>= std::fs::create_dir_all(parent); }
-<a href=#332 id=332 data-nosnippet>332</a>        <span class="attr">#[cfg(unix)]
-<a href=#333 id=333 data-nosnippet>333</a>        </span><span class="kw">if </span>std::os::unix::fs::symlink(target, link).is_ok() { <span class="kw">return </span>link.exists(); }
-<a href=#334 id=334 data-nosnippet>334</a>        <span class="bool-val">false
-<a href=#335 id=335 data-nosnippet>335</a>    </span>}
-<a href=#336 id=336 data-nosnippet>336</a>}
-<a href=#337 id=337 data-nosnippet>337</a>
-<a href=#338 id=338 data-nosnippet>338</a><span class="attr">#[cfg(test)]
-<a href=#339 id=339 data-nosnippet>339</a>#[allow(clippy::unwrap_used, clippy::expect_used)]
-<a href=#340 id=340 data-nosnippet>340</a></span><span class="doccomment">/// Test module/item.
-<a href=#341 id=341 data-nosnippet>341</a></span><span class="kw">pub mod </span>mod_tests;
+<a href=#156 id=156 data-nosnippet>156</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(tid) = <span class="self">self</span>.config.topic_id { env.insert(<span class="string">"TUNER_TOPIC_ID"</span>.into(), tid.to_string()); }
+<a href=#157 id=157 data-nosnippet>157</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>((p, <span class="kw">_</span>)) = <span class="kw">crate</span>::workspace::paths::extract_profile_from_working_dir(<span class="kw-2">&amp;</span><span class="self">self</span>.config.working_dir) {
+<a href=#158 id=158 data-nosnippet>158</a>            env.insert(<span class="string">"TUNER_BOT_ID"</span>.into(), p);
+<a href=#159 id=159 data-nosnippet>159</a>        }
+<a href=#160 id=160 data-nosnippet>160</a>        env
+<a href=#161 id=161 data-nosnippet>161</a>    }
+<a href=#162 id=162 data-nosnippet>162</a>
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="doccomment">/// Executes `discover_models` (discover models).
+<a href=#164 id=164 data-nosnippet>164</a>    </span><span class="kw">pub async fn </span>discover_models(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec&lt;String&gt; {
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="kw">let </span>env = <span class="self">self</span>.build_env();
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">match </span><span class="self">self</span>.canonical_provider() {
+<a href=#167 id=167 data-nosnippet>167</a>            <span class="string">"claude" </span>=&gt; <span class="kw">crate</span>::cli::claude::discover_models_live(<span class="kw-2">&amp;</span>env).<span class="kw">await</span>,
+<a href=#168 id=168 data-nosnippet>168</a>            <span class="string">"codex" </span>=&gt; <span class="kw">crate</span>::cli::codex::discover_models_live(<span class="kw-2">&amp;</span>env).<span class="kw">await</span>,
+<a href=#169 id=169 data-nosnippet>169</a>            <span class="kw">_ </span>=&gt; {
+<a href=#170 id=170 data-nosnippet>170</a>                <span class="kw">let </span>models = discovery::discover_models(<span class="string">"agy"</span>).<span class="kw">await</span>;
+<a href=#171 id=171 data-nosnippet>171</a>                model_spec::update_live_catalog(<span class="kw-2">&amp;</span>models);
+<a href=#172 id=172 data-nosnippet>172</a>                models
+<a href=#173 id=173 data-nosnippet>173</a>            }
+<a href=#174 id=174 data-nosnippet>174</a>        }
+<a href=#175 id=175 data-nosnippet>175</a>    }
+<a href=#176 id=176 data-nosnippet>176</a>
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="doccomment">/// Returns `true` when the given Antigravity model accepts `--effort` / `-&lt;effort&gt;` levels.
+<a href=#178 id=178 data-nosnippet>178</a>    </span><span class="kw">pub fn </span>supports_effort(model: <span class="kw-2">&amp;</span>str) -&gt; bool {
+<a href=#179 id=179 data-nosnippet>179</a>        model_spec::supports_effort(model)
+<a href=#180 id=180 data-nosnippet>180</a>    }
+<a href=#181 id=181 data-nosnippet>181</a>
+<a href=#182 id=182 data-nosnippet>182</a>    <span class="doccomment">/// Returns the ordered reasoning effort levels supported by the given Antigravity model.
+<a href=#183 id=183 data-nosnippet>183</a>    </span><span class="kw">pub fn </span>supported_efforts_for_model(model: <span class="kw-2">&amp;</span>str) -&gt; Vec&lt;String&gt; {
+<a href=#184 id=184 data-nosnippet>184</a>        model_spec::supported_efforts(model)
+<a href=#185 id=185 data-nosnippet>185</a>    }
+<a href=#186 id=186 data-nosnippet>186</a>
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>resolve_cli_model_effort(
+<a href=#188 id=188 data-nosnippet>188</a>        model: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#189 id=189 data-nosnippet>189</a>        effort: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#190 id=190 data-nosnippet>190</a>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;String&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;) {
+<a href=#191 id=191 data-nosnippet>191</a>        model_spec::resolve_cli_model_effort(model, effort)
+<a href=#192 id=192 data-nosnippet>192</a>    }
+<a href=#193 id=193 data-nosnippet>193</a>
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="doccomment">/// Executes `build_command` (build command).
+<a href=#195 id=195 data-nosnippet>195</a>    </span><span class="kw">pub fn </span>build_command(
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#197 id=197 data-nosnippet>197</a>        prompt: <span class="kw-2">&amp;</span>str,
+<a href=#198 id=198 data-nosnippet>198</a>        resume_session: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#199 id=199 data-nosnippet>199</a>        continue_session: bool,
+<a href=#200 id=200 data-nosnippet>200</a>    ) -&gt; Vec&lt;String&gt; {
+<a href=#201 id=201 data-nosnippet>201</a>        <span class="kw">match </span><span class="self">self</span>.canonical_provider() {
+<a href=#202 id=202 data-nosnippet>202</a>            <span class="string">"claude" </span>=&gt; <span class="kw">return </span><span class="kw">crate</span>::cli::claude::build_command(<span class="self">self</span>, prompt, resume_session, continue_session),
+<a href=#203 id=203 data-nosnippet>203</a>            <span class="string">"codex" </span>=&gt; <span class="kw">return </span><span class="kw">crate</span>::cli::codex::build_command(<span class="self">self</span>, prompt, resume_session, continue_session),
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw">_ </span>=&gt; {}
+<a href=#205 id=205 data-nosnippet>205</a>        }
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let </span><span class="kw-2">mut </span>cmd = <span class="macro">vec!</span>[
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="string">"agy"</span>.to_string(),
+<a href=#208 id=208 data-nosnippet>208</a>            <span class="string">"--add-dir"</span>.to_string(),
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="self">self</span>.agy_workspace().to_string_lossy().to_string(),
+<a href=#210 id=210 data-nosnippet>210</a>        ];
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">let </span>(m, eff) = <span class="self">Self</span>::resolve_cli_model_effort(<span class="self">self</span>.config.model.as_deref(), <span class="self">self</span>.config.effort.as_deref());
+<a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(model) = m { cmd.extend([<span class="string">"--model"</span>.to_string(), model]); }
+<a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(effort) = eff { cmd.extend([<span class="string">"--effort"</span>.to_string(), effort]); }
+<a href=#214 id=214 data-nosnippet>214</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(sid) = resume_session {
+<a href=#215 id=215 data-nosnippet>215</a>            cmd.extend([<span class="string">"--conversation"</span>.to_string(), sid.to_string()]);
+<a href=#216 id=216 data-nosnippet>216</a>        } <span class="kw">else if </span>continue_session {
+<a href=#217 id=217 data-nosnippet>217</a>            cmd.push(<span class="string">"--continue"</span>.to_string());
+<a href=#218 id=218 data-nosnippet>218</a>        }
+<a href=#219 id=219 data-nosnippet>219</a>        <span class="kw">if </span><span class="self">self</span>.config.permission_mode == <span class="string">"bypassPermissions" </span>{
+<a href=#220 id=220 data-nosnippet>220</a>            cmd.push(<span class="string">"--dangerously-skip-permissions"</span>.to_string());
+<a href=#221 id=221 data-nosnippet>221</a>        }
+<a href=#222 id=222 data-nosnippet>222</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(params) = <span class="self">self</span>.config.cli_parameters.get(<span class="string">"antigravity"</span>) {
+<a href=#223 id=223 data-nosnippet>223</a>            cmd.extend(params.iter().cloned());
+<a href=#224 id=224 data-nosnippet>224</a>        }
+<a href=#225 id=225 data-nosnippet>225</a>        <span class="kw">if </span>!cmd.iter().any(|a| a == <span class="string">"--print-timeout" </span>|| a.starts_with(<span class="string">"--print-timeout="</span>))
+<a href=#226 id=226 data-nosnippet>226</a>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Ok</span>(val) = std::env::var(<span class="string">"TUNER_PRINT_TIMEOUT"</span>)
+<a href=#227 id=227 data-nosnippet>227</a>        {
+<a href=#228 id=228 data-nosnippet>228</a>            cmd.extend([<span class="string">"--print-timeout"</span>.to_string(), val]);
+<a href=#229 id=229 data-nosnippet>229</a>        }
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">if </span>!cmd.contains(<span class="kw-2">&amp;</span><span class="string">"--output-format"</span>.to_string()) {
+<a href=#231 id=231 data-nosnippet>231</a>            cmd.extend([<span class="string">"--output-format"</span>.to_string(), <span class="string">"json"</span>.to_string()]);
+<a href=#232 id=232 data-nosnippet>232</a>        }
+<a href=#233 id=233 data-nosnippet>233</a>        cmd.extend([<span class="string">"--print"</span>.to_string(), <span class="self">self</span>.format_prompt(prompt)]);
+<a href=#234 id=234 data-nosnippet>234</a>        cmd
+<a href=#235 id=235 data-nosnippet>235</a>    }
+<a href=#236 id=236 data-nosnippet>236</a>
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="doccomment">/// Executes `resolve_oneshot_timeout` (resolve oneshot timeout).
+<a href=#238 id=238 data-nosnippet>238</a>    </span><span class="kw">pub fn </span>resolve_oneshot_timeout(cmd_args: <span class="kw-2">&amp;</span>[String]) -&gt; (tokio::time::Duration, u64) {
+<a href=#239 id=239 data-nosnippet>239</a>        <span class="kw">let </span>explicit = cmd_args.iter().enumerate().find_map(|(i, arg)| {
+<a href=#240 id=240 data-nosnippet>240</a>            <span class="kw">if </span>arg == <span class="string">"--print-timeout" </span>{
+<a href=#241 id=241 data-nosnippet>241</a>                cmd_args.get(i + <span class="number">1</span>)<span class="question-mark">?</span>.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok()
+<a href=#242 id=242 data-nosnippet>242</a>            } <span class="kw">else if let </span><span class="prelude-val">Some</span>(val) = arg.strip_prefix(<span class="string">"--print-timeout="</span>) {
+<a href=#243 id=243 data-nosnippet>243</a>                val.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok()
+<a href=#244 id=244 data-nosnippet>244</a>            } <span class="kw">else </span>{
+<a href=#245 id=245 data-nosnippet>245</a>                <span class="prelude-val">None
+<a href=#246 id=246 data-nosnippet>246</a>            </span>}
+<a href=#247 id=247 data-nosnippet>247</a>        });
+<a href=#248 id=248 data-nosnippet>248</a>        <span class="kw">let </span>env_val = std::env::var(<span class="string">"TUNER_CLI_TIMEOUT_SECS"</span>)
+<a href=#249 id=249 data-nosnippet>249</a>            .or_else(|<span class="kw">_</span>| std::env::var(<span class="string">"TUNER_PRINT_TIMEOUT"</span>))
+<a href=#250 id=250 data-nosnippet>250</a>            .ok()
+<a href=#251 id=251 data-nosnippet>251</a>            .and_then(|s| s.trim_end_matches(<span class="string">'s'</span>).trim().parse::&lt;u64&gt;().ok());
+<a href=#252 id=252 data-nosnippet>252</a>        <span class="kw">const </span>DEFAULT_TIMEOUT_SECS: u64 = <span class="number">3600</span>;
+<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">let </span>base = explicit.or(env_val).unwrap_or(DEFAULT_TIMEOUT_SECS);
+<a href=#254 id=254 data-nosnippet>254</a>        <span class="kw">let </span>effective = <span class="kw">if </span>base == <span class="number">0 </span>{
+<a href=#255 id=255 data-nosnippet>255</a>            <span class="number">86400
+<a href=#256 id=256 data-nosnippet>256</a>        </span>} <span class="kw">else if </span>explicit.is_some() {
+<a href=#257 id=257 data-nosnippet>257</a>            base + <span class="number">15
+<a href=#258 id=258 data-nosnippet>258</a>        </span>} <span class="kw">else </span>{
+<a href=#259 id=259 data-nosnippet>259</a>            base
+<a href=#260 id=260 data-nosnippet>260</a>        };
+<a href=#261 id=261 data-nosnippet>261</a>        (tokio::time::Duration::from_secs(effective), base)
+<a href=#262 id=262 data-nosnippet>262</a>    }
+<a href=#263 id=263 data-nosnippet>263</a>
+<a href=#264 id=264 data-nosnippet>264</a><span class="kw">fn </span>append_section(target: <span class="kw-2">&amp;mut </span>String, content: <span class="kw-2">&amp;</span>str) {
+<a href=#265 id=265 data-nosnippet>265</a>    <span class="kw">let </span>trimmed = content.trim();
+<a href=#266 id=266 data-nosnippet>266</a>    <span class="kw">if </span>!trimmed.is_empty() {
+<a href=#267 id=267 data-nosnippet>267</a>        <span class="kw">if </span>!target.is_empty() {
+<a href=#268 id=268 data-nosnippet>268</a>            target.push_str(<span class="string">"\n\n"</span>);
+<a href=#269 id=269 data-nosnippet>269</a>        }
+<a href=#270 id=270 data-nosnippet>270</a>        target.push_str(trimmed);
+<a href=#271 id=271 data-nosnippet>271</a>    }
+<a href=#272 id=272 data-nosnippet>272</a>}
+<a href=#273 id=273 data-nosnippet>273</a>
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>format_prompt(<span class="kw-2">&amp;</span><span class="self">self</span>, prompt: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">let </span><span class="kw-2">mut </span>final_prompt = String::new();
+<a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>sp) = <span class="self">self</span>.config.system_prompt {
+<a href=#277 id=277 data-nosnippet>277</a>            <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, sp);
+<a href=#278 id=278 data-nosnippet>278</a>        }
+<a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>asp) = <span class="self">self</span>.config.append_system_prompt {
+<a href=#280 id=280 data-nosnippet>280</a>            <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, asp);
+<a href=#281 id=281 data-nosnippet>281</a>        }
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="self">Self</span>::append_section(<span class="kw-2">&amp;mut </span>final_prompt, prompt);
+<a href=#283 id=283 data-nosnippet>283</a>        final_prompt
+<a href=#284 id=284 data-nosnippet>284</a>    }
+<a href=#285 id=285 data-nosnippet>285</a>
+<a href=#286 id=286 data-nosnippet>286</a>    <span class="doccomment">/// Executes `agy_workspace` (agy workspace).
+<a href=#287 id=287 data-nosnippet>287</a>    </span><span class="kw">pub fn </span>agy_workspace(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; PathBuf {
+<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">let </span>working_dir = <span class="kw-2">&amp;</span><span class="self">self</span>.config.working_dir;
+<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">let </span>path_str = working_dir.to_string_lossy();
+<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw">if </span>!path_str.contains(<span class="string">"/."</span>) {
+<a href=#291 id=291 data-nosnippet>291</a>            <span class="kw">return </span>working_dir.clone();
+<a href=#292 id=292 data-nosnippet>292</a>        }
+<a href=#293 id=293 data-nosnippet>293</a>
+<a href=#294 id=294 data-nosnippet>294</a>        <span class="kw">let </span>components: Vec&lt;<span class="kw">_</span>&gt; = working_dir.components().collect();
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="kw">for </span>(index, comp) <span class="kw">in </span>components.iter().enumerate() {
+<a href=#296 id=296 data-nosnippet>296</a>            <span class="kw">if let </span>std::path::Component::Normal(os_str) = comp {
+<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw">let </span>segment = os_str.to_string_lossy();
+<a href=#298 id=298 data-nosnippet>298</a>                <span class="kw">if </span>segment.starts_with(<span class="string">'.'</span>) &amp;&amp; segment != <span class="string">"." </span>&amp;&amp; segment != <span class="string">".." </span>{
+<a href=#299 id=299 data-nosnippet>299</a>                    <span class="kw">let </span><span class="kw-2">mut </span>dot_ancestor = PathBuf::new();
+<a href=#300 id=300 data-nosnippet>300</a>                    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>components[..=index] {
+<a href=#301 id=301 data-nosnippet>301</a>                        dot_ancestor.push(c);
+<a href=#302 id=302 data-nosnippet>302</a>                    }
+<a href=#303 id=303 data-nosnippet>303</a>
+<a href=#304 id=304 data-nosnippet>304</a>                    <span class="kw">let </span>link_name = <span class="kw-2">&amp;</span>segment[<span class="number">1</span>..];
+<a href=#305 id=305 data-nosnippet>305</a>                    <span class="kw">let </span><span class="kw-2">mut </span>link = dot_ancestor.clone();
+<a href=#306 id=306 data-nosnippet>306</a>                    link.set_file_name(link_name);
+<a href=#307 id=307 data-nosnippet>307</a>
+<a href=#308 id=308 data-nosnippet>308</a>                    <span class="kw">let </span><span class="kw-2">mut </span>remainder = PathBuf::new();
+<a href=#309 id=309 data-nosnippet>309</a>                    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>components[index + <span class="number">1</span>..] {
+<a href=#310 id=310 data-nosnippet>310</a>                        remainder.push(c);
+<a href=#311 id=311 data-nosnippet>311</a>                    }
+<a href=#312 id=312 data-nosnippet>312</a>
+<a href=#313 id=313 data-nosnippet>313</a>                    <span class="kw">if </span><span class="self">self</span>.ensure_agy_link(<span class="kw-2">&amp;</span>link, <span class="kw-2">&amp;</span>dot_ancestor) {
+<a href=#314 id=314 data-nosnippet>314</a>                        <span class="kw">return </span>link.join(remainder);
+<a href=#315 id=315 data-nosnippet>315</a>                    }
+<a href=#316 id=316 data-nosnippet>316</a>                    <span class="kw">return </span>working_dir.clone();
+<a href=#317 id=317 data-nosnippet>317</a>                }
+<a href=#318 id=318 data-nosnippet>318</a>            }
+<a href=#319 id=319 data-nosnippet>319</a>        }
+<a href=#320 id=320 data-nosnippet>320</a>        working_dir.clone()
+<a href=#321 id=321 data-nosnippet>321</a>    }
+<a href=#322 id=322 data-nosnippet>322</a>
+<a href=#323 id=323 data-nosnippet>323</a>    <span class="kw">fn </span>ensure_agy_link(<span class="kw-2">&amp;</span><span class="self">self</span>, link: <span class="kw-2">&amp;</span>std::path::Path, target: <span class="kw-2">&amp;</span>std::path::Path) -&gt; bool {
+<a href=#324 id=324 data-nosnippet>324</a>        <span class="kw">if </span>link.is_symlink() {
+<a href=#325 id=325 data-nosnippet>325</a>            <span class="kw">if let </span>(<span class="prelude-val">Ok</span>(r), <span class="prelude-val">Ok</span>(tc)) = (link.canonicalize(), target.canonicalize()) &amp;&amp; r == tc {
+<a href=#326 id=326 data-nosnippet>326</a>                <span class="kw">return </span><span class="bool-val">true</span>;
+<a href=#327 id=327 data-nosnippet>327</a>            }
+<a href=#328 id=328 data-nosnippet>328</a>            <span class="kw">let _ </span>= std::fs::remove_file(link);
+<a href=#329 id=329 data-nosnippet>329</a>        } <span class="kw">else if </span>link.exists() {
+<a href=#330 id=330 data-nosnippet>330</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#331 id=331 data-nosnippet>331</a>        }
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(parent) = link.parent() { <span class="kw">let _ </span>= std::fs::create_dir_all(parent); }
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="attr">#[cfg(unix)]
+<a href=#334 id=334 data-nosnippet>334</a>        </span><span class="kw">if </span>std::os::unix::fs::symlink(target, link).is_ok() { <span class="kw">return </span>link.exists(); }
+<a href=#335 id=335 data-nosnippet>335</a>        <span class="bool-val">false
+<a href=#336 id=336 data-nosnippet>336</a>    </span>}
+<a href=#337 id=337 data-nosnippet>337</a>}
+<a href=#338 id=338 data-nosnippet>338</a>
+<a href=#339 id=339 data-nosnippet>339</a><span class="attr">#[cfg(test)]
+<a href=#340 id=340 data-nosnippet>340</a>#[allow(clippy::unwrap_used, clippy::expect_used)]
+<a href=#341 id=341 data-nosnippet>341</a></span><span class="doccomment">/// Test module/item.
+<a href=#342 id=342 data-nosnippet>342</a></span><span class="kw">pub mod </span>mod_tests;
 </code></pre></div></section></main></body></html>

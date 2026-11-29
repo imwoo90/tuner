@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["default_true","default_wait_secs","handle_create_office_room","handle_office_discuss","resolve_or_create_discuss_room","resolve_room_participants","spawn_room_initial_message","wait_until_room_settles"],"struct":["CreateOfficeRoomPayload","OfficeDiscussPayload"]};
