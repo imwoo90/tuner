@@ -19,7 +19,7 @@ jobs:
       exists: ${{ steps.check_tag.outputs.exists }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -61,7 +61,7 @@ jobs:
       digest-arm64: ${{ steps.export_digest.outputs.arm64 }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -92,7 +92,7 @@ jobs:
           mv "dist/tuner-linux-${{ matrix.arch }}-raw" "dist/tuner-linux-${{ matrix.arch }}.bin"
 
       - name: Upload binary artifacts (${{ matrix.arch }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-bin-${{ matrix.arch }}
           path: |
@@ -112,6 +112,8 @@ jobs:
       - name: Build and push native Docker image by digest (${{ matrix.arch }})
         id: docker_build
         uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_SUMMARY: "false"
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -128,7 +130,7 @@ jobs:
           printf '%s' "$DIGEST" > "/tmp/digests/${{ matrix.arch }}"
 
       - name: Upload digest (${{ matrix.arch }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: image-digest-${{ matrix.arch }}
           path: /tmp/digests/${{ matrix.arch }}
@@ -140,11 +142,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v8
         with:
+          pattern: release-bin-*
+          path: artifacts
+
+      - name: Download digest artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: image-digest-*
           path: artifacts
 
       - name: Stage release binaries
