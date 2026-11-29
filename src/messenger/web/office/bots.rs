@@ -175,19 +175,21 @@ pub fn ensure_bot_workspace(tuner_home: &Path, spec: &OfficeBotSpec) -> Result<T
     Ok(paths)
 }
 
-/// Builds the concise colleague directory & `@mention` collaboration protocol prompt.
+/// Builds the concise Part directory & `@mention` collaboration protocol prompt.
 pub fn build_colleague_system_prompt(me: &OfficeBotSpec, all_bots: &[OfficeBotSpec]) -> String {
-    if all_bots.len() <= 1 && me.id == "default" {
-        return String::new();
-    }
     let mut roster = String::new();
     for b in all_bots {
-        let marker = if b.id == me.id { " (YOU)" } else { "" };
+        let marker = if b.id == me.id { " (YOUR PART)" } else { "" };
         roster.push_str(&format!("- `@{}` — {} {} [{}]{}\n", b.id, b.avatar, b.name, b.role, marker));
     }
+    let hire_hint = if me.id == "default" {
+        "\n4. As Executive Secretary (`@default`), if a distinct recurring domain workload accumulates and genuinely benefits from isolated memory/skills, you may ask the user (`AskQuestion`) whether to create a dedicated Part, and upon approval run:\n   `tuner --office hire --id <slug> --name \"<Part Name>\" --role \"<Domain>\" --persona \"<Context Handover>\"`"
+    } else {
+        ""
+    };
     format!(
-        "[TUNER VIRTUAL OFFICE PROTOCOL]\nYou are `{}` (`@{}` — {}).\nColleagues in this office:\n{}\nCollaboration Rules:\n1. In shared rooms, bots wake up ONLY when explicitly `@mentioned` (e.g. `@bot_id`). Even in 1:1 bot-to-bot chats, include `@<bot_id>` when you expect a reply or action from a colleague, and OMIT `@mentions` when concluding so the conversation terminates cleanly without endless pleasantries.\n2. Mention `@owner` ONLY when a human owner decision or final approval is required.\n3. To open a dedicated bot-to-bot back-office room from shell/tools and collect colleagues' input, run:\n   `tuner --office discuss --from {} --with <bot_id1,bot_id2> --title \"<topic>\" --message \"@bot_id1 ...\"`",
-        me.name, me.id, me.role, roster, me.id
+        "[TUNER VIRTUAL OFFICE PROTOCOL]\nYou belong to Part `{}` (`@{}` — {}), sharing this Part's isolated memory and skills.\nActive Parts in this office:\n{}\nCollaboration Rules:\n1. In shared topics, Parts wake up ONLY when explicitly `@mentioned` (e.g. `@part_id`). Include `@<part_id>` when requesting input from another Part, and OMIT `@mentions` when concluding so discussions terminate cleanly.\n2. Mention `@owner` ONLY when a human owner decision or approval is required.\n3. To coordinate across Parts from shell/tools, run:\n   `tuner --office discuss --from {} --with <part1,part2> --title \"<topic>\" --message \"@part1 ...\"`{}",
+        me.name, me.id, me.role, roster, me.id, hire_hint
     )
 }
 

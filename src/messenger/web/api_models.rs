@@ -108,3 +108,40 @@ pub fn validate_model_and_effort(
     };
     Ok((target_model, clean_eff))
 }
+
+/// Switches `sess` to `raw_prov` if specified and different from the current effective provider.
+pub async fn maybe_switch_provider_patch(
+    ctx: &WebAppCtx,
+    key: &crate::session::key::SessionKey,
+    sess: &mut SessionData,
+    raw_prov: Option<&str>,
+) -> Result<(), &'static str> {
+    let Some(raw_p) = raw_prov else {
+        return Ok(());
+    };
+    let Some(target_p) = SessionData::canonical_provider(raw_p) else {
+        return Err("Unknown provider");
+    };
+    let cur_p = SessionData::effective_provider(&sess.provider, &ctx.config.provider);
+    if cur_p != target_p {
+        let _ = crate::messenger::telegram::commands_provider::switch_session_provider(
+            target_p,
+            &ctx.config,
+            &ctx.sessions,
+            &ctx.cli,
+            sess,
+        )
+        .await;
+        if key.transport == "tg"
+            && let Some(bot) = ctx.bot_clone().await
+        {
+            crate::messenger::telegram::commands_registry::update_chat_commands_for_provider(
+                &bot,
+                teloxide::types::ChatId(key.chat_id),
+                target_p,
+            )
+            .await;
+        }
+    }
+    Ok(())
+}

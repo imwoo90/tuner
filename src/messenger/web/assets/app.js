@@ -8,6 +8,7 @@ import { createOfficeController } from "/dashboard/assets/office.js";
 let csrfToken = "";
 let sessions = [];
 let activeTransport = "web";
+let showingArchived = false;
 let telegramConnected = true;
 let telegramBotUsername = "";
 let renamingKey = "";
@@ -159,14 +160,23 @@ const BUCKET_ORDER = [
 function syncTransportTabs() {
   const isTg = activeTransport === "tg";
   const isDraft = !chat.getActiveSessionKey();
-  const webCnt = sessions.filter((s) => s.transport === "web").length;
-  const tgCnt = sessions.filter((s) => s.transport === "tg").length;
+  const webCnt = sessions.filter((s) => s.transport === "web" && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
+  const tgCnt = sessions.filter((s) => s.transport === "tg" && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
+  const archCnt = sessions.filter((s) => s.transport === activeTransport && s.archived && !s.pinned && !s.busy && !s.needs_owner_attention).length;
   const webCntEl = document.getElementById("seg-web-count");
   const tgCntEl = document.getElementById("seg-tg-count");
   if (webCntEl) webCntEl.textContent = `${webCnt}`;
   if (tgCntEl) tgCntEl.textContent = `${tgCnt}`;
   document.getElementById("seg-web")?.classList.toggle("active", !isTg);
   document.getElementById("seg-tg")?.classList.toggle("active", isTg);
+
+  const archBtn = document.getElementById("btn-toggle-archived");
+  if (archBtn) {
+    archBtn.textContent = showingArchived
+      ? t("backToActiveTopics")
+      : t("archiveDrawerBtn", { count: archCnt });
+    archBtn.classList.toggle("active", showingArchived);
+  }
 
   const newBtn = document.getElementById("btn-new-topic");
   if (newBtn) {
@@ -283,6 +293,17 @@ function buildSessionRow(s, activeKey) {
   });
   actions.appendChild(pinBtn);
 
+  const archActBtn = document.createElement("button");
+  archActBtn.type = "button";
+  archActBtn.className = "session-act-btn session-archive-btn";
+  archActBtn.title = s.archived ? t("unarchiveTopicTitle") : t("archiveTopicTitle");
+  archActBtn.textContent = s.archived ? "↩" : "✓";
+  archActBtn.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
+    await patchSessionMeta(s.session_key, { archived: !s.archived });
+  });
+  actions.appendChild(archActBtn);
+
   const renBtn = document.createElement("button");
   renBtn.type = "button";
   renBtn.className = "session-act-btn session-rename-btn";
@@ -357,8 +378,12 @@ function renderSessionList() {
   const botFilter = office?.getSelectedBotFilter?.() || "all";
   const tabSessions = sessions.filter((s) => {
     if (s.transport !== activeTransport) return false;
+    const isEffectivelyArchived = Boolean(s.archived && !s.pinned && !s.busy && !s.needs_owner_attention);
+    if (!query) {
+      if (showingArchived && !isEffectivelyArchived) return false;
+      if (!showingArchived && isEffectivelyArchived) return false;
+    }
     if (botFilter === "all") return true;
-    if (botFilter === "bot_only") return Boolean(s.bot_only);
     const parts = Array.isArray(s.participants) ? s.participants : [];
     return s.owner_bot_id === botFilter || parts.includes(botFilter);
   });
@@ -575,6 +600,11 @@ function setupUiListeners() {
   });
 
   document.getElementById("btn-new-topic").addEventListener("click", openDraftMode);
+
+  document.getElementById("btn-toggle-archived")?.addEventListener("click", () => {
+    showingArchived = !showingArchived;
+    renderSessionList();
+  });
 
   const pruneBtn = document.getElementById("btn-prune-sessions");
   pruneBtn?.addEventListener("click", async () => {

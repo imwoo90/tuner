@@ -1,15 +1,15 @@
-//! # Virtual Office Live Desk Telemetry & `@Mention` Wave Barrier (`office/coordinator.rs`)
+//! # Virtual Office Live Part Seat Telemetry & `@Mention` Wave Barrier (`office/coordinator.rs`)
 //!
 //! ## Overview
-//! Tracks real-time seated/empty desk state per bot, active inter-desk communication links,
+//! Tracks real-time active topic seats per Part (`TopicSeatView`), inter-part communication links,
 //! and parallel multi-mention wave barriers (`Fan-out` -> wait for all mentioned siblings in
-//! wave -> `Fan-in` next wave) so multi-bot rooms converge deterministically without premature wakeups.
+//! wave -> `Fan-in` next wave) so multi-part discussions converge deterministically.
 //!
 //! ## Submodules
 //! None (leaf module).
 //!
 //! ## Search Tags
-//! #office-coordinator, #wave-barrier, #desk-telemetry, #comm-links
+//! #office-coordinator, #wave-barrier, #part-seats, #comm-links
 
 use super::bots::OfficeBotSpec;
 use super::rooms::{list_all_room_metas, RoomMeta};
@@ -45,7 +45,7 @@ pub struct ActiveCommLink {
 /// Active parallel `@mention` wave for a single room.
 #[derive(Clone, Debug, Default)]
 pub struct PendingWave {
-    /// Bots currently executing in the active parallel wave.
+    /// Parts currently executing in the active parallel wave.
     pub in_flight: HashSet<String>,
     /// Next-wave `(caller_bot_id, target_bot_id)` pairs queued until `in_flight` drains to zero.
     pub deferred_next: Vec<(String, String)>,
@@ -53,33 +53,50 @@ pub struct PendingWave {
     pub handing_off: bool,
 }
 
-/// In-memory live state across all Virtual Office desks and rooms.
+/// In-memory live state across all Virtual Office Parts and rooms.
 #[derive(Default)]
 pub struct OfficeLiveState {
     /// Active `(session_key -> preview)` runs per `bot_id`.
     pub desk_runs: HashMap<String, HashMap<String, String>>,
-    /// Active and recently completed inter-desk communication links.
+    /// Active and recently completed inter-part communication links.
     pub links: Vec<ActiveCommLink>,
     /// Per-room parallel `@mention` barrier state.
     pub waves: HashMap<String, PendingWave>,
 }
 
-/// Serialized live workstation desk status for `/dashboard/api/office/state`.
+/// Individual seated worker representing one active or attention-awaiting topic inside a Part zone.
+#[derive(Clone, Debug, Serialize)]
+pub struct TopicSeatView {
+    /// Composite session key (`web:0:<tid>` or `tg:<cid>:<tid>`).
+    pub session_key: String,
+    /// Human-readable topic title.
+    pub title: String,
+    /// Originating transport (`web` or `tg`).
+    pub transport: String,
+    /// Live activity snippet for this topic seat.
+    pub preview: String,
+    /// True when this topic awaits owner `AskQuestion` or `@owner` review.
+    pub needs_attention: bool,
+}
+
+/// Serialized live Part zone status for `/dashboard/api/office/state`.
 #[derive(Clone, Debug, Serialize)]
 pub struct DeskStatusView {
-    /// Bot specification.
+    /// Part specification.
     pub bot: OfficeBotSpec,
-    /// True when the bot is seated at its desk (`active_count > 0`).
+    /// True when at least one topic seat is active in this Part (`active_count > 0`).
     pub seated: bool,
-    /// Number of concurrent topics this bot is currently handling.
+    /// Number of concurrent topic seats currently occupied in this Part.
     pub active_count: usize,
-    /// Session keys currently active on this desk.
+    /// Session keys currently active in this Part.
     pub active_session_keys: Vec<String>,
-    /// True when at least one room owned/escalated by this bot awaits owner attention or `AskQuestion`.
+    /// Concrete per-topic seated worker entries rendered inside this Part zone.
+    pub seats: Vec<TopicSeatView>,
+    /// True when at least one topic in this Part awaits owner attention or `AskQuestion`.
     pub needs_attention: bool,
     /// Session keys requiring owner attention (`[!]`).
     pub attention_keys: Vec<String>,
-    /// Latest live activity snippet displayed in the desk bubble.
+    /// Latest live activity snippet across seats.
     pub latest_preview: Option<String>,
 }
 
@@ -93,7 +110,7 @@ fn clamp_preview(raw: &str) -> String {
     }
 }
 
-/// Registers a parallel wave of `targets` in `sk` and marks their desks + comm links active.
+/// Registers a parallel wave of `targets` in `sk` and marks their Part seats + comm links active.
 pub async fn register_wave_start(
     ctx: &Arc<WebAppCtx>,
     sk: &str,
@@ -132,7 +149,7 @@ pub async fn register_wave_start(
     emit_office_updated(ctx).await;
 }
 
-/// Updates the live preview bubble on `bot_id`'s desk during streaming.
+/// Updates the live preview snippet on `bot_id`'s topic seat during streaming.
 pub async fn update_desk_preview(ctx: &Arc<WebAppCtx>, sk: &str, bot_id: &str, delta: &str) {
     let snippet = clamp_preview(delta);
     if snippet.is_empty() {
@@ -218,60 +235,94 @@ pub async fn emit_office_updated(ctx: &Arc<WebAppCtx>) {
     ctx.events.publish(WebEvent::OfficeUpdated).await;
 }
 
-async fn collect_default_session_busy(
+struct SessionLookupEntry {
+    title: String,
+    transport: String,
+    def_busy: bool,
+    def_asking: bool,
+}
+
+async fn collect_session_lookup(
     ctx: &WebAppCtx,
     metas: &HashMap<String, RoomMeta>,
-) -> (Vec<(String, String)>, Vec<String>) {
-    let all_sessions = ctx.sessions.list_all().await.unwrap_or_default();
-    let mut busy_list = Vec::new();
-    let mut attn_list = Vec::new();
-    for s in &all_sessions {
+) -> HashMap<String, SessionLookupEntry> {
+    let all = ctx.sessions.list_all().await.unwrap_or_default();
+    let mut map = HashMap::with_capacity(all.len());
+    for s in &all {
         let sk = s.session_key().storage_key();
-        if metas.get(&sk).map(|m| m.owner_bot_id.as_str()).unwrap_or("default") == "default" {
-            let (busy, asking) = check_busy_and_asking(ctx, s).await;
-            if busy {
-                busy_list.push((sk.clone(), s.topic_name.clone().unwrap_or_else(|| sk.clone())));
-            }
-            if asking {
-                attn_list.push(sk);
-            }
-        }
+        let is_def = metas.get(&sk).map(|m| m.owner_bot_id.as_str()).unwrap_or("default") == "default";
+        let (busy, asking) = if is_def { check_busy_and_asking(ctx, s).await } else { (false, false) };
+        let title = s.topic_name.clone().unwrap_or_else(|| sk.clone());
+        map.insert(
+            sk,
+            SessionLookupEntry {
+                title,
+                transport: s.transport.clone(),
+                def_busy: busy,
+                def_asking: asking,
+            },
+        );
     }
-    (busy_list, attn_list)
+    map
+}
+
+fn build_seats_for_part(
+    active_keys: &[String],
+    active_map: &HashMap<String, String>,
+    sess_map: &HashMap<String, SessionLookupEntry>,
+    attn_keys: &[String],
+) -> Vec<TopicSeatView> {
+    active_keys
+        .iter()
+        .map(|sk| {
+            let info = sess_map.get(sk);
+            TopicSeatView {
+                session_key: sk.clone(),
+                title: info.map(|i| i.title.clone()).unwrap_or_else(|| sk.clone()),
+                transport: info.map(|i| i.transport.clone()).unwrap_or_else(|| "web".to_string()),
+                preview: active_map.get(sk).cloned().unwrap_or_default(),
+                needs_attention: attn_keys.contains(sk),
+            }
+        })
+        .collect()
 }
 
 fn build_desk_view(
     bot: OfficeBotSpec,
     desk_runs: &HashMap<String, HashMap<String, String>>,
     metas: &HashMap<String, RoomMeta>,
-    def_busy: &[(String, String)],
-    def_attn: &[String],
+    sess_map: &HashMap<String, SessionLookupEntry>,
 ) -> DeskStatusView {
     let mut active_map = desk_runs.get(&bot.id).cloned().unwrap_or_default();
-    if bot.id == "default" {
-        for (sk, lbl) in def_busy {
-            active_map.entry(sk.clone()).or_insert_with(|| lbl.clone());
-        }
-    }
     let mut attn_keys: Vec<String> = metas
         .values()
         .filter(|m| m.needs_owner_attention && (m.owner_bot_id == bot.id || m.participants.contains(&bot.id)))
         .map(|m| m.session_key.clone())
         .collect();
     if bot.id == "default" {
-        for sk in def_attn {
-            if !attn_keys.contains(sk) {
+        for (sk, info) in sess_map {
+            if info.def_busy {
+                active_map.entry(sk.clone()).or_insert_with(|| info.title.clone());
+            }
+            if info.def_asking && !attn_keys.contains(sk) {
                 attn_keys.push(sk.clone());
             }
         }
     }
+    for ak in &attn_keys {
+        active_map.entry(ak.clone()).or_insert_with(|| {
+            sess_map.get(ak).map(|i| i.title.clone()).unwrap_or_else(|| ak.clone())
+        });
+    }
     let mut active_keys: Vec<String> = active_map.keys().cloned().collect();
     active_keys.sort();
-    let latest_preview = active_keys.first().and_then(|k| active_map.get(k)).cloned();
+    let seats = build_seats_for_part(&active_keys, &active_map, sess_map, &attn_keys);
+    let latest_preview = seats.first().map(|s| s.preview.clone());
     DeskStatusView {
-        seated: !active_keys.is_empty(),
-        active_count: active_keys.len(),
+        seated: !seats.is_empty(),
+        active_count: seats.len(),
         active_session_keys: active_keys,
+        seats,
         needs_attention: !attn_keys.is_empty(),
         attention_keys: attn_keys,
         latest_preview,
@@ -284,7 +335,7 @@ pub async fn build_office_state_json(ctx: &WebAppCtx) -> serde_json::Value {
     let reg = registry_for(ctx);
     let bots = reg.bots.read().await.clone();
     let metas = list_all_room_metas(&ctx.tuner_home);
-    let (def_busy, def_attn) = collect_default_session_busy(ctx, &metas).await;
+    let sess_map = collect_session_lookup(ctx, &metas).await;
     let now_ms = Utc::now().timestamp_millis();
     let (desk_runs, links) = {
         let mut live = reg.live.lock().await;
@@ -293,7 +344,7 @@ pub async fn build_office_state_json(ctx: &WebAppCtx) -> serde_json::Value {
     };
     let desks: Vec<DeskStatusView> = bots
         .into_iter()
-        .map(|b| build_desk_view(b, &desk_runs, &metas, &def_busy, &def_attn))
+        .map(|b| build_desk_view(b, &desk_runs, &metas, &sess_map))
         .collect();
     serde_json::json!({ "desks": desks, "links": links, "rooms": metas })
 }

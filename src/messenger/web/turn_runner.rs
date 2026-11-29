@@ -184,6 +184,7 @@ pub async fn execute_web_turn(
     raw_text: String,
     extra_files: Vec<String>,
 ) {
+    super::office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), false);
     if super::office::runner::should_route_via_office(&ctx, &key, &raw_text).await {
         super::office::runner::dispatch_human_turn_in_office(ctx, key, raw_text, extra_files).await;
         return;

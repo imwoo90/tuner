@@ -44,6 +44,9 @@ Consolidate, compress, and update the profile's long-term declarative memory (`M
      cat <proposed_new_memory_file> | python3 "$WORKSPACE_ROOT/skills/memory-system/scripts/memory_tool.py" save-memory --workspace "$WORKSPACE_ROOT"
      ```
    - **Note**: The tool will validate the presence of required H2 headers, the `# Main Memory` title, enforce the 120-line compaction limit, and automatically append the current KST consolidation timestamp. If it fails, compress and refine the content and try again.
+7. **Phase 3 — Conservative Semantic Archiving of Concluded Web Topics (Optional)**:
+   - For recent `web:0:<topic_id>` sessions whose durable facts have already been consolidated above: ONLY if a topic is **100% semantically concluded** (a completed one-off request with zero open action items, zero pending follow-ups, and not an ongoing/paused project), archive it cleanly out of the active sidebar via `tuner --office archive --room web:0:<topic_id> 2>/dev/null || true`.
+   - **Conservative Rule**: If a topic is ongoing, waiting on external events, paused ("나중에 이어서 하자"), or even slightly ambiguous, **NEVER archive it** regardless of elapsed time.
 
 ## Output
 

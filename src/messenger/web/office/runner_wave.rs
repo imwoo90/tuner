@@ -136,11 +136,19 @@ async fn advance_or_halt_wave(
     let sk = key.storage_key();
     let sess_opt = ctx.sessions.get_active(&key).await.ok().flatten();
     let Some(pairs) = next_wave else {
-        if is_room_settled(&ctx, &sk).await
-            && let Some(ref s) = sess_opt
-        {
-            let _ = ctx.sessions.update_session(s).await;
-            emit_session_updated(&ctx, s, false, false).await;
+        if is_room_settled(&ctx, &sk).await {
+            if let Some(mut meta) = load_room_meta(&ctx.tuner_home, &sk)
+                && meta.bot_only
+                && !meta.needs_owner_attention
+                && !meta.archived
+            {
+                meta.archived = true;
+                let _ = save_room_meta(&ctx.tuner_home, &meta);
+            }
+            if let Some(ref s) = sess_opt {
+                let _ = ctx.sessions.update_session(s).await;
+                emit_session_updated(&ctx, s, false, false).await;
+            }
         }
         return;
     };

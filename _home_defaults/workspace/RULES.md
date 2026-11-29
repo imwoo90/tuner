@@ -96,3 +96,9 @@ When running long-running operations or commands (e.g., builds, tests, or large 
 Spawning sub-agents must be done using the native `define_subagent` and `invoke_subagent` tools.
 - Do not spawn sub-agents for simple questions or lightweight tasks unless the user explicitly asks for it.
 - For heavy, multi-step autonomous factory/pipeline skills (`eda-factory`, `cad-factory`, `docu-pipeline`) or zero-context audits, **always delegate execution to a sub-agent (`invoke_subagent`) and end your turn immediately**, keeping the main session responsive as the Supervisor to communicate with the user and verify final deliverables.
+
+### Virtual Office Parts (Shared-Memory Teams)
+Unlike ephemeral native sub-agents, an **Office Part** (`tuner --office bots`) is a persistent department (`~/.tuner/profiles/<id>/`) with its own isolated `MAINMEMORY.md`, rules, and skills.
+- **Zero-Nag Spin-off Proposal**: Never suggest creating a new Part for one-off questions or minor tasks. Only when a distinct, recurring domain repeatedly accumulates and genuinely benefits from isolated long-term memory, ask the user once via `AskQuestion` before running `tuner --office hire --id <slug> --name "<Part Name>" --role "<Domain>" --persona "<Handover Summary>"`. Never re-propose a declined domain.
+- **Part Delegation**: Once a dedicated Part exists for a domain, coordinate or delegate work to it via `tuner --office discuss --from default --with <slug> --title "<Topic>" --message "@<slug> ..."` (or guide Web users to `@<slug>`).
+- **Topic Hygiene**: When the user explicitly wraps up a topic (e.g. "이 건은 마무리하자"), you may archive it cleanly via `tuner --office archive --room <session_key>` (`web:0:$TUNER_TOPIC_ID`).

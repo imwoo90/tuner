@@ -70,6 +70,9 @@ pub struct RoomMeta {
     /// True when `@owner` was mentioned or autonomous hop brake fired.
     #[serde(default)]
     pub needs_owner_attention: bool,
+    /// True when archived out of the active sidebar list into the Archive drawer.
+    #[serde(default)]
+    pub archived: bool,
     /// Consecutive bot-to-bot hops since the last human owner message.
     #[serde(default)]
     pub autonomous_hops: usize,
@@ -90,6 +93,7 @@ impl RoomMeta {
             participants: vec!["owner".to_string(), owner_bot_id.to_string()],
             bot_only: false,
             needs_owner_attention: false,
+            archived: false,
             autonomous_hops: 0,
             bot_cursors: HashMap::new(),
             bot_sessions: HashMap::new(),
@@ -104,6 +108,7 @@ impl RoomMeta {
             participants,
             bot_only,
             needs_owner_attention: false,
+            archived: false,
             autonomous_hops: 0,
             bot_cursors: HashMap::new(),
             bot_sessions: HashMap::new(),
@@ -125,10 +130,27 @@ fn log_path(tuner_home: &Path, sk: &str) -> PathBuf {
     tuner_home.join(ROOMS_DIR).join(format!("{}.jsonl", safe_key_stem(sk)))
 }
 
-/// Returns `true` if `sk` has an office room metadata file or JSONL transcript on disk.
+/// Returns `true` if `key` is a specialist or multi-part office room backed by `office_rooms/`.
 pub fn has_office_room(tuner_home: &Path, key: &SessionKey) -> bool {
     let sk = key.storage_key();
-    meta_path(tuner_home, &sk).is_file() || log_path(tuner_home, &sk).is_file()
+    if log_path(tuner_home, &sk).is_file() {
+        return true;
+    }
+    load_room_meta(tuner_home, &sk).is_some_and(|m| {
+        m.bot_only
+            || m.owner_bot_id != "default"
+            || m.participants.iter().filter(|p| p.as_str() != "owner").count() > 1
+    })
+}
+
+/// Marks `sk` as archived or unarchived on disk without altering standard `default` routing.
+pub fn set_topic_archived(tuner_home: &Path, sk: &str, archived: bool) {
+    let mut meta = load_room_meta(tuner_home, sk).unwrap_or_else(|| RoomMeta::new_1on1(sk, "default"));
+    if meta.archived == archived {
+        return;
+    }
+    meta.archived = archived;
+    let _ = save_room_meta(tuner_home, &meta);
 }
 
 /// Loads [`RoomMeta`] for `sk` if persisted on disk.
@@ -224,12 +246,28 @@ pub fn list_all_room_metas(tuner_home: &Path) -> HashMap<String, RoomMeta> {
     out
 }
 
-/// Resolves `(office_busy, owner_bot_id, participants, bot_only, needs_owner_attention)` for `sk`.
+/// Resolved Virtual Office fields attached to [`crate::messenger::web::api_sessions::SessionSummary`].
+pub struct SessionOfficeFields {
+    /// True when an office wave is running in this room.
+    pub office_busy: bool,
+    /// Owning Part ID.
+    pub owner_bot_id: String,
+    /// Participating actors.
+    pub participants: Vec<String>,
+    /// True for autonomous bot-to-bot coordination rooms.
+    pub bot_only: bool,
+    /// True when awaiting owner review.
+    pub needs_attn: bool,
+    /// True when moved to the Archive list.
+    pub archived: bool,
+}
+
+/// Resolves [`SessionOfficeFields`] for `sk`.
 pub async fn resolve_session_office_fields(
     ctx: &super::WebAppCtx,
     sk: &str,
     asking: bool,
-) -> (bool, String, Vec<String>, bool, bool) {
+) -> SessionOfficeFields {
     let meta_opt = load_room_meta(&ctx.tuner_home, sk);
     let office_busy = !super::coordinator::is_room_settled(ctx, sk).await;
     let owner_bot_id = meta_opt
@@ -242,7 +280,15 @@ pub async fn resolve_session_office_fields(
         .unwrap_or_else(|| vec!["owner".to_string(), "default".to_string()]);
     let bot_only = meta_opt.as_ref().is_some_and(|m| m.bot_only);
     let needs_attn = asking || meta_opt.as_ref().is_some_and(|m| m.needs_owner_attention);
-    (office_busy, owner_bot_id, participants, bot_only, needs_attn)
+    let archived = meta_opt.as_ref().is_some_and(|m| m.archived);
+    SessionOfficeFields {
+        office_busy,
+        owner_bot_id,
+        participants,
+        bot_only,
+        needs_attn,
+        archived,
+    }
 }
 
 /// Initializes [`RoomMeta`] on disk when creating a specialist or multi-bot Web session.

@@ -70,8 +70,10 @@ pub async fn dispatch_human_turn_in_office(
     let parsed = parse_office_mentions(&raw_text, &bots, None);
     let mut meta = load_room_meta(&ctx.tuner_home, &sk).unwrap_or_else(|| RoomMeta::new_1on1(&sk, "default"));
     meta.needs_owner_attention = false;
+    meta.archived = false;
+    meta.bot_only = false;
     meta.autonomous_hops = 0;
-    if !meta.participants.iter().any(|p| p == "owner") && !meta.bot_only {
+    if !meta.participants.iter().any(|p| p == "owner") {
         meta.participants.insert(0, "owner".to_string());
     }
     for mentioned in &parsed.bots {

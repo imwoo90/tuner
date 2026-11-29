@@ -11,8 +11,6 @@ use super::auth_http::{json_err, require_auth, require_mutation_auth};
 use super::events::emit_session_updated;
 use super::{resolve_ctx, WebAppCtx};
 use crate::messenger::telegram::commands_model::apply_model_to_active_pty;
-use crate::messenger::telegram::commands_provider::switch_session_provider;
-use crate::messenger::telegram::commands_registry::update_chat_commands_for_provider;
 use crate::messenger::telegram::reply_directives::{
     clamp_session_effort, session_supports_effort,
 };
@@ -66,6 +64,8 @@ pub struct SessionSummary {
     pub bot_only: bool,
     /// True when `@owner` escalation or hop brake awaits owner attention.
     pub needs_owner_attention: bool,
+    /// True when archived out of the active sidebar list.
+    pub archived: bool,
 }
 
 /// Checks whether `sess` currently has an in-flight turn or active `AskQuestion` state.
@@ -95,8 +95,7 @@ pub async fn build_session_summary(ctx: &WebAppCtx, sess: &SessionData) -> Sessi
     let count = sess.get_message_count(&prov);
     let (busy, asking) = check_busy_and_asking(ctx, sess).await;
     let sk = sess.session_key().storage_key();
-    let (office_busy, owner_bot_id, participants, bot_only, needs_owner_attention) =
-        super::office::rooms::resolve_session_office_fields(ctx, &sk, asking).await;
+    let of = super::office::rooms::resolve_session_office_fields(ctx, &sk, asking).await;
     SessionSummary {
         session_key: sk,
         transport: sess.transport.clone(),
@@ -110,13 +109,14 @@ pub async fn build_session_summary(ctx: &WebAppCtx, sess: &SessionData) -> Sessi
         message_count: count,
         pending_attachments: sess.pending_attachments.clone(),
         last_active: sess.last_active.clone(),
-        busy: busy || office_busy,
+        busy: busy || of.office_busy,
         asking,
         pinned: sess.pinned,
-        owner_bot_id,
-        participants,
-        bot_only,
-        needs_owner_attention,
+        owner_bot_id: of.owner_bot_id,
+        participants: of.participants,
+        bot_only: of.bot_only,
+        needs_owner_attention: of.needs_attn,
+        archived: of.archived,
     }
 }
 
@@ -226,6 +226,8 @@ pub struct PatchConfigPayload {
     pub effort: Option<String>,
     /// Optional sidebar pin flag.
     pub pinned: Option<bool>,
+    /// Optional sidebar archive flag.
+    pub archived: Option<bool>,
 }
 
 async fn apply_model_and_effort_patch(
@@ -280,7 +282,7 @@ pub async fn handle_patch_session_config(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
+    if let Err(r) = super::office::api_bots::require_web_or_ipc_write(&ctx, &headers).await {
         return *r;
     }
     let Ok(key) = payload.session_key.parse::<SessionKey>() else {
@@ -289,17 +291,11 @@ pub async fn handle_patch_session_config(
     let Ok(Some(mut sess)) = ctx.sessions.get_active(&key).await else {
         return json_err(StatusCode::NOT_FOUND, "Session not found");
     };
-    if let Some(ref raw_p) = payload.provider {
-        let Some(target_p) = SessionData::canonical_provider(raw_p) else {
-            return json_err(StatusCode::BAD_REQUEST, "Unknown provider");
-        };
-        let cur_p = SessionData::effective_provider(&sess.provider, &ctx.config.provider);
-        if cur_p != target_p {
-            let _ = switch_session_provider(target_p, &ctx.config, &ctx.sessions, &ctx.cli, &mut sess).await;
-            if key.transport == "tg" && let Some(bot) = ctx.bot_clone().await {
-                update_chat_commands_for_provider(&bot, teloxide::types::ChatId(key.chat_id), target_p).await;
-            }
-        }
+    if let Some(arch) = payload.archived {
+        super::office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), arch);
+    }
+    if let Err(e) = super::api_models::maybe_switch_provider_patch(&ctx, &key, &mut sess, payload.provider.as_deref()).await {
+        return json_err(StatusCode::BAD_REQUEST, e);
     }
     if let Err(msg) = apply_model_and_effort_patch(&ctx, &key, &mut sess, &payload).await {
         return json_err(StatusCode::BAD_REQUEST, &msg);

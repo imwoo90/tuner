@@ -140,7 +140,7 @@ pub async fn handle_create_bot(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
+    if let Err(r) = require_web_or_ipc_write(&ctx, &headers).await {
         return *r;
     }
     let id = match validate_bot_id(&payload.id) {
@@ -231,7 +231,7 @@ pub async fn handle_update_bot(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
+    if let Err(r) = require_web_or_ipc_write(&ctx, &headers).await {
         return *r;
     }
     let reg = registry_for(&ctx);
@@ -261,7 +261,7 @@ pub async fn handle_delete_bot(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
+    if let Err(r) = require_web_or_ipc_write(&ctx, &headers).await {
         return *r;
     }
     if bot_id == "default" {

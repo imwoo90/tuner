@@ -54,7 +54,8 @@
 
         <div id="session-list" class="session-list"></div>
         <div class="sidebar-footer">
-          <button id="btn-prune-sessions" class="ghost-btn sidebar-prune-btn" type="button" data-i18n="pruneBtn" data-i18n-title="pruneBtnTitle">빈 대화·오래된 기록 정리</button>
+          <button id="btn-toggle-archived" class="ghost-btn sidebar-archive-btn" type="button">📦 보관함 (0)</button>
+          <button id="btn-prune-sessions" class="ghost-btn sidebar-prune-btn" type="button" data-i18n="pruneBtn" data-i18n-title="pruneBtnTitle">정리</button>
         </div>
       </aside>
 
@@ -178,12 +179,10 @@
           <header class="office-stage-header">
             <div class="office-stage-title-wrap">
               <span>🏢</span>
-              <strong data-i18n="officeStageTitle">버추얼 오피스</strong>
+              <strong data-i18n="officeStageTitle">오피스 파트 현황</strong>
               <span id="office-summary-pill" class="pill"></span>
             </div>
             <div class="office-stage-actions">
-              <button id="btn-office-collab" class="btn btn-sm" type="button" data-i18n="officeOpenCollabBtn">🤝 협업방 열기</button>
-              <button id="btn-office-hire" class="btn btn-primary btn-sm" type="button" data-i18n="officeHireBotBtn">+ 새 봇 영입</button>
               <button id="btn-office-close" class="ghost-btn" type="button" data-i18n="officeBackChatBtn">💬 대화 뷰</button>
             </div>
           </header>
@@ -311,84 +310,6 @@
         </nav>
         <div id="inspector-content" class="inspector-content"></div>
       </aside>
-    </div>
-
-    <div id="office-bot-modal" class="office-modal-backdrop hidden" role="dialog" aria-modal="true">
-      <form id="office-bot-form" class="card office-modal-card">
-        <h3 id="office-bot-modal-title" style="margin:0;font-size:15.5px;" data-i18n="officeHireBotModalTitle">새 전담 봇(직원) 영입</h3>
-        <div id="bot-form-avatars" class="avatar-picker-row"></div>
-        <div class="office-form-grid">
-          <div>
-            <label class="form-label" for="bot-form-id" data-i18n="botFormIdLabel">봇 ID (@멘션 핸들)</label>
-            <input id="bot-form-id" type="text" placeholder="marketing, dev, hw..." pattern="[a-zA-Z0-9_\-]{1,24}" required>
-          </div>
-          <div>
-            <label class="form-label" for="bot-form-name" data-i18n="botFormNameLabel">표시 이름 (직책명)</label>
-            <input id="bot-form-name" type="text" placeholder="마케팅 팀장" required>
-          </div>
-        </div>
-        <div>
-          <label class="form-label" for="bot-form-role" data-i18n="botFormRoleLabel">담당 역할 요약</label>
-          <input id="bot-form-role" type="text" placeholder="B2B 영업 · 크몽/위시켓 전략 · 고객 응대">
-        </div>
-        <div class="office-form-grid">
-          <div>
-            <label class="form-label" for="bot-form-provider" data-i18n="providerTitle">AI 프로바이더</label>
-            <select id="bot-form-provider" class="ctrl-select" style="width:100%;">
-              <option value="antigravity">antigravity</option>
-              <option value="claude">claude</option>
-              <option value="codex">codex</option>
-            </select>
-          </div>
-          <div>
-            <label class="form-label" for="bot-form-model" data-i18n="modelTitle">기본 모델</label>
-            <input id="bot-form-model" type="text" value="gemini-4-hydrogen">
-          </div>
-        </div>
-        <div>
-          <label class="form-label" for="bot-form-aliases" data-i18n="botFormAliasesLabel">추가 @멘션 별칭 (쉼표 구분, 선택)</label>
-          <input id="bot-form-aliases" type="text" placeholder="영업봇, 마케팅">
-        </div>
-        <div>
-          <label class="form-label" for="bot-form-persona" data-i18n="botFormPersonaLabel">전담 업무 지침 (전용 워크스페이스 상시 규칙)</label>
-          <textarea id="bot-form-persona" rows="3" placeholder="이 봇의 전문 분야, 판단 기준, 보고 스타일을 입력하세요."></textarea>
-        </div>
-        <div id="bot-form-err" class="alert alert-danger hidden"></div>
-        <div class="card-row" style="justify-content:space-between;">
-          <button id="btn-bot-delete" class="btn btn-sm hidden" type="button" style="color:var(--danger);" data-i18n="vaultDeleteBtn">삭제</button>
-          <div class="card-row" style="margin-left:auto;">
-            <button id="btn-bot-cancel" class="btn btn-sm" type="button" data-i18n="cancel">취소</button>
-            <button id="btn-bot-save" class="btn btn-primary btn-sm" type="submit" data-i18n="officeSaveBotBtn">저장</button>
-          </div>
-        </div>
-      </form>
-    </div>
-
-    <div id="office-collab-modal" class="office-modal-backdrop hidden" role="dialog" aria-modal="true">
-      <form id="office-collab-form" class="card office-modal-card">
-        <h3 style="margin:0;font-size:15.5px;" data-i18n="officeCollabModalTitle">🤝 멀티 봇 협업방 열기</h3>
-        <div>
-          <label class="form-label" for="collab-form-title" data-i18n="officeCollabTitleLabel">안건 / 방 제목</label>
-          <input id="collab-form-title" type="text" placeholder="신제품 납기·단가 조율">
-        </div>
-        <div>
-          <div class="form-label" style="margin-bottom:6px;" data-i18n="officeCollabBotsLabel">참여 봇 선택</div>
-          <div id="collab-form-bots" class="ask-options"></div>
-        </div>
-        <label class="ask-check" style="width:fit-content;">
-          <input id="collab-form-bot-only" type="checkbox" checked>
-          <span data-i18n="officeCollabBotOnlyLabel">봇들끼리만 자율 협의 (사내 업무방 · 필요 시 @owner 호출)</span>
-        </label>
-        <div>
-          <label class="form-label" for="collab-form-msg" data-i18n="officeCollabMsgLabel">시작 메시지 (@멘션 포함)</label>
-          <textarea id="collab-form-msg" rows="3" placeholder="@marketing @dev 각자 관점에서 일정과 단가를 검토해 합의안을 도출해줘." required></textarea>
-        </div>
-        <div id="collab-form-err" class="alert alert-danger hidden"></div>
-        <div class="card-row" style="justify-content:flex-end;">
-          <button id="btn-collab-cancel" class="btn btn-sm" type="button" data-i18n="cancel">취소</button>
-          <button id="btn-collab-submit" class="btn btn-primary btn-sm" type="submit" data-i18n="officeCollabStartBtn">협업 시작</button>
-        </div>
-      </form>
     </div>
   </div>
 
