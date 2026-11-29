@@ -2126,6 +2126,27 @@ html, body {
 .part-prov-select { max-width: 92px; }
 .part-model-select { max-width: 148px; }
 
+.part-new-chat-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.part-new-chat-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+}
+
 .part-retire-btn {
   border: 1px solid transparent;
   background: transparent;
@@ -2300,49 +2321,4 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 6px 8px;
-}
-
-.office-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.46);
-  z-index: 95;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px;
-}
-.office-modal-backdrop.hidden { display: none !important; }
-.office-modal-card {
-  width: 100%;
-  max-width: 480px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  box-shadow: var(--shadow-pop);
-}
-.office-form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 10px;
-}
-.avatar-picker-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.avatar-pick-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: 18px;
-  cursor: pointer;
-}
-.avatar-pick-btn.active {
-  border-color: var(--primary);
-  background: var(--surface-subtle);
-  transform: scale(1.06);
 }

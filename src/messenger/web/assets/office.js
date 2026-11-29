@@ -206,6 +206,21 @@ export function createOfficeController({
     return wrap;
   }
 
+  function buildNewChatPartButton(bot) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "part-new-chat-btn";
+    btn.dataset.newChatPart = bot.id;
+    btn.title = t("officeNewChatPartTitle", { name: bot.name });
+    btn.textContent = "+";
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      toggleStage(false);
+      onStartDraftWithPart?.(bot.id);
+    });
+    return btn;
+  }
+
   function buildRetireButton(bot) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -324,6 +339,7 @@ export function createOfficeController({
       : t("officePartIdleCount");
     right.appendChild(cntSpan);
     right.appendChild(buildPartModelSelects(b));
+    right.appendChild(buildNewChatPartButton(b));
     if (!isExec) {
       right.appendChild(buildRetireButton(b));
     }
@@ -339,12 +355,12 @@ export function createOfficeController({
 
     const row = document.createElement("div");
     row.className = "part-seats-row";
-    for (const s of seats) {
-      row.appendChild(buildWorkingSeatPod(b, s));
-    }
-    const emptyCount = seats.length === 0 ? 2 : 1;
-    for (let i = 0; i < emptyCount; i += 1) {
+    if (seats.length === 0) {
       row.appendChild(buildEmptySeatPod(b));
+    } else {
+      for (const s of seats) {
+        row.appendChild(buildWorkingSeatPod(b, s));
+      }
     }
     zone.appendChild(row);
     return zone;
