@@ -166,7 +166,7 @@ fn test_quiet_heartbeat_transcript_does_not_reset_idle_or_trigger_120s_window() 
 fn test_proc_descendant_table_filters_zombies_and_mcp() {
     let procs = vec![
         (100, 1, 'S', "agy --prompt-interactive".to_string()),
-        (101, 100, 'Z', "[agy-vault] <defunct>".to_string()),
+        (101, 100, 'Z', "[helper] <defunct>".to_string()),
         (
             102,
             100,
@@ -201,10 +201,9 @@ fn test_proc_descendant_table_filters_zombies_and_mcp() {
     agy_busy.push((201, 200, 'R', "agy -p --json-schema".to_string()));
     assert!(has_active_descendants_in_table(&[100, 110], &agy_busy));
 
-    // Worker-level daemons (`cloudflared`, `agy-vault`, `agy remote-control serve`) -> idle!
+    // Worker-level daemons (`cloudflared`, `agy remote-control serve`) -> idle!
     let mut worker_procs = procs;
     worker_procs.push((50, 1, 'S', "cloudflared tunnel --url http://127.0.0.1:8743".to_string()));
-    worker_procs.push((51, 1, 'S', "agy-vault daemon --poll-ms 1000".to_string()));
     worker_procs.push((52, 1, 'S', "agy remote-control serve".to_string()));
     assert!(!has_active_descendants_in_table_with_worker(1, &[], &worker_procs));
 
@@ -405,53 +404,6 @@ fn test_agy_brain_recursive_subagent_and_background_task_detection() {
         now - 300,
     );
     assert!(!inspect_agy_brain_activity(brain, &roots, now).0);
-}
-
-#[cfg(unix)]
-#[test]
-fn test_agy_vault_lock_probe_and_zombie_reaping() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let tmp = tempfile::tempdir().unwrap();
-    let home = tmp.path().to_string_lossy().to_string();
-    let lock_dir = tmp.path().join(".gemini/agy-vault");
-    std::fs::create_dir_all(&lock_dir).unwrap();
-    let lock_path = lock_dir.join(".daemon.lock");
-    let f = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(true)
-        .read(true)
-        .write(true)
-        .open(&lock_path)
-        .unwrap();
-    assert!(!crate::setup::is_agy_vault_lock_held(&home));
-
-    use std::os::unix::io::AsRawFd;
-    nix::fcntl::flock(f.as_raw_fd(), nix::fcntl::FlockArg::LockExclusiveNonblock).unwrap();
-    assert!(crate::setup::is_agy_vault_lock_held(&home));
-    nix::fcntl::flock(f.as_raw_fd(), nix::fcntl::FlockArg::Unlock).unwrap();
-    drop(f);
-    assert!(!crate::setup::is_agy_vault_lock_held(&home));
-
-    let fake_vault = tmp.path().join("fake-agy-vault");
-    std::fs::write(&fake_vault, "#!/bin/sh\nexit 0\n").unwrap();
-    std::fs::set_permissions(&fake_vault, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let pid = crate::setup::spawn_reaped_agy_vault(&fake_vault).unwrap();
-
-    let mut reaped = false;
-    for _ in 0..40 {
-        let stat_path = format!("/proc/{}/stat", pid);
-        match std::fs::read_to_string(&stat_path) {
-            Err(_) => {
-                reaped = true;
-                break;
-            }
-            Ok(s) if !s.contains(") Z ") => {}
-            Ok(_) => {}
-        }
-        std::thread::sleep(std::time::Duration::from_millis(15));
-    }
-    assert!(reaped, "spawned companion PID {} was not reaped cleanly", pid);
 }
 
 #[test]

@@ -84,7 +84,7 @@ src/
 │   └── doctor_fix.rs         # Automated remediation helpers for tuner --doctor --fix
 │
 ├── upgrade/                  # Hybrid idle auto-upgrade & active-work safety inspector
-│   ├── mod.rs                # GitHub semver check, atomic .tar.gz unpack, zero-downtime rename & agy-vault reaping
+│   ├── mod.rs                # GitHub semver check, atomic .tar.gz unpack & zero-downtime rename
 │   ├── activity.rs           # Multi-provider active-work, /proc descendant & idle-window evaluator
 │   ├── brain_inspector.rs    # Recursive Antigravity subagent, Native Swarm & task liveness scanner
 │   ├── step_parser.rs        # Transcript JSONL tool-call, subagent & swarm_wait step parser

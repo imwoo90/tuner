@@ -2,7 +2,7 @@
 //!
 //! ## Overview
 //! Implements `tuner --doctor [--fix]`, automatically downloading user-space companion
-//! binaries (`cloudflared`, `agy-vault`), installing missing OS packages (`screen`, `ffmpeg`,
+//! binaries (`cloudflared`), installing missing OS packages (`screen`, `ffmpeg`,
 //! `procps`, `nodejs`, `python3-pip`, Chromium CDP shared libraries) when root/passwordless
 //! `sudo` is available, and installing Python packages plus Playwright Chromium (`CDP`).
 //!
@@ -38,9 +38,6 @@ pub fn run_doctor_cli(args: &[String]) -> Result<(), String> {
 
     if find_cloudflared_bin(&home).is_none() {
         install_cloudflared(&tuner_bin_dir)?;
-    }
-    if super::find_agy_vault_bin(&home).is_none() {
-        install_agy_vault(&home, &tuner_bin_dir);
     }
 
     install_os_packages_if_needed();
@@ -84,28 +81,6 @@ fn install_cloudflared(tuner_bin_dir: &Path) -> Result<(), String> {
     std::fs::rename(&tmp, &dest).map_err(|e| format!("Failed to move cloudflared: {}", e))?;
     println!("✅ [doctor] Installed cloudflared to {}", dest.display());
     Ok(())
-}
-
-fn install_agy_vault(home: &str, tuner_bin_dir: &Path) {
-    println!("📥 [doctor] Installing companion daemon agy-vault...");
-    let tb = tuner_bin_dir.display();
-    let script = format!(
-        "set -e; TMP=$(mktemp -d); \
-         REL=$(curl -fsSL https://api.github.com/repos/imwoo90/agy-vault/releases/latest); \
-         TAG=$(echo \"$REL\" | grep -m 1 '\"tag_name\":' | awk -F '\"' '{{print $4}}'); \
-         if [ -n \"$TAG\" ]; then \
-           curl -fsSL -o \"$TMP/v.tgz\" \"https://github.com/imwoo90/agy-vault/releases/download/$TAG/agy-vault-linux-amd64.tar.gz\"; \
-           tar -xzf \"$TMP/v.tgz\" -C \"$TMP\"; \
-           cp \"$TMP/agy-vault-linux-amd64/agy-vault\" \"{tb}/agy-vault\"; chmod +x \"{tb}/agy-vault\"; \
-           mkdir -p \"{home}/.local/bin\" 2>/dev/null && [ -w \"{home}/.local/bin\" ] && ln -sf \"{tb}/agy-vault\" \"{home}/.local/bin/agy-vault\" || true; \
-           \"{tb}/agy-vault\" patch-binary 2>/dev/null || true; \
-         fi; rm -rf \"$TMP\""
-    );
-    if Command::new("bash").arg("-c").arg(&script).status().map(|s| s.success()).unwrap_or(false) {
-        println!("✅ [doctor] Installed agy-vault companion daemon.");
-    } else {
-        eprintln!("⚠️  [doctor] Could not auto-install agy-vault (check network).");
-    }
 }
 
 fn can_run_privileged_apt() -> Option<&'static str> {

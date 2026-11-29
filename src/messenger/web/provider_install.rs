@@ -97,11 +97,6 @@ async fn append_install_line(provider: &str, line: &str) {
 fn run_post_install_hooks(provider: &str, home: &str, working_dir: &std::path::Path) {
     if provider == "antigravity" {
         ensure_agy_headless_settings(home, working_dir);
-        if let Some(vault_bin) = crate::setup::find_agy_vault_bin(home) {
-            let _ = std::process::Command::new(vault_bin)
-                .arg("patch-binary")
-                .status();
-        }
     }
 }
 

@@ -2,7 +2,7 @@
 //!
 //! ## Overview
 //! Inspects all runtime dependencies required by Tuner across three tiers:
-//! 1. Core runtime & companion binaries (`agy`, `agy-vault`, `cloudflared`, `_home_defaults`).
+//! 1. Core runtime & companion binaries (`agy`, `cloudflared`, `_home_defaults`).
 //! 2. OS & media utilities (`curl`, `git`, `screen`, `pgrep`, `ffmpeg`, `node`).
 //! 3. Python runtime, packages (`requests`, `bs4`, `httpx`, `pypdf`, `PIL`, `pptx`, `openpyxl`, `playwright`), and headless Chromium CDP readiness.
 //!
@@ -180,23 +180,6 @@ fn push_tier1(
 }
 
 fn check_tier1_companions(home: &str, checks: &mut Vec<DoctorCheck>) {
-    match super::find_agy_vault_bin(home) {
-        Some(path) => push_tier1(
-            checks,
-            "agy-vault (Session Daemon)",
-            CheckStatus::Ok,
-            path.display().to_string(),
-            "",
-        ),
-        None => push_tier1(
-            checks,
-            "agy-vault (Session Daemon)",
-            CheckStatus::Missing,
-            "Missing companion binary".to_string(),
-            "Run `tuner --doctor --fix` to auto-download agy-vault.",
-        ),
-    }
-
     match find_cloudflared_bin(home) {
         Some(path) => push_tier1(
             checks,
