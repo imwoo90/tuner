@@ -1,12 +1,12 @@
-import { escapeHtml, renderMarkdown } from "/dashboard/assets/markdown.js";
+import { escapeHtml } from "/dashboard/assets/markdown.js";
 import { t, onLangChange } from "/dashboard/assets/i18n.js";
 
 const PROVIDERS = ["antigravity", "claude", "codex"];
 
 export function createOfficeController({
   apiFetch,
-  getSessions,
   onOpenSessionInChat,
+  onStartDraftWithPart,
   onRefreshSessions,
   onExitVoiceIfActive
 }) {
@@ -20,15 +20,6 @@ export function createOfficeController({
     commSvg: document.getElementById("office-comm-svg"),
     linkPills: document.getElementById("office-link-pills"),
     desksGrid: document.getElementById("office-desks-grid"),
-    drawer: document.getElementById("office-desk-drawer"),
-    drawerTitle: document.getElementById("office-drawer-title"),
-    drawerSub: document.getElementById("office-drawer-sub"),
-    drawerRooms: document.getElementById("office-drawer-rooms"),
-    drawerFeed: document.getElementById("office-drawer-feed"),
-    drawerInput: document.getElementById("office-quick-input"),
-    drawerSend: document.getElementById("btn-office-quick-send"),
-    drawerOpenFull: document.getElementById("btn-office-open-chat"),
-    drawerClose: document.getElementById("btn-office-drawer-close"),
     sidebarStrip: document.getElementById("sidebar-bot-strip")
   };
 
@@ -39,11 +30,7 @@ export function createOfficeController({
     links: [],
     rooms: {},
     selectedBotFilter: "all",
-    confirmRetireId: null,
-    inspectedBotId: null,
-    inspectedSessionKey: null,
-    inspectedMessages: [],
-    inspectedStreams: new Map()
+    confirmRetireId: null
   };
 
   function getBots() {
@@ -52,6 +39,11 @@ export function createOfficeController({
 
   function findBot(botId) {
     return state.desks.find((d) => d.bot.id === botId)?.bot || null;
+  }
+
+  function setSelectedBotFilter(botId) {
+    state.selectedBotFilter = botId || "all";
+    renderSidebarStrip();
   }
 
   async function ensureProviderModels(prov) {
@@ -82,9 +74,6 @@ export function createOfficeController({
       renderSidebarStrip();
       if (state.open) {
         renderFloor();
-        if (state.inspectedBotId || state.inspectedSessionKey) {
-          renderDrawerHeaderAndRooms();
-        }
       }
     } catch (_) {}
   }
@@ -244,7 +233,6 @@ export function createOfficeController({
       });
       if (r.ok) {
         if (state.selectedBotFilter === bot.id) state.selectedBotFilter = "all";
-        if (state.inspectedBotId === bot.id) closeDeskDrawer();
         await refreshState();
         onRefreshSessions?.();
       }
@@ -277,7 +265,8 @@ export function createOfficeController({
     `;
     pod.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      openDeskDrawer(bot.id, seat.session_key);
+      toggleStage(false);
+      onOpenSessionInChat?.(seat.session_key);
     });
     return pod;
   }
@@ -285,6 +274,7 @@ export function createOfficeController({
   function buildEmptySeatPod(bot) {
     const pod = document.createElement("div");
     pod.className = "seat-pod empty";
+    pod.dataset.emptySeatFor = bot.id;
     pod.innerHTML = `
       <div class="seat-topic-bubble idle">${escapeHtml(t("officeEmptySeatLabel"))}</div>
       <div class="seat-mini-desk"><div class="seat-mini-mon"></div></div>
@@ -293,7 +283,8 @@ export function createOfficeController({
     `;
     pod.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      openDeskDrawer(bot.id, null);
+      toggleStage(false);
+      onStartDraftWithPart?.(bot.id);
     });
     return pod;
   }
@@ -340,7 +331,9 @@ export function createOfficeController({
     hdr.appendChild(left);
     hdr.appendChild(right);
     hdr.addEventListener("click", () => {
-      openDeskDrawer(b.id, d.attention_keys?.[0] || d.active_session_keys?.[0] || null);
+      state.selectedBotFilter = b.id;
+      renderSidebarStrip();
+      onRefreshSessions?.();
     });
     zone.appendChild(hdr);
 
@@ -421,7 +414,7 @@ export function createOfficeController({
       const downward = a1.zoneBottom <= a2.zoneTop + 8;
       const upward = a2.zoneBottom <= a1.zoneTop + 8;
       let dPath = "";
-      let pillX = (a1.x + a2.x) / 2;
+      const pillX = (a1.x + a2.x) / 2;
       let pillY = (a1.y + a2.y) / 2;
 
       if (downward || upward) {
@@ -457,163 +450,10 @@ export function createOfficeController({
       pill.title = lnk.topic_name || lnk.preview || lnk.session_key;
       pill.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        openDeskDrawer(lnk.to_bot, lnk.session_key);
+        toggleStage(false);
+        onOpenSessionInChat?.(lnk.session_key);
       });
       els.linkPills.appendChild(pill);
-    });
-  }
-
-  function roomsForBot(botId) {
-    const all = typeof getSessions === "function" ? getSessions() : [];
-    return all.filter((s) => {
-      if (s.archived && !s.busy && !s.needs_owner_attention) return false;
-      if (s.transport !== "web") return botId === "default";
-      const parts = Array.isArray(s.participants) ? s.participants : [];
-      return s.owner_bot_id === botId || parts.includes(botId);
-    });
-  }
-
-  async function openDeskDrawer(botId, preferredSk = null) {
-    state.inspectedBotId = botId;
-    const rooms = roomsForBot(botId);
-    state.inspectedSessionKey = preferredSk !== null ? preferredSk : (rooms[0]?.session_key || null);
-    state.inspectedMessages = [];
-    state.inspectedStreams.clear();
-    els.drawer?.classList.remove("hidden");
-    renderDrawerHeaderAndRooms();
-    if (state.inspectedSessionKey) {
-      await loadInspectedHistory(state.inspectedSessionKey);
-    } else {
-      renderDrawerFeed();
-    }
-    els.drawerInput?.focus();
-  }
-
-  function closeDeskDrawer() {
-    state.inspectedBotId = null;
-    state.inspectedSessionKey = null;
-    state.inspectedStreams.clear();
-    els.drawer?.classList.add("hidden");
-  }
-
-  function renderDrawerHeaderAndRooms() {
-    if (!state.inspectedBotId || !els.drawer) return;
-    const bot = findBot(state.inspectedBotId);
-    if (bot) {
-      els.drawerTitle.textContent = `${bot.avatar} ${bot.name} (@${bot.id})`;
-      els.drawerSub.textContent = bot.role;
-    }
-    const rooms = roomsForBot(state.inspectedBotId);
-    els.drawerRooms.innerHTML = "";
-
-    const newChip = document.createElement("button");
-    newChip.type = "button";
-    newChip.className = `drawer-room-chip${!state.inspectedSessionKey ? " active" : ""}`;
-    newChip.textContent = t("officeNewTaskChip");
-    newChip.addEventListener("click", () => {
-      state.inspectedSessionKey = null;
-      state.inspectedMessages = [];
-      state.inspectedStreams.clear();
-      renderDrawerHeaderAndRooms();
-      renderDrawerFeed();
-      els.drawerInput?.focus();
-    });
-    els.drawerRooms.appendChild(newChip);
-
-    for (const r of rooms.slice(0, 12)) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = `drawer-room-chip${state.inspectedSessionKey === r.session_key ? " active" : ""}`;
-      chip.dataset.sessionKey = r.session_key;
-      const prefix = r.needs_owner_attention ? "❗ " : (r.busy ? "● " : "");
-      chip.textContent = `${prefix}${r.topic_name || r.session_key}`;
-      chip.addEventListener("click", async () => {
-        state.inspectedSessionKey = r.session_key;
-        renderDrawerHeaderAndRooms();
-        await loadInspectedHistory(r.session_key);
-      });
-      els.drawerRooms.appendChild(chip);
-    }
-    els.drawerOpenFull?.classList.toggle("hidden", !state.inspectedSessionKey);
-  }
-
-  async function loadInspectedHistory(sk) {
-    const r = await apiFetch(`/dashboard/api/sessions/history?session_key=${encodeURIComponent(sk)}`);
-    if (!r.ok) return;
-    const d = await r.json();
-    if (state.inspectedSessionKey !== sk) return;
-    state.inspectedMessages = d.messages || [];
-    renderDrawerFeed();
-  }
-
-  function renderDrawerFeed() {
-    if (!els.drawerFeed) return;
-    els.drawerFeed.innerHTML = "";
-    if (!state.inspectedSessionKey) {
-      const bot = findBot(state.inspectedBotId);
-      els.drawerFeed.innerHTML = `<div class="muted" style="padding:14px 4px;">${escapeHtml(
-        t("officeDirectAssignHint", { name: bot ? bot.name : "" })
-      )}</div>`;
-      return;
-    }
-    if (!state.inspectedMessages.length && !state.inspectedStreams.size) {
-      els.drawerFeed.innerHTML = `<div class="muted" style="padding:14px 4px;">${escapeHtml(t("voicePeekEmpty"))}</div>`;
-      return;
-    }
-    for (const m of state.inspectedMessages) {
-      const row = document.createElement("div");
-      const isUser = m.sender === "user";
-      row.className = `msg-bubble ${isUser ? "msg-user" : "msg-bot"}`;
-      if (isUser) {
-        row.innerHTML = `<div class="msg-body">${renderMarkdown(m.text || "")}</div>`;
-      } else {
-        const who = m.bot_name ? `${m.bot_avatar || "🤖"} ${m.bot_name}` : "Tuner";
-        const handle = m.bot_id ? ` <span class="mono muted">@${escapeHtml(m.bot_id)}</span>` : "";
-        row.innerHTML = `<div class="msg-meta"><span>${escapeHtml(who)}${handle}</span></div><div class="msg-body">${renderMarkdown(m.text || "")}</div>`;
-      }
-      els.drawerFeed.appendChild(row);
-    }
-    for (const [, st] of state.inspectedStreams.entries()) {
-      const row = document.createElement("div");
-      row.className = "msg-bubble msg-bot live-stream";
-      row.innerHTML = `<div class="msg-meta"><span>${escapeHtml(st.avatar)} ${escapeHtml(st.name)} · ${escapeHtml(t("streaming"))}</span></div><div class="msg-body">${renderMarkdown(st.text || "")}</div>`;
-      els.drawerFeed.appendChild(row);
-    }
-    els.drawerFeed.scrollTop = els.drawerFeed.scrollHeight;
-  }
-
-  async function sendFromDrawer() {
-    const txt = (els.drawerInput?.value || "").trim();
-    if (!txt || !state.inspectedBotId) return;
-    els.drawerInput.value = "";
-    let sk = state.inspectedSessionKey;
-    if (!sk) {
-      const title = txt.split(/\r?\n/)[0].slice(0, 36);
-      const res = await apiFetch("/dashboard/api/office/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topic_name: title,
-          owner_bot_id: state.inspectedBotId,
-          bot_ids: [state.inspectedBotId],
-          include_owner: true,
-          initial_message: txt
-        })
-      });
-      if (res.ok) {
-        const created = await res.json();
-        sk = created.session_key;
-        state.inspectedSessionKey = sk;
-        await onRefreshSessions?.();
-        await refreshState();
-        await loadInspectedHistory(sk);
-      }
-      return;
-    }
-    await apiFetch("/dashboard/api/sessions/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_key: sk, text: txt })
     });
   }
 
@@ -627,8 +467,6 @@ export function createOfficeController({
     if (next) {
       refreshState();
       renderFloor();
-    } else {
-      closeDeskDrawer();
     }
   }
 
@@ -636,51 +474,10 @@ export function createOfficeController({
     if (ev.type === "office_updated" || ev.type === "session_updated") {
       refreshState();
     }
-    if (!state.inspectedSessionKey || ev.session_key !== state.inspectedSessionKey) return;
-    if (ev.type === "user_message") {
-      state.inspectedMessages.push({ sender: "user", text: ev.text, timestamp: ev.timestamp });
-      renderDrawerFeed();
-    } else if (ev.type === "office_bot_delta") {
-      state.inspectedStreams.set(ev.bot_id, {
-        name: ev.bot_name,
-        avatar: ev.bot_avatar || "🤖",
-        text: ev.text
-      });
-      renderDrawerFeed();
-    } else if (ev.type === "office_bot_result" || ev.type === "turn_result") {
-      if (ev.bot_id) state.inspectedStreams.delete(ev.bot_id);
-      else state.inspectedStreams.clear();
-      if (ev.text) {
-        state.inspectedMessages.push({
-          sender: "bot",
-          bot_id: ev.bot_id,
-          bot_name: ev.bot_name,
-          bot_avatar: ev.bot_avatar,
-          text: ev.text,
-          timestamp: ev.timestamp
-        });
-      }
-      renderDrawerFeed();
-    }
   }
 
   els.btnOffice?.addEventListener("click", () => toggleStage());
   els.btnBackChat?.addEventListener("click", () => toggleStage(false));
-  els.drawerClose?.addEventListener("click", closeDeskDrawer);
-  els.drawerSend?.addEventListener("click", sendFromDrawer);
-  els.drawerInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.isComposing) {
-      e.preventDefault();
-      sendFromDrawer();
-    }
-  });
-  els.drawerOpenFull?.addEventListener("click", () => {
-    const sk = state.inspectedSessionKey;
-    if (sk) {
-      toggleStage(false);
-      onOpenSessionInChat?.(sk);
-    }
-  });
 
   if (typeof ResizeObserver !== "undefined" && els.floorWrap) {
     new ResizeObserver(() => {
@@ -696,7 +493,6 @@ export function createOfficeController({
     renderSidebarStrip();
     if (state.open) {
       renderFloor();
-      renderDrawerHeaderAndRooms();
     }
   });
 
@@ -707,6 +503,7 @@ export function createOfficeController({
     isOpen: () => state.open,
     getBots,
     findBot,
-    getSelectedBotFilter: () => state.selectedBotFilter
+    getSelectedBotFilter: () => state.selectedBotFilter,
+    setSelectedBotFilter
   };
 }

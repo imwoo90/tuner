@@ -21,7 +21,7 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-const RECENT_LINK_TTL_MS: i64 = 12_000;
+pub(crate) const RECENT_LINK_TTL_MS: i64 = 12_000;
 
 /// Real-time communication link connecting `from_actor` to `to_bot` on the Virtual Office floor.
 #[derive(Clone, Debug, Serialize)]
@@ -221,13 +221,15 @@ pub async fn complete_wave_member(
     ready_next
 }
 
-/// Returns `true` when `sk` has zero in-flight, deferred, or handing-off wave turns.
+/// Returns `true` when `sk` has zero in-flight, deferred, handing-off, or async-seated turns.
 pub async fn is_room_settled(ctx: &WebAppCtx, sk: &str) -> bool {
     let reg = registry_for(ctx);
     let live = reg.live.lock().await;
-    live.waves
+    let wave_idle = live
+        .waves
         .get(sk)
-        .is_none_or(|w| w.in_flight.is_empty() && w.deferred_next.is_empty() && !w.handing_off)
+        .is_none_or(|w| w.in_flight.is_empty() && w.deferred_next.is_empty() && !w.handing_off);
+    wave_idle && !live.desk_runs.values().any(|r| r.contains_key(sk))
 }
 
 /// Broadcasts `WebEvent::OfficeUpdated` to connected dashboard clients.

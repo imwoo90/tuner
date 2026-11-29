@@ -90,7 +90,7 @@ The bot detects this marker within seconds and performs a clean restart. Always 
 ## Work Delegation
 
 ### Asynchronous Commands
-When running long-running operations or commands (e.g., builds, tests, or large scripts), run them asynchronously (with a short `WaitMsBeforeAsync` and end your turn). The background runner will monitor progress and post log updates to Telegram automatically.
+When running long-running builds, test suites, or large scripts (>15s), run them asynchronously (with a short `WaitMsBeforeAsync` and end your turn). The background runner will monitor progress and post log updates automatically. For quick interactive IPC queries such as `tuner --office discuss`, pass a larger `WaitMsBeforeAsync` (e.g. `10000`) so fast colleague replies return inline when possible.
 
 ### Native Sub-agents
 Spawning sub-agents must be done using the native `define_subagent` and `invoke_subagent` tools.

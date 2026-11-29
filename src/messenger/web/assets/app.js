@@ -76,15 +76,23 @@ window.__tunerApiFetch = apiFetch;
 
 const office = createOfficeController({
   apiFetch,
-  getSessions: () => sessions,
   onOpenSessionInChat: async (sk) => {
     await loadSessions();
     const target = sessions.find((s) => s.session_key === sk);
     if (target) {
       if (target.transport !== activeTransport) activeTransport = target.transport;
+      if (target.archived) showingArchived = true;
       await chat.selectSession(target);
       renderSessionList();
     }
+  },
+  onStartDraftWithPart: async (botId) => {
+    activeTransport = "web";
+    showingArchived = false;
+    office.setSelectedBotFilter(botId);
+    await chat.selectSession(null);
+    renderSessionList();
+    chat.focusComposer();
   },
   onRefreshSessions: () => loadSessions(),
   onExitVoiceIfActive: () => {

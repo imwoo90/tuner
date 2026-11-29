@@ -520,7 +520,12 @@ export function createChatController({
           els.channelBadge.className = "pill";
         }
       } else {
-        els.topicTitle.textContent = isTg ? t("draftTitleTg") : t("draftTitleWeb");
+        const draftPartId = !isTg && typeof getDraftOwnerBotId === "function" ? getDraftOwnerBotId() : "default";
+        const allParts = typeof getOfficeBots === "function" ? getOfficeBots() : [];
+        const targetPart = draftPartId !== "default" ? allParts.find((b) => b.id === draftPartId) : null;
+        els.topicTitle.textContent = isTg
+          ? t("draftTitleTg")
+          : (targetPart ? `${t("draftTitleWeb")} · ${targetPart.avatar} ${targetPart.name} (@${targetPart.id})` : t("draftTitleWeb"));
         if (els.channelBadge) {
           els.channelBadge.textContent = isTg
             ? (state.telegramBotUsername ? `✈️ @${state.telegramBotUsername}` : t("channelBadgeTg"))

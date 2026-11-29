@@ -11,7 +11,7 @@
 use super::events::{emit_session_updated, WebEvent};
 use super::turn_boot::ensure_web_session_ready_for_turn;
 use super::turn_stream::stream_web_turn;
-use super::WebAppCtx;
+use super::{office, WebAppCtx};
 use crate::messenger::telegram::commands_model::apply_model_to_active_pty;
 use crate::messenger::telegram::commands_registry::escape_non_workflow_slash;
 use crate::messenger::telegram::formatting::{markdown_to_telegram_html, split_html_message};
@@ -25,7 +25,7 @@ use crate::messenger::telegram::stream::send_chunks_to_telegram;
 use crate::session::{data::SessionData, key::SessionKey};
 use std::sync::Arc;
 use teloxide::prelude::*;
-use teloxide::types::{MessageId, ParseMode, ThreadId};
+use teloxide::types::{MessageId, ParseMode};
 
 /// Sends `markdown` to the mirrored Telegram topic when `sess.transport == "tg"`.
 pub(crate) async fn mirror_text_to_telegram(
@@ -184,9 +184,9 @@ pub async fn execute_web_turn(
     raw_text: String,
     extra_files: Vec<String>,
 ) {
-    super::office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), false);
-    if super::office::runner::should_route_via_office(&ctx, &key, &raw_text).await {
-        super::office::runner::dispatch_human_turn_in_office(ctx, key, raw_text, extra_files).await;
+    office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), false);
+    if office::runner::should_route_via_office(&ctx, &key, &raw_text).await {
+        office::runner::dispatch_human_turn_in_office(ctx, key, raw_text, extra_files).await;
         return;
     }
     let lock = ctx.sessions.lock_pool.get((key.chat_id, key.topic_id));
@@ -213,10 +213,10 @@ pub async fn execute_web_turn(
             return;
         }
     };
-    let mut files = drain_web_attachments(&ctx, &mut sess, &extra_files).await;
-    files.retain(|f| !f.trim().is_empty());
+    let files = drain_web_attachments(&ctx, &mut sess, &extra_files).await;
     let mut full_prompt = escape_non_workflow_slash(prompt_body);
     inject_pre_downloaded_files(&mut full_prompt, &files);
+    office::bots_prompt::append_secretary_parts_hint(&ctx, &mut full_prompt).await;
     log_and_mirror_web_prompt(&ctx, &sess, &key, &sid, &raw_text).await;
     let _fg = crate::upgrade::begin_foreground_run();
     let _turn_g = ctx.cli.begin_topic_turn(key.chat_id, key.topic_id);
@@ -258,10 +258,11 @@ async fn drain_web_attachments(
         *sess = u;
     }
     for f in extra {
-        if !out.contains(f) {
+        if !f.trim().is_empty() && !out.contains(f) {
             out.push(f.clone());
         }
     }
+    out.retain(|f| !f.trim().is_empty());
     out
 }
 
@@ -287,5 +288,4 @@ pub async fn mirror_ask_message_to_telegram(
         req = req.reply_markup(rm);
     }
     let _ = req.await;
-    let _ = ThreadId(MessageId(0));
 }

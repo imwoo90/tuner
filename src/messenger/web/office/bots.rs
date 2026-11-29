@@ -11,6 +11,8 @@
 //! ## Search Tags
 //! #office-bots, #bot-roster, #profile-isolation, #colleague-prompt
 
+use super::bots_prompt::{combine_prompts, sync_secretary_parts_rule};
+pub use super::bots_prompt::{build_colleague_system_prompt, format_secretary_parts_hint};
 use super::WebAppCtx;
 use crate::cli::antigravity::AntigravityCli;
 use crate::config::CliConfig;
@@ -128,7 +130,7 @@ pub fn load_or_seed_bots(tuner_home: &Path, default_cfg: &CliConfig) -> Vec<Offi
     list
 }
 
-/// Atomically persists the office bot roster (`0600`).
+/// Atomically persists the office bot roster (`0600`) and syncs `@default`'s Tier-0 Parts rule.
 pub fn save_bots_atomic(tuner_home: &Path, bots: &[OfficeBotSpec]) -> Result<(), String> {
     std::fs::create_dir_all(tuner_home).map_err(|e| e.to_string())?;
     let tmp = tuner_home.join(".office_bots.json.tmp");
@@ -138,6 +140,7 @@ pub fn save_bots_atomic(tuner_home: &Path, bots: &[OfficeBotSpec]) -> Result<(),
     set_mode_0600(&tmp);
     std::fs::rename(&tmp, &dst).map_err(|e| e.to_string())?;
     set_mode_0600(&dst);
+    sync_secretary_parts_rule(tuner_home, bots);
     Ok(())
 }
 
@@ -173,24 +176,6 @@ pub fn ensure_bot_workspace(tuner_home: &Path, spec: &OfficeBotSpec) -> Result<T
         let _ = std::fs::write(rules_dir.join("office_role.md"), role_md);
     }
     Ok(paths)
-}
-
-/// Builds the concise Part directory & `@mention` collaboration protocol prompt.
-pub fn build_colleague_system_prompt(me: &OfficeBotSpec, all_bots: &[OfficeBotSpec]) -> String {
-    let mut roster = String::new();
-    for b in all_bots {
-        let marker = if b.id == me.id { " (YOUR PART)" } else { "" };
-        roster.push_str(&format!("- `@{}` — {} {} [{}]{}\n", b.id, b.avatar, b.name, b.role, marker));
-    }
-    let hire_hint = if me.id == "default" {
-        "\n4. As Executive Secretary (`@default`), if a distinct recurring domain workload accumulates and genuinely benefits from isolated memory/skills, you may ask the user (`AskQuestion`) whether to create a dedicated Part, and upon approval run:\n   `tuner --office hire --id <slug> --name \"<Part Name>\" --role \"<Domain>\" --persona \"<Context Handover>\"`"
-    } else {
-        ""
-    };
-    format!(
-        "[TUNER VIRTUAL OFFICE PROTOCOL]\nYou belong to Part `{}` (`@{}` — {}), sharing this Part's isolated memory and skills.\nActive Parts in this office:\n{}\nCollaboration Rules:\n1. In shared topics, Parts wake up ONLY when explicitly `@mentioned` (e.g. `@part_id`). Include `@<part_id>` when requesting input from another Part, and OMIT `@mentions` when concluding so discussions terminate cleanly.\n2. Mention `@owner` ONLY when a human owner decision or approval is required.\n3. To coordinate across Parts from shell/tools, run:\n   `tuner --office discuss --from {} --with <part1,part2> --title \"<topic>\" --message \"@part1 ...\"`{}",
-        me.name, me.id, me.role, roster, me.id, hire_hint
-    )
 }
 
 fn construct_runtime(
@@ -246,15 +231,4 @@ pub async fn get_or_init_runtime(ctx: &Arc<WebAppCtx>, bot_id: &str) -> Result<(
     let rt = construct_runtime(ctx, &spec, append_sys)?;
     map.insert(spec.id.clone(), rt.clone());
     Ok((spec, rt))
-}
-
-fn combine_prompts(persona: &str, office_proto: &str) -> Option<String> {
-    let p = persona.trim();
-    let o = office_proto.trim();
-    match (p.is_empty(), o.is_empty()) {
-        (true, true) => None,
-        (false, true) => Some(p.to_string()),
-        (true, false) => Some(o.to_string()),
-        (false, false) => Some(format!("{p}\n\n{o}")),
-    }
 }

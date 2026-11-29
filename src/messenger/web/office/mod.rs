@@ -9,7 +9,9 @@
 //! ## Submodules
 //! - [`api_bots`] (`api_bots.rs`): REST endpoints for live office state and specialist bot CRUD.
 //! - [`api_rooms`] (`api_rooms.rs`): REST endpoints for multi-bot rooms and synchronous discussions.
+//! - [`async_observer`] (`async_observer.rs`): Reactive transcript observer for Part background tasks.
 //! - [`bots`] (`bots.rs`): Persistent bot roster, isolated profile workspace init, and worker runtimes.
+//! - [`bots_prompt`] (`bots_prompt.rs`): Colleague collaboration prompts and secretary Part-roster rule sync.
 //! - [`cli`] (`cli.rs`): `tuner --office` loopback CLI for autonomous bot-to-bot discussions.
 //! - [`coordinator`] (`coordinator.rs`): Live desk occupancy, pulsing comm links, and `@mention` wave barriers.
 //! - [`mentions`] (`mentions.rs`): Code-fence-safe `@mention` parser and multi-speaker prompt formatter.
@@ -23,7 +25,9 @@
 
 pub mod api_bots;
 pub mod api_rooms;
+pub mod async_observer;
 pub mod bots;
+pub mod bots_prompt;
 pub mod cli;
 pub mod coordinator;
 pub mod mentions;

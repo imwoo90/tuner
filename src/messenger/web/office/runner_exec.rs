@@ -107,7 +107,7 @@ fn synthesize_test_bot_reply(_spec: &OfficeBotSpec, _prompt: &str) -> String {
     String::new()
 }
 
-async fn emit_bot_delta(ctx: &Arc<WebAppCtx>, sk: &str, spec: &OfficeBotSpec, d: String) {
+pub(crate) async fn emit_bot_delta(ctx: &Arc<WebAppCtx>, sk: &str, spec: &OfficeBotSpec, d: String) {
     update_desk_preview(ctx, sk, &spec.id, &d).await;
     ctx.events
         .publish(WebEvent::OfficeBotDelta {
@@ -183,6 +183,29 @@ fn collect_unseen_for_bot(
     (read_end_seq, unseen)
 }
 
+async fn run_and_finish_bot_stream(
+    ctx: Arc<WebAppCtx>,
+    key: SessionKey,
+    spec: OfficeBotSpec,
+    rt: Arc<BotWorkerRuntime>,
+    mut meta: RoomMeta,
+    read_end_seq: usize,
+    prompt: &str,
+) {
+    let sk = key.storage_key();
+    let prov = SessionData::effective_provider(&spec.provider, &ctx.config.provider).to_string();
+    match ensure_bot_cli_sid(&ctx, &rt, &mut meta, &prov).await {
+        Ok(sid) => {
+            super::async_observer::spawn_office_bot_async_observer(&prov, ctx.clone(), key.clone(), spec.clone(), rt.clone(), sid.clone());
+            let (reply_txt, is_err, final_sid) = run_bot_cli_stream(&ctx, &sk, &spec, &rt, &sid, prompt, key.topic_id).await;
+            let eff_sid = final_sid.unwrap_or(sid);
+            super::async_observer::spawn_office_bot_async_observer(&prov, ctx.clone(), key.clone(), spec.clone(), rt.clone(), eff_sid.clone());
+            finish_bot_turn(ctx, key, spec, &rt, eff_sid, read_end_seq, (reply_txt, is_err)).await;
+        }
+        Err(e) => finish_bot_turn(ctx, key, spec, &rt, String::new(), read_end_seq, (e, true)).await,
+    }
+}
+
 /// Runs a single bot's turn in `key` and advances the room's parallel wave barrier.
 pub(crate) async fn execute_single_bot_turn(
     ctx: Arc<WebAppCtx>,
@@ -201,7 +224,7 @@ pub(crate) async fn execute_single_bot_turn(
     };
     let all_bots = registry_for(&ctx).bots.read().await.clone();
     let topic_name = ctx.sessions.get_active(&key).await.ok().flatten().and_then(|s| s.topic_name);
-    let mut meta = load_room_meta(&ctx.tuner_home, &sk)
+    let meta = load_room_meta(&ctx.tuner_home, &sk)
         .unwrap_or_else(|| RoomMeta::new_1on1(&sk, &bot_id));
     let cursor = meta.bot_cursors.get(&bot_id).copied().unwrap_or(0);
     let (read_end_seq, unseen) = collect_unseen_for_bot(&ctx.tuner_home, &sk, &bot_id, cursor);
@@ -217,13 +240,5 @@ pub(crate) async fn execute_single_bot_turn(
         &caller_actor,
         &unseen,
     );
-    let prov = SessionData::effective_provider(&spec.provider, &ctx.config.provider).to_string();
-    match ensure_bot_cli_sid(&ctx, &rt, &mut meta, &prov).await {
-        Ok(sid) => {
-            let (reply_txt, is_err, final_sid) =
-                run_bot_cli_stream(&ctx, &sk, &spec, &rt, &sid, &prompt, key.topic_id).await;
-            finish_bot_turn(ctx, key, spec, &rt, final_sid.unwrap_or(sid), read_end_seq, (reply_txt, is_err)).await;
-        }
-        Err(e) => finish_bot_turn(ctx, key, spec, &rt, String::new(), read_end_seq, (e, true)).await,
-    }
+    run_and_finish_bot_stream(ctx, key, spec, rt, meta, read_end_seq, &prompt).await;
 }

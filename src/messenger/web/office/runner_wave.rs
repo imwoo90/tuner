@@ -10,6 +10,7 @@
 //! ## Search Tags
 //! #office-wave, #hop-brake, #office-stop
 
+use super::async_observer::{has_pending_bg_task_for_bot, set_async_desk_seat};
 use super::bots::{BotWorkerRuntime, OfficeBotSpec};
 use super::coordinator::{complete_wave_member, emit_office_updated, is_room_settled};
 use super::mentions::parse_office_mentions;
@@ -28,7 +29,7 @@ fn update_meta_after_bot_turn(
     ctx: &WebAppCtx,
     sk: &str,
     spec: &OfficeBotSpec,
-    sid: String,
+    sid: &str,
     next_seq: usize,
     mentioned_bots: &[String],
     mentions_owner: bool,
@@ -38,7 +39,7 @@ fn update_meta_after_bot_turn(
     meta.bot_cursors.insert(spec.id.clone(), next_seq);
     if !sid.is_empty() {
         let prov = SessionData::effective_provider(&spec.provider, &ctx.config.provider).to_string();
-        meta.bot_sessions.entry(spec.id.clone()).or_default().insert(prov, sid);
+        meta.bot_sessions.entry(spec.id.clone()).or_default().insert(prov, sid.to_string());
     }
     for b in mentioned_bots {
         if !meta.participants.contains(b) {
@@ -78,7 +79,7 @@ pub(crate) async fn finish_bot_turn(
         log_telegram_message(&rt.working_dir, &sid, (key.topic_id, None), "bot", None, &reply_txt, (!is_err, is_err.then_some(reply_txt.as_str())));
     }
     let next_seq = if read_end_seq == entry.seq { entry.seq + 1 } else { read_end_seq };
-    update_meta_after_bot_turn(&ctx, &sk, &spec, sid, next_seq, &parsed.bots, parsed.mentions_owner);
+    update_meta_after_bot_turn(&ctx, &sk, &spec, &sid, next_seq, &parsed.bots, parsed.mentions_owner);
     ctx.events
         .publish(WebEvent::OfficeBotResult {
             session_key: sk.clone(),
@@ -92,6 +93,62 @@ pub(crate) async fn finish_bot_turn(
         })
         .await;
     let next_wave = complete_wave_member(&ctx, &sk, &spec.id, &parsed.bots, &reply_txt).await;
+    if !is_err && has_pending_bg_task_for_bot(rt, &sid) {
+        set_async_desk_seat(&ctx, &sk, &spec.id, Some("⏳ Waiting for background task...")).await;
+    }
+    advance_or_halt_wave(ctx, key, next_wave).await;
+}
+
+/// Commits an asynchronous background wakeup reply from `spec` into `key` and advances `@mentions`.
+pub(crate) async fn commit_reactive_bot_turn(
+    ctx: Arc<WebAppCtx>,
+    key: SessionKey,
+    spec: OfficeBotSpec,
+    rt: &BotWorkerRuntime,
+    sid: &str,
+    reply_txt: String,
+    still_bg: bool,
+) {
+    if reply_txt.trim().is_empty() {
+        return;
+    }
+    let sk = key.storage_key();
+    let all_bots = registry_for(&ctx).bots.read().await.clone();
+    let parsed = parse_office_mentions(&reply_txt, &all_bots, Some(&spec.id));
+    let files = filter_safe_preview_paths(&ctx, &reply_txt);
+    let entry = append_room_message(
+        &ctx.tuner_home,
+        &sk,
+        "bot",
+        Some((&spec.id, &spec.name, &spec.avatar)),
+        &reply_txt,
+        (&parsed.bots, parsed.mentions_owner),
+        (true, files.clone()),
+    );
+    if !sid.is_empty() {
+        log_telegram_message(&rt.working_dir, sid, (key.topic_id, None), "bot", None, &reply_txt, (true, None));
+    }
+    update_meta_after_bot_turn(&ctx, &sk, &spec, sid, entry.seq + 1, &parsed.bots, parsed.mentions_owner);
+    ctx.events
+        .publish(WebEvent::OfficeBotResult {
+            session_key: sk.clone(),
+            bot_id: spec.id.clone(),
+            bot_name: spec.name,
+            bot_avatar: spec.avatar,
+            text: reply_txt,
+            is_error: false,
+            files,
+            timestamp: entry.timestamp,
+        })
+        .await;
+    let next_wave = if parsed.bots.is_empty() {
+        None
+    } else {
+        Some(parsed.bots.into_iter().map(|t| (spec.id.clone(), t)).collect())
+    };
+    if still_bg {
+        set_async_desk_seat(&ctx, &sk, &spec.id, Some("⏳ Waiting for background task...")).await;
+    }
     advance_or_halt_wave(ctx, key, next_wave).await;
 }
 
