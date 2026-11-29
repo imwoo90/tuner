@@ -121,10 +121,19 @@ pub async fn handle_get_usage(
     .into_response()
 }
 
+/// Optional profile query parameter for `GET /dashboard/api/cron`.
+#[derive(Default, Deserialize)]
+pub struct CronQuery {
+    /// Optional target profile slug (`default`, etc.).
+    #[serde(default)]
+    pub profile: String,
+}
+
 /// Lists all cron jobs with computed next local run times (`GET /dashboard/api/cron`).
 pub async fn handle_list_cron(
     ext: Option<Extension<Arc<WebAppCtx>>>,
     headers: HeaderMap,
+    Query(q): Query<CronQuery>,
 ) -> Response {
     let ctx = match resolve_ctx(ext) {
         Ok(c) => c,
@@ -133,7 +142,13 @@ pub async fn handle_list_cron(
     if let Err(r) = require_auth(&ctx, &headers).await {
         return *r;
     }
-    let jobs = ctx.cron_manager.list_jobs().await.unwrap_or_default();
+    let (prof, _, _) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let jobs = if prof == ctx.profile {
+        ctx.cron_manager.list_jobs().await.unwrap_or_default()
+    } else {
+        let p = crate::workspace::paths::resolve_paths(Some(ctx.tuner_home.clone()), None, None, Some(prof.clone()));
+        crate::cron::manager::CronManager::new(p.cron_jobs_path()).list_jobs().await.unwrap_or_default()
+    };
     let default_tz = ctx.config.user_timezone.as_deref().unwrap_or("UTC");
     let list: Vec<serde_json::Value> = jobs
         .into_iter()
@@ -156,7 +171,7 @@ pub async fn handle_list_cron(
             })
         })
         .collect();
-    Json(serde_json::json!({ "jobs": list })).into_response()
+    Json(serde_json::json!({ "profile": prof, "jobs": list })).into_response()
 }
 
 /// Toggles a cron job's `enabled` state (`POST /dashboard/api/cron/:id/toggle`).

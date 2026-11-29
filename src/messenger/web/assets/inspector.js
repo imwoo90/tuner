@@ -2,7 +2,7 @@ import { escapeHtml, renderMarkdown } from "/dashboard/assets/markdown.js";
 import { t, onLangChange, getLang } from "/dashboard/assets/i18n.js";
 import { createOnboardingRenderer } from "/dashboard/assets/onboarding.js";
 
-export function createInspectorController({ apiFetch, getActiveSessionKey, onForceLogout, onViewChange }) {
+export function createInspectorController({ apiFetch, getActiveSessionKey, getActiveProfileId, onForceLogout, onViewChange }) {
   const container = document.getElementById("inspector-content");
   const tabsNav = document.getElementById("inspector-tabs");
   const inspectorEl = document.getElementById("inspector");
@@ -172,7 +172,8 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
     container.innerHTML = searchBarHtml + `<div class="inspector-loading" role="status"><span class="loading-spinner" aria-hidden="true"></span><span>${escapeHtml(t("loadingPreview"))}</span></div>`;
     wirePreviewPathInput();
 
-    const res = await apiFetch(`/dashboard/api/file?path=${encodeURIComponent(currentPreviewPath)}&raw=0`);
+    const prof = encodeURIComponent(getActiveProfileId?.() || "default");
+    const res = await apiFetch(`/dashboard/api/file?path=${encodeURIComponent(currentPreviewPath)}&raw=0&profile=${prof}`);
     if (seq !== renderSeq || activeTab !== "preview") return;
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
@@ -183,7 +184,7 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
     }
     const data = await res.json();
     if (seq !== renderSeq || activeTab !== "preview") return;
-    const rawUrl = `/dashboard/api/file?path=${encodeURIComponent(data.path)}&raw=1`;
+    const rawUrl = `/dashboard/api/file?path=${encodeURIComponent(data.path)}&raw=1&profile=${prof}`;
     let html = searchBarHtml + `<div class="card"><div class="card-row"><strong class="mono">${escapeHtml(data.filename)}</strong><div class="card-row">`;
     if (data.language === "markdown") {
       html += `<button id="btn-toggle-md" class="btn btn-sm" type="button">${escapeHtml(previewRawMode ? t("viewRendered") : t("viewSource"))}</button>`;
@@ -282,7 +283,8 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
   async function renderCronTab() {
     const seq = ++renderSeq;
     showLoading("loadingCron");
-    const res = await apiFetch("/dashboard/api/cron");
+    const prof = encodeURIComponent(getActiveProfileId?.() || "default");
+    const res = await apiFetch(`/dashboard/api/cron?profile=${prof}`);
     if (seq !== renderSeq || activeTab !== "cron") return;
     if (!res.ok) {
       container.innerHTML = `<div class="alert alert-danger">${escapeHtml(t("cronLoadError", { status: res.status }))}</div>`;
@@ -334,8 +336,10 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
   async function renderVaultTab() {
     const seq = ++renderSeq;
     showLoading("loadingVault");
+    const profRaw = getActiveProfileId?.() || "default";
+    const profQ = `?profile=${encodeURIComponent(profRaw)}`;
     const [vRes, hRes] = await Promise.all([
-      apiFetch("/dashboard/api/vault/entries"),
+      apiFetch(`/dashboard/api/vault/entries${profQ}`),
       apiFetch("/dashboard/api/hitl")
     ]);
     if (seq !== renderSeq || activeTab !== "vault") return;
@@ -376,7 +380,7 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
 
     document.getElementById("vault-upsert-form")?.addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      await apiFetch("/dashboard/api/vault/entries", {
+      await apiFetch(`/dashboard/api/vault/entries${profQ}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -394,7 +398,7 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
     });
     container.querySelectorAll(".vault-del-btn").forEach((b) => {
       b.addEventListener("click", async () => {
-        await apiFetch(`/dashboard/api/vault/entries/${encodeURIComponent(b.dataset.key)}`, { method: "DELETE" });
+        await apiFetch(`/dashboard/api/vault/entries/${encodeURIComponent(b.dataset.key)}${profQ}`, { method: "DELETE" });
         renderVaultTab();
       });
     });
@@ -416,7 +420,11 @@ export function createInspectorController({ apiFetch, getActiveSessionKey, onFor
     const res = await apiFetch("/dashboard/api/hitl/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ target: cleanTarget, url: explicitUrl || null })
+      body: JSON.stringify({
+        target: cleanTarget,
+        url: explicitUrl || null,
+        profile: getActiveProfileId?.() || "default"
+      })
     });
     if (seq !== renderSeq || activeTab !== "browser") return;
     if (!res.ok) {

@@ -8,16 +8,18 @@
 //! ## Search Tags
 //! #file-sandbox, #split-pane-preview, #vault-api, #path-traversal-guard
 
-use super::auth_http::{json_err, require_auth, require_mutation_auth};
+use super::auth_http::{json_err, require_auth};
+pub use super::api_vault::{
+    handle_vault_delete, handle_vault_list, handle_vault_upsert, VaultProfileQuery,
+};
 use super::{resolve_ctx, WebAppCtx};
 use crate::cli::antigravity::events::agy_state_root;
 use crate::messenger::telegram::attachments::extract_file_paths;
 use crate::messenger::telegram::review::detect_language;
 use crate::messenger::telegram::review_store::inspect_zip_entries;
 use crate::security::paths::{resolve_path, validate_file_path};
-use crate::security::vault::{VaultEntry, VaultStore};
 use axum::{
-    extract::{Path as AxumPath, Query, Request},
+    extract::{Query, Request},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Extension, Json,
@@ -94,6 +96,15 @@ pub fn filter_safe_preview_paths(ctx: &WebAppCtx, text: &str) -> Vec<String> {
 
 /// Validates that `raw_path` canonicalizes inside allowed roots and is not sensitive.
 pub fn validate_preview_file(ctx: &WebAppCtx, raw_path: &str) -> Result<PathBuf, (StatusCode, &'static str)> {
+    validate_preview_file_in_ws(ctx, &ctx.working_dir, &ctx.vault_dir, raw_path)
+}
+
+fn validate_preview_file_in_ws(
+    ctx: &WebAppCtx,
+    base_ws: &Path,
+    vault_dir: &Path,
+    raw_path: &str,
+) -> Result<PathBuf, (StatusCode, &'static str)> {
     let trimmed = raw_path.trim();
     if trimmed.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Missing path parameter"));
@@ -102,14 +113,14 @@ pub fn validate_preview_file(ctx: &WebAppCtx, raw_path: &str) -> Result<PathBuf,
     if raw.components().any(|c| matches!(c, Component::ParentDir)) {
         return Err((StatusCode::FORBIDDEN, "Parent directory traversal is forbidden"));
     }
-    if is_sensitive_path(raw, &ctx.vault_dir) {
+    if is_sensitive_path(raw, vault_dir) {
         return Err((StatusCode::FORBIDDEN, "Access denied to sensitive path"));
     }
     let roots = build_file_allowed_roots(ctx);
-    let candidate = if raw.is_absolute() { raw.to_path_buf() } else { ctx.working_dir.join(raw) };
+    let candidate = if raw.is_absolute() { raw.to_path_buf() } else { base_ws.join(raw) };
     let canon = validate_file_path(&candidate, &roots)
         .map_err(|_| (StatusCode::FORBIDDEN, "Path outside allowed workspace roots"))?;
-    if is_sensitive_path(&canon, &ctx.vault_dir) {
+    if is_sensitive_path(&canon, vault_dir) {
         return Err((StatusCode::FORBIDDEN, "Access denied to sensitive path"));
     }
     if !canon.is_file() {
@@ -126,6 +137,9 @@ pub struct FileQuery {
     /// Set `raw=1` for binary/raw streaming; `0` (default) for JSON preview metadata/text.
     #[serde(default)]
     pub raw: u8,
+    /// Optional target profile ID for workspace-relative paths.
+    #[serde(default)]
+    pub profile: String,
 }
 
 /// Serves sandboxed text/JSON preview or raw binary streaming (`GET /dashboard/api/file`).
@@ -142,7 +156,8 @@ pub async fn handle_get_file(
     if let Err(r) = require_auth(&ctx, &headers).await {
         return *r;
     }
-    let canon = match validate_preview_file(&ctx, &q.path) {
+    let (_, ws_dir, v_dir) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let canon = match validate_preview_file_in_ws(&ctx, &ws_dir, &v_dir, &q.path) {
         Ok(p) => p,
         Err((code, msg)) => return json_err(code, msg),
     };
@@ -234,69 +249,4 @@ fn build_file_preview_json(canon: &Path) -> Response {
     }
     let text = String::from_utf8_lossy(&buf);
     preview_json_response(canon, &language, size_bytes, false, truncated, &text)
-}
-
-/// Lists masked Zero-Knowledge Vault entries (`GET /dashboard/api/vault/entries`).
-pub async fn handle_vault_list(
-    ext: Option<Extension<Arc<WebAppCtx>>>,
-    headers: HeaderMap,
-) -> Response {
-    let ctx = match resolve_ctx(ext) {
-        Ok(c) => c,
-        Err(r) => return *r,
-    };
-    if let Err(r) = require_auth(&ctx, &headers).await {
-        return *r;
-    }
-    let store = VaultStore::new(&ctx.vault_dir);
-    match store.list_masked() {
-        Ok(entries) => Json(serde_json::json!({ "profile": ctx.profile, "entries": entries })).into_response(),
-        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, &e),
-    }
-}
-
-/// Creates or updates a Vault entry (`POST /dashboard/api/vault/entries`), returning masked rows.
-pub async fn handle_vault_upsert(
-    ext: Option<Extension<Arc<WebAppCtx>>>,
-    headers: HeaderMap,
-    Json(payload): Json<VaultEntry>,
-) -> Response {
-    let ctx = match resolve_ctx(ext) {
-        Ok(c) => c,
-        Err(r) => return *r,
-    };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
-        return *r;
-    }
-    let store = VaultStore::new(&ctx.vault_dir);
-    if let Err(e) = store.upsert_entry(payload) {
-        return json_err(StatusCode::BAD_REQUEST, &e);
-    }
-    match store.list_masked() {
-        Ok(entries) => Json(serde_json::json!({ "profile": ctx.profile, "entries": entries })).into_response(),
-        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, &e),
-    }
-}
-
-/// Deletes a Vault entry by `site_key` (`DELETE /dashboard/api/vault/entries/:site_key`).
-pub async fn handle_vault_delete(
-    ext: Option<Extension<Arc<WebAppCtx>>>,
-    headers: HeaderMap,
-    AxumPath(site_key): AxumPath<String>,
-) -> Response {
-    let ctx = match resolve_ctx(ext) {
-        Ok(c) => c,
-        Err(r) => return *r,
-    };
-    if let Err(r) = require_mutation_auth(&ctx, &headers).await {
-        return *r;
-    }
-    let store = VaultStore::new(&ctx.vault_dir);
-    if let Err(e) = store.delete_entry(&site_key) {
-        return json_err(StatusCode::BAD_REQUEST, &e);
-    }
-    match store.list_masked() {
-        Ok(entries) => Json(serde_json::json!({ "profile": ctx.profile, "entries": entries })).into_response(),
-        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, &e),
-    }
 }

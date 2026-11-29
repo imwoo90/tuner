@@ -125,17 +125,18 @@ async fn run_bot_cli_stream(
     sk: &str,
     spec: &OfficeBotSpec,
     rt: &BotWorkerRuntime,
-    sid: &str,
+    target: (&str, &str, Option<&str>, &str),
     prompt: &str,
     topic_id: Option<i64>,
 ) -> (String, bool, Option<String>) {
+    let (prov, model, eff, sid) = target;
     if cfg!(test) && sid.starts_with("mock-") {
         return (synthesize_test_bot_reply(spec, prompt), false, Some(sid.to_string()));
     }
     let mut cc = (*rt.cli).clone();
-    cc.config.provider = SessionData::effective_provider(&spec.provider, &ctx.config.provider).to_string();
-    cc.config.model = Some(spec.model.clone());
-    cc.config.effort = spec.effort.clone();
+    cc.config.provider = prov.to_string();
+    cc.config.model = Some(model.to_string());
+    cc.config.effort = eff.map(str::to_string);
     cc.config.topic_id = topic_id;
     let Ok(mut stream) = cc
         .send_streaming(prompt, (!sid.is_empty()).then_some(sid), false, rt.working_dir.clone())
@@ -189,15 +190,17 @@ async fn run_and_finish_bot_stream(
     spec: OfficeBotSpec,
     rt: Arc<BotWorkerRuntime>,
     mut meta: RoomMeta,
-    read_end_seq: usize,
-    prompt: &str,
+    sess_opt: Option<SessionData>,
+    (read_end_seq, prompt): (usize, &str),
 ) {
     let sk = key.storage_key();
-    let prov = SessionData::effective_provider(&spec.provider, &ctx.config.provider).to_string();
+    let sess_ref = sess_opt.as_ref().filter(|_| !meta.bot_only);
+    let (prov, model, eff) = SessionData::resolve_effective_target(sess_ref, &rt.config);
     match ensure_bot_cli_sid(&ctx, &rt, &mut meta, &prov).await {
         Ok(sid) => {
             super::async_observer::spawn_office_bot_async_observer(&prov, ctx.clone(), key.clone(), spec.clone(), rt.clone(), sid.clone());
-            let (reply_txt, is_err, final_sid) = run_bot_cli_stream(&ctx, &sk, &spec, &rt, &sid, prompt, key.topic_id).await;
+            let (reply_txt, is_err, final_sid) =
+                run_bot_cli_stream(&ctx, &sk, &spec, &rt, (&prov, &model, eff.as_deref(), &sid), prompt, key.topic_id).await;
             let eff_sid = final_sid.unwrap_or(sid);
             super::async_observer::spawn_office_bot_async_observer(&prov, ctx.clone(), key.clone(), spec.clone(), rt.clone(), eff_sid.clone());
             finish_bot_turn(ctx, key, spec, &rt, eff_sid, read_end_seq, (reply_txt, is_err)).await;
@@ -223,7 +226,8 @@ pub(crate) async fn execute_single_bot_turn(
         return;
     };
     let all_bots = registry_for(&ctx).bots.read().await.clone();
-    let topic_name = ctx.sessions.get_active(&key).await.ok().flatten().and_then(|s| s.topic_name);
+    let sess_opt = ctx.sessions.get_active(&key).await.ok().flatten();
+    let topic_name = sess_opt.as_ref().and_then(|s| s.topic_name.clone());
     let meta = load_room_meta(&ctx.tuner_home, &sk)
         .unwrap_or_else(|| RoomMeta::new_1on1(&sk, &bot_id));
     let cursor = meta.bot_cursors.get(&bot_id).copied().unwrap_or(0);
@@ -240,5 +244,5 @@ pub(crate) async fn execute_single_bot_turn(
         &caller_actor,
         &unseen,
     );
-    run_and_finish_bot_stream(ctx, key, spec, rt, meta, read_end_seq, &prompt).await;
+    run_and_finish_bot_stream(ctx, key, spec, rt, meta, sess_opt, (read_end_seq, &prompt)).await;
 }

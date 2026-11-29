@@ -209,6 +209,7 @@ pub async fn handle_gemini_browser_start(
         target: "google".to_string(),
         url: Some(target_url),
         ttl_secs: 600,
+        profile: None,
     };
     match launch_hitl_session(&ctx.profile, &req).await {
         Ok(session) => {

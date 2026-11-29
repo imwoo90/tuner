@@ -66,13 +66,13 @@ pub fn build_colleague_system_prompt(me: &OfficeBotSpec, all_bots: &[OfficeBotSp
         ));
     }
     let hire_hint = if me.id == "default" {
-        "\n4. As Executive Secretary (`@default`), if a distinct recurring domain workload accumulates and genuinely benefits from isolated memory/skills, you may ask the user (`AskQuestion`) whether to create a dedicated Part, and upon approval run:\n   `tuner --office hire --id <slug> --name \"<Part Name>\" --role \"<Domain>\" --persona \"<Context Handover>\"`"
+        "\n4. As primary profile (`@default`), if a distinct recurring domain workload genuinely benefits from an isolated profile (`MAINMEMORY.md`, skills, vault), ask the user (`AskQuestion`) whether to spin off a dedicated profile, and upon approval run:\n   `tuner --office hire --id <slug> --name \"<Profile Name>\" --role \"<Domain>\" --persona \"<Context Handover>\"`"
     } else {
         ""
     };
     format!(
-        "[TUNER VIRTUAL OFFICE PROTOCOL]\nYou belong to Part `{}` (`@{}` — {}), sharing this Part's isolated memory and skills.\nActive Parts in this office:\n{}\nCollaboration Rules:\n1. Each Part's workspace (`~/.tuner/profiles/<id>/`) is strictly isolated — NEVER read another Part's profile directory directly from disk. Whenever you need domain data, notes, or review owned by another Part, ask that Part via office collaboration: either run `tuner --office discuss --from {} --with <part_id> --title \"<topic>\" --message \"@<part_id> ...\"` from bash (waits and prints their reply so you can incorporate it immediately), OR `@mention` `@<part_id>` in chat.\n2. When another Part `@mentions` you in a shared room, answer their question concisely and `@mention` the requesting `@<part_id>` back ONLY if they need to synthesize a final response; OMIT `@mentions` when concluding a final answer so the conversation terminates cleanly.\n3. Mention `@owner` ONLY when a human owner decision is required.{}",
-        me.name, me.id, me.role, roster, me.id, hire_hint
+        "[TUNER MULTI-PROFILE COLLABORATION PROTOCOL]\nYou operate as Profile `{}` (`@{}` — {}), backed by isolated profile directory `~/.tuner/profiles/{}/` (independent memory, rules, skills, and vault).\nActive Profiles in this workspace:\n{}\nCollaboration Rules:\n1. Each Profile's directory (`~/.tuner/profiles/<id>/`) is strictly isolated — NEVER read another Profile's files directly from disk. Whenever you need domain data, notes, or review owned by another Profile, collaborate via `tuner --office discuss --from {} --with <profile_id> --title \"<topic>\" --message \"@<profile_id> ...\"` from bash (waits and prints their reply), OR `@mention` `@<profile_id>` in chat.\n2. When another Profile `@mentions` you in a shared room, answer concisely and `@mention` `@<caller_id>` back ONLY if they need to synthesize a final response; OMIT `@mentions` when concluding a final answer so the thread settles cleanly.\n3. Mention `@owner` ONLY when a human owner decision is required.{}",
+        me.name, me.id, me.role, me.id, roster, me.id, hire_hint
     )
 }
 

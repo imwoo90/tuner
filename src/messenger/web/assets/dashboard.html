@@ -37,8 +37,15 @@
             <button id="btn-new-topic" class="ghost-btn btn-new-topic" type="button">+ 새 대화</button>
           </div>
 
+          <div id="profile-switcher" class="profile-switcher">
+            <button id="btn-profile-switcher" class="profile-switcher-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-i18n-title="profileSwitcherTitle">
+              <span id="profile-switcher-label" class="profile-switcher-label">🤖 우튜너 (@default)</span>
+              <span class="profile-switcher-caret">▾</span>
+            </button>
+            <div id="profile-switcher-menu" class="profile-switcher-menu hidden" role="listbox"></div>
+          </div>
+
           <input id="session-search" class="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="대화 검색..." autocomplete="off">
-          <div id="sidebar-bot-strip" class="bot-strip" role="navigation" aria-label="Office Bots"></div>
           <div id="sidebar-transport-tabs" class="seg-tabs" role="tablist">
             <button id="seg-web" class="seg-tab active" data-transport="web" type="button">
               <span data-i18n="segWeb">웹 대화</span>

@@ -49,6 +49,7 @@ function getPreferredTgChatId() {
 const inspector = createInspectorController({
   apiFetch,
   getActiveSessionKey: () => chat.getActiveSessionKey(),
+  getActiveProfileId: () => office?.getActiveProfileForInspector?.(chat.getActiveSessionKey(), sessions) || "default",
   onForceLogout: redirectToLogin,
   onViewChange: () => renderHitlBannerDom()
 });
@@ -82,8 +83,12 @@ const office = createOfficeController({
     if (target) {
       if (target.transport !== activeTransport) activeTransport = target.transport;
       if (target.archived) showingArchived = true;
+      if (office.getSelectedBotFilter() !== "all" && target.owner_bot_id !== office.getSelectedBotFilter()) {
+        office.setSelectedBotFilter(target.owner_bot_id || "default");
+      }
       await chat.selectSession(target);
       renderSessionList();
+      if (!inspector.isCollapsed()) inspector.refreshCurrentTab();
     }
   },
   onStartDraftWithPart: async (botId) => {
@@ -92,7 +97,21 @@ const office = createOfficeController({
     office.setSelectedBotFilter(botId);
     await chat.selectSession(null);
     renderSessionList();
+    if (!inspector.isCollapsed()) inspector.refreshCurrentTab();
     chat.focusComposer();
+  },
+  onProfileSwitched: async (nextProfile) => {
+    showingArchived = false;
+    if (nextProfile !== "all" && nextProfile !== "default" && activeTransport === "tg") {
+      activeTransport = "web";
+    }
+    const curSk = chat.getActiveSessionKey();
+    const curObj = curSk ? sessions.find((s) => s.session_key === curSk) : null;
+    if (!curObj || (nextProfile !== "all" && curObj.owner_bot_id !== nextProfile)) {
+      await chat.selectSession(null);
+    }
+    renderSessionList();
+    if (!inspector.isCollapsed()) inspector.refreshCurrentTab();
   },
   onRefreshSessions: () => loadSessions(),
   onExitVoiceIfActive: () => {
@@ -168,9 +187,15 @@ const BUCKET_ORDER = [
 function syncTransportTabs() {
   const isTg = activeTransport === "tg";
   const isDraft = !chat.getActiveSessionKey();
-  const webCnt = sessions.filter((s) => s.transport === "web" && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
-  const tgCnt = sessions.filter((s) => s.transport === "tg" && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
-  const archCnt = sessions.filter((s) => s.transport === activeTransport && s.archived && !s.pinned && !s.busy && !s.needs_owner_attention).length;
+  const profFilter = office?.getSelectedBotFilter?.() || "default";
+  const matchesProf = (s) => {
+    if (profFilter === "all") return true;
+    const parts = Array.isArray(s.participants) ? s.participants : [];
+    return s.owner_bot_id === profFilter || parts.includes(profFilter);
+  };
+  const webCnt = sessions.filter((s) => s.transport === "web" && matchesProf(s) && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
+  const tgCnt = sessions.filter((s) => s.transport === "tg" && matchesProf(s) && (!s.archived || s.pinned || s.busy || s.needs_owner_attention)).length;
+  const archCnt = sessions.filter((s) => s.transport === activeTransport && matchesProf(s) && s.archived && !s.pinned && !s.busy && !s.needs_owner_attention).length;
   const webCntEl = document.getElementById("seg-web-count");
   const tgCntEl = document.getElementById("seg-tg-count");
   if (webCntEl) webCntEl.textContent = `${webCnt}`;
@@ -521,6 +546,7 @@ function connectWebSocket() {
           target.effort = ev.effort;
           target.topic_name = ev.topic_name;
           if (typeof ev.pinned === "boolean") target.pinned = ev.pinned;
+          if (typeof ev.archived === "boolean") target.archived = ev.archived;
           target.busy = ev.busy;
           target.asking = ev.asking;
           renderSessionList();
@@ -733,7 +759,7 @@ async function boot() {
   const profEl = document.getElementById("profile-badge");
   if (profEl) {
     profEl.textContent = me.profile || "default";
-    profEl.classList.toggle("hidden", !me.profile || me.profile === "default");
+    profEl.classList.add("hidden");
   }
 
   setupUiListeners();

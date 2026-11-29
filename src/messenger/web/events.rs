@@ -36,6 +36,8 @@ pub enum WebEvent {
         topic_name: Option<String>,
         /// Pinned flag.
         pinned: bool,
+        /// Archived flag.
+        archived: bool,
         /// Busy flag.
         busy: bool,
         /// Asking flag.
@@ -268,14 +270,17 @@ pub async fn publish_global_delta(session_key: &str, text: &str, session_id: Opt
 /// Helper to emit a [`WebEvent::SessionUpdated`] snapshot from a [`SessionData`].
 pub async fn emit_session_updated(ctx: &Arc<super::WebAppCtx>, sess: &SessionData, busy: bool, asking: bool) {
     let (prov, model, effort) = SessionData::resolve_effective_target(Some(sess), &ctx.config);
+    let sk = sess.session_key().storage_key();
+    let archived = super::office::rooms::load_room_meta(&ctx.tuner_home, &sk).is_some_and(|m| m.archived);
     ctx.events
         .publish(WebEvent::SessionUpdated {
-            session_key: sess.session_key().storage_key(),
+            session_key: sk,
             provider: prov,
             model,
             effort,
             topic_name: sess.topic_name.clone(),
             pinned: sess.pinned,
+            archived,
             busy,
             asking,
         })

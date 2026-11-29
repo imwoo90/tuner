@@ -19,6 +19,7 @@
 //! - [`runner`] (`runner.rs`): Human & bot room entry dispatch and parallel wave fan-out.
 //! - [`runner_exec`] (`runner_exec.rs`): Single-bot CLI turn execution inside isolated profiles.
 //! - [`runner_wave`] (`runner_wave.rs`): Wave barrier completion, hop brake, and `/stop` interrupts.
+//! - [`state_view`] (`state_view.rs`): Live multi-profile situation snapshot serializer.
 //!
 //! ## Search Tags
 //! #virtual-office, #multi-bot, #mention-routing, #wave-barrier, #office-stage
@@ -35,6 +36,7 @@ pub mod rooms;
 pub mod runner;
 pub mod runner_exec;
 pub mod runner_wave;
+pub mod state_view;
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]

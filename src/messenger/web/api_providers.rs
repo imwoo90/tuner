@@ -148,6 +148,7 @@ pub async fn handle_provider_login_start(
             target: format!("cli_{prov}"),
             url: Some(view.web_in_web_url.clone()),
             ttl_secs: 600,
+            profile: None,
         };
         launch_hitl_session(&ctx.profile, &req).await.ok()
     } else {

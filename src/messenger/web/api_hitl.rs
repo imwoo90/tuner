@@ -55,6 +55,9 @@ pub struct StartHitlPayload {
     /// Optional session TTL in seconds (`60..=1800`, default `600`).
     #[serde(default = "default_hitl_ttl")]
     pub ttl_secs: u64,
+    /// Optional target profile slug (`default`, etc.).
+    #[serde(default)]
+    pub profile: Option<String>,
 }
 
 fn default_hitl_ttl() -> u64 {
@@ -157,7 +160,8 @@ pub async fn handle_hitl_start(
     if let Err(r) = require_mutation_auth(&ctx, &headers).await {
         return *r;
     }
-    match launch_hitl_session(&ctx.profile, &payload).await {
+    let (prof, _, _) = super::office::bots::resolve_profile_dirs(&ctx, payload.profile.as_deref());
+    match launch_hitl_session(&prof, &payload).await {
         Ok(info) => (StatusCode::CREATED, Json(serde_json::json!({ "ok": true, "session": info }))).into_response(),
         Err((code, msg)) => json_err(code, &msg),
     }

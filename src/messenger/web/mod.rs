@@ -16,6 +16,7 @@
 //! - [`api_providers`] (`api_providers.rs`): CLI install & OAuth API.
 //! - [`api_sessions`] (`api_sessions.rs`): Session CRUD & config.
 //! - [`api_telegram`] (`api_telegram.rs`): Telegram hot-connect API.
+//! - [`api_vault`] (`api_vault.rs`): Profile-scoped credential vault API.
 //! - [`assets_http`] (`assets_http.rs`): Embedded PWA assets.
 //! - [`auth`] (`auth.rs`): Magic Links & PBKDF2 PIN.
 //! - [`auth_http`] (`auth_http.rs`): Auth & CSRF guards.
@@ -55,6 +56,7 @@ pub mod api_ops;
 pub mod api_providers;
 pub mod api_sessions;
 pub mod api_telegram;
+pub mod api_vault;
 pub mod assets_http;
 pub mod auth;
 pub mod auth_http;

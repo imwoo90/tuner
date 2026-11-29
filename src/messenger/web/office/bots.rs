@@ -154,6 +154,22 @@ fn deterministic_slot_cid(bot_id: &str) -> i64 {
     -9_000_000 - offset
 }
 
+/// Resolves validated `(profile_id, working_dir, vault_dir)` for multi-profile Inspector & file endpoints.
+pub fn resolve_profile_dirs(
+    ctx: &WebAppCtx,
+    req_profile: Option<&str>,
+) -> (String, PathBuf, PathBuf) {
+    if let Some(raw) = req_profile.map(str::trim).filter(|s| !s.is_empty() && *s != "all" && *s != ctx.profile)
+        && (raw == "default" || validate_bot_id(raw).is_ok())
+    {
+        let p = resolve_paths(Some(ctx.tuner_home.clone()), None, None, Some(raw.to_string()));
+        if p.profile_home().is_dir() {
+            return (raw.to_string(), p.workspace(), p.vault_dir());
+        }
+    }
+    (ctx.profile.clone(), ctx.working_dir.clone(), ctx.vault_dir.clone())
+}
+
 /// Provisions `~/.tuner/profiles/<bot_id>/` and writes its role rule file.
 pub fn ensure_bot_workspace(tuner_home: &Path, spec: &OfficeBotSpec) -> Result<TunerPaths, String> {
     let paths = resolve_paths(Some(tuner_home.to_path_buf()), None, None, Some(spec.id.clone()));
