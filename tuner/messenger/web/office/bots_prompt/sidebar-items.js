@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["append_secretary_parts_hint","build_colleague_system_prompt","combine_prompts","format_secretary_parts_hint","sync_secretary_parts_rule"]};

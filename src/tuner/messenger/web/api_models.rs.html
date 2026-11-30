@@ -108,4 +108,41 @@
 <a href=#108 id=108 data-nosnippet>108</a>    };
 <a href=#109 id=109 data-nosnippet>109</a>    <span class="prelude-val">Ok</span>((target_model, clean_eff))
 <a href=#110 id=110 data-nosnippet>110</a>}
+<a href=#111 id=111 data-nosnippet>111</a>
+<a href=#112 id=112 data-nosnippet>112</a><span class="doccomment">/// Switches `sess` to `raw_prov` if specified and different from the current effective provider.
+<a href=#113 id=113 data-nosnippet>113</a></span><span class="kw">pub async fn </span>maybe_switch_provider_patch(
+<a href=#114 id=114 data-nosnippet>114</a>    ctx: <span class="kw-2">&amp;</span>WebAppCtx,
+<a href=#115 id=115 data-nosnippet>115</a>    key: <span class="kw-2">&amp;</span><span class="kw">crate</span>::session::key::SessionKey,
+<a href=#116 id=116 data-nosnippet>116</a>    sess: <span class="kw-2">&amp;mut </span>SessionData,
+<a href=#117 id=117 data-nosnippet>117</a>    raw_prov: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#118 id=118 data-nosnippet>118</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(raw_p) = raw_prov <span class="kw">else </span>{
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#121 id=121 data-nosnippet>121</a>    };
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(target_p) = SessionData::canonical_provider(raw_p) <span class="kw">else </span>{
+<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"Unknown provider"</span>);
+<a href=#124 id=124 data-nosnippet>124</a>    };
+<a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">let </span>cur_p = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">if </span>cur_p != target_p {
+<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">let _ </span>= <span class="kw">crate</span>::messenger::telegram::commands_provider::switch_session_provider(
+<a href=#128 id=128 data-nosnippet>128</a>            target_p,
+<a href=#129 id=129 data-nosnippet>129</a>            <span class="kw-2">&amp;</span>ctx.config,
+<a href=#130 id=130 data-nosnippet>130</a>            <span class="kw-2">&amp;</span>ctx.sessions,
+<a href=#131 id=131 data-nosnippet>131</a>            <span class="kw-2">&amp;</span>ctx.cli,
+<a href=#132 id=132 data-nosnippet>132</a>            sess,
+<a href=#133 id=133 data-nosnippet>133</a>        )
+<a href=#134 id=134 data-nosnippet>134</a>        .<span class="kw">await</span>;
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">if </span>key.transport == <span class="string">"tg"
+<a href=#136 id=136 data-nosnippet>136</a>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(bot) = ctx.bot_clone().<span class="kw">await
+<a href=#137 id=137 data-nosnippet>137</a>        </span>{
+<a href=#138 id=138 data-nosnippet>138</a>            <span class="kw">crate</span>::messenger::telegram::commands_registry::update_chat_commands_for_provider(
+<a href=#139 id=139 data-nosnippet>139</a>                <span class="kw-2">&amp;</span>bot,
+<a href=#140 id=140 data-nosnippet>140</a>                teloxide::types::ChatId(key.chat_id),
+<a href=#141 id=141 data-nosnippet>141</a>                target_p,
+<a href=#142 id=142 data-nosnippet>142</a>            )
+<a href=#143 id=143 data-nosnippet>143</a>            .<span class="kw">await</span>;
+<a href=#144 id=144 data-nosnippet>144</a>        }
+<a href=#145 id=145 data-nosnippet>145</a>    }
+<a href=#146 id=146 data-nosnippet>146</a>    <span class="prelude-val">Ok</span>(())
+<a href=#147 id=147 data-nosnippet>147</a>}
 </code></pre></div></section></main></body></html>

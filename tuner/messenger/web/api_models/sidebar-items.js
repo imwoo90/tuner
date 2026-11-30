@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["WEB_CORE_SESSION_COMMANDS"],"fn":["build_slash_catalog","handle_list_models","validate_model_and_effort"],"struct":["ModelsQuery"]};
+window.SIDEBAR_ITEMS = {"constant":["WEB_CORE_SESSION_COMMANDS"],"fn":["build_slash_catalog","handle_list_models","maybe_switch_provider_patch","validate_model_and_effort"],"struct":["ModelsQuery"]};

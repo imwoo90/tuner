@@ -11,61 +11,61 @@
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span><span class="kw">super</span>::events::emit_session_updated;
 <a href=#12 id=12 data-nosnippet>12</a><span class="kw">use super</span>::{resolve_ctx, WebAppCtx};
 <a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::commands_model::apply_model_to_active_pty;
-<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::commands_provider::switch_session_provider;
-<a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::commands_registry::update_chat_commands_for_provider;
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::reply_directives::{
-<a href=#17 id=17 data-nosnippet>17</a>    clamp_session_effort, session_supports_effort,
-<a href=#18 id=18 data-nosnippet>18</a>};
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span><span class="kw">crate</span>::session::{data::SessionData, key::SessionKey};
-<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>axum::{
-<a href=#21 id=21 data-nosnippet>21</a>    http::{HeaderMap, StatusCode},
-<a href=#22 id=22 data-nosnippet>22</a>    response::{IntoResponse, Response},
-<a href=#23 id=23 data-nosnippet>23</a>    Extension, Json,
-<a href=#24 id=24 data-nosnippet>24</a>};
-<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span>serde::{Deserialize, Serialize};
-<a href=#26 id=26 data-nosnippet>26</a><span class="kw">use </span>std::sync::Arc;
-<a href=#27 id=27 data-nosnippet>27</a>
-<a href=#28 id=28 data-nosnippet>28</a><span class="doccomment">/// Serialized session summary returned to the Web Dashboard sidebar and chat header.
-<a href=#29 id=29 data-nosnippet>29</a></span><span class="attr">#[derive(Clone, Debug, Serialize)]
-<a href=#30 id=30 data-nosnippet>30</a></span><span class="kw">pub struct </span>SessionSummary {
-<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// Composite storage key (`tg:&lt;cid&gt;[:&lt;tid&gt;]` or `web:0:&lt;tid&gt;`).
-<a href=#32 id=32 data-nosnippet>32</a>    </span><span class="kw">pub </span>session_key: String,
-<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// Transport identifier (`tg` or `web`).
-<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub </span>transport: String,
-<a href=#35 id=35 data-nosnippet>35</a>    <span class="doccomment">/// Telegram chat ID (`0` for Web-native topics).
-<a href=#36 id=36 data-nosnippet>36</a>    </span><span class="kw">pub </span>chat_id: i64,
-<a href=#37 id=37 data-nosnippet>37</a>    <span class="doccomment">/// Forum or Web topic ID.
-<a href=#38 id=38 data-nosnippet>38</a>    </span><span class="kw">pub </span>topic_id: <span class="prelude-ty">Option</span>&lt;i64&gt;,
-<a href=#39 id=39 data-nosnippet>39</a>    <span class="doccomment">/// Optional human-readable topic title.
-<a href=#40 id=40 data-nosnippet>40</a>    </span><span class="kw">pub </span>topic_name: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#41 id=41 data-nosnippet>41</a>    <span class="doccomment">/// Effective CLI provider (`antigravity`, `claude`, `codex`).
-<a href=#42 id=42 data-nosnippet>42</a>    </span><span class="kw">pub </span>provider: String,
-<a href=#43 id=43 data-nosnippet>43</a>    <span class="doccomment">/// Effective canonical model identifier.
-<a href=#44 id=44 data-nosnippet>44</a>    </span><span class="kw">pub </span>model: String,
-<a href=#45 id=45 data-nosnippet>45</a>    <span class="doccomment">/// Clamped reasoning effort level, if supported by the active model.
-<a href=#46 id=46 data-nosnippet>46</a>    </span><span class="kw">pub </span>effort: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#47 id=47 data-nosnippet>47</a>    <span class="doccomment">/// Active provider session ID, if initialized.
-<a href=#48 id=48 data-nosnippet>48</a>    </span><span class="kw">pub </span>session_id: String,
-<a href=#49 id=49 data-nosnippet>49</a>    <span class="doccomment">/// Turn count on the active provider session.
-<a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">pub </span>message_count: i64,
-<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// Queued attachment paths waiting for the next user prompt.
-<a href=#52 id=52 data-nosnippet>52</a>    </span><span class="kw">pub </span>pending_attachments: Vec&lt;String&gt;,
-<a href=#53 id=53 data-nosnippet>53</a>    <span class="doccomment">/// RFC3339 timestamp of most recent activity.
-<a href=#54 id=54 data-nosnippet>54</a>    </span><span class="kw">pub </span>last_active: String,
-<a href=#55 id=55 data-nosnippet>55</a>    <span class="doccomment">/// True when a foreground or background turn is executing.
-<a href=#56 id=56 data-nosnippet>56</a>    </span><span class="kw">pub </span>busy: bool,
-<a href=#57 id=57 data-nosnippet>57</a>    <span class="doccomment">/// True when waiting for an interactive `AskQuestion` response.
-<a href=#58 id=58 data-nosnippet>58</a>    </span><span class="kw">pub </span>asking: bool,
-<a href=#59 id=59 data-nosnippet>59</a>    <span class="doccomment">/// True when pinned to the top of the sidebar.
-<a href=#60 id=60 data-nosnippet>60</a>    </span><span class="kw">pub </span>pinned: bool,
-<a href=#61 id=61 data-nosnippet>61</a>    <span class="doccomment">/// Primary / moderator bot ID (`"default"` unless assigned to a specialist).
-<a href=#62 id=62 data-nosnippet>62</a>    </span><span class="kw">pub </span>owner_bot_id: String,
-<a href=#63 id=63 data-nosnippet>63</a>    <span class="doccomment">/// Participating actors (`"owner"` and/or `bot_id`s).
-<a href=#64 id=64 data-nosnippet>64</a>    </span><span class="kw">pub </span>participants: Vec&lt;String&gt;,
-<a href=#65 id=65 data-nosnippet>65</a>    <span class="doccomment">/// True when created as a bot-only back-office room.
-<a href=#66 id=66 data-nosnippet>66</a>    </span><span class="kw">pub </span>bot_only: bool,
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="doccomment">/// True when `@owner` escalation or hop brake awaits owner attention.
-<a href=#68 id=68 data-nosnippet>68</a>    </span><span class="kw">pub </span>needs_owner_attention: bool,
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::reply_directives::{
+<a href=#15 id=15 data-nosnippet>15</a>    clamp_session_effort, session_supports_effort,
+<a href=#16 id=16 data-nosnippet>16</a>};
+<a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span><span class="kw">crate</span>::session::{data::SessionData, key::SessionKey};
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>axum::{
+<a href=#19 id=19 data-nosnippet>19</a>    http::{HeaderMap, StatusCode},
+<a href=#20 id=20 data-nosnippet>20</a>    response::{IntoResponse, Response},
+<a href=#21 id=21 data-nosnippet>21</a>    Extension, Json,
+<a href=#22 id=22 data-nosnippet>22</a>};
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>serde::{Deserialize, Serialize};
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">use </span>std::sync::Arc;
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a><span class="doccomment">/// Serialized session summary returned to the Web Dashboard sidebar and chat header.
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="attr">#[derive(Clone, Debug, Serialize)]
+<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub struct </span>SessionSummary {
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="doccomment">/// Composite storage key (`tg:&lt;cid&gt;[:&lt;tid&gt;]` or `web:0:&lt;tid&gt;`).
+<a href=#30 id=30 data-nosnippet>30</a>    </span><span class="kw">pub </span>session_key: String,
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// Transport identifier (`tg` or `web`).
+<a href=#32 id=32 data-nosnippet>32</a>    </span><span class="kw">pub </span>transport: String,
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// Telegram chat ID (`0` for Web-native topics).
+<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub </span>chat_id: i64,
+<a href=#35 id=35 data-nosnippet>35</a>    <span class="doccomment">/// Forum or Web topic ID.
+<a href=#36 id=36 data-nosnippet>36</a>    </span><span class="kw">pub </span>topic_id: <span class="prelude-ty">Option</span>&lt;i64&gt;,
+<a href=#37 id=37 data-nosnippet>37</a>    <span class="doccomment">/// Optional human-readable topic title.
+<a href=#38 id=38 data-nosnippet>38</a>    </span><span class="kw">pub </span>topic_name: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#39 id=39 data-nosnippet>39</a>    <span class="doccomment">/// Effective CLI provider (`antigravity`, `claude`, `codex`).
+<a href=#40 id=40 data-nosnippet>40</a>    </span><span class="kw">pub </span>provider: String,
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="doccomment">/// Effective canonical model identifier.
+<a href=#42 id=42 data-nosnippet>42</a>    </span><span class="kw">pub </span>model: String,
+<a href=#43 id=43 data-nosnippet>43</a>    <span class="doccomment">/// Clamped reasoning effort level, if supported by the active model.
+<a href=#44 id=44 data-nosnippet>44</a>    </span><span class="kw">pub </span>effort: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="doccomment">/// Active provider session ID, if initialized.
+<a href=#46 id=46 data-nosnippet>46</a>    </span><span class="kw">pub </span>session_id: String,
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="doccomment">/// Turn count on the active provider session.
+<a href=#48 id=48 data-nosnippet>48</a>    </span><span class="kw">pub </span>message_count: i64,
+<a href=#49 id=49 data-nosnippet>49</a>    <span class="doccomment">/// Queued attachment paths waiting for the next user prompt.
+<a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">pub </span>pending_attachments: Vec&lt;String&gt;,
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// RFC3339 timestamp of most recent activity.
+<a href=#52 id=52 data-nosnippet>52</a>    </span><span class="kw">pub </span>last_active: String,
+<a href=#53 id=53 data-nosnippet>53</a>    <span class="doccomment">/// True when a foreground or background turn is executing.
+<a href=#54 id=54 data-nosnippet>54</a>    </span><span class="kw">pub </span>busy: bool,
+<a href=#55 id=55 data-nosnippet>55</a>    <span class="doccomment">/// True when waiting for an interactive `AskQuestion` response.
+<a href=#56 id=56 data-nosnippet>56</a>    </span><span class="kw">pub </span>asking: bool,
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="doccomment">/// True when pinned to the top of the sidebar.
+<a href=#58 id=58 data-nosnippet>58</a>    </span><span class="kw">pub </span>pinned: bool,
+<a href=#59 id=59 data-nosnippet>59</a>    <span class="doccomment">/// Primary / moderator bot ID (`"default"` unless assigned to a specialist).
+<a href=#60 id=60 data-nosnippet>60</a>    </span><span class="kw">pub </span>owner_bot_id: String,
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="doccomment">/// Participating actors (`"owner"` and/or `bot_id`s).
+<a href=#62 id=62 data-nosnippet>62</a>    </span><span class="kw">pub </span>participants: Vec&lt;String&gt;,
+<a href=#63 id=63 data-nosnippet>63</a>    <span class="doccomment">/// True when created as a bot-only back-office room.
+<a href=#64 id=64 data-nosnippet>64</a>    </span><span class="kw">pub </span>bot_only: bool,
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="doccomment">/// True when `@owner` escalation or hop brake awaits owner attention.
+<a href=#66 id=66 data-nosnippet>66</a>    </span><span class="kw">pub </span>needs_owner_attention: bool,
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="doccomment">/// True when archived out of the active sidebar list.
+<a href=#68 id=68 data-nosnippet>68</a>    </span><span class="kw">pub </span>archived: bool,
 <a href=#69 id=69 data-nosnippet>69</a>}
 <a href=#70 id=70 data-nosnippet>70</a>
 <a href=#71 id=71 data-nosnippet>71</a><span class="doccomment">/// Checks whether `sess` currently has an in-flight turn or active `AskQuestion` state.
@@ -95,28 +95,28 @@
 <a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>count = sess.get_message_count(<span class="kw-2">&amp;</span>prov);
 <a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>(busy, asking) = check_busy_and_asking(ctx, sess).<span class="kw">await</span>;
 <a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">let </span>sk = sess.session_key().storage_key();
-<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span>(office_busy, owner_bot_id, participants, bot_only, needs_owner_attention) =
-<a href=#99 id=99 data-nosnippet>99</a>        <span class="kw">super</span>::office::rooms::resolve_session_office_fields(ctx, <span class="kw-2">&amp;</span>sk, asking).<span class="kw">await</span>;
-<a href=#100 id=100 data-nosnippet>100</a>    SessionSummary {
-<a href=#101 id=101 data-nosnippet>101</a>        session_key: sk,
-<a href=#102 id=102 data-nosnippet>102</a>        transport: sess.transport.clone(),
-<a href=#103 id=103 data-nosnippet>103</a>        chat_id: sess.chat_id,
-<a href=#104 id=104 data-nosnippet>104</a>        topic_id: sess.topic_id,
-<a href=#105 id=105 data-nosnippet>105</a>        topic_name: sess.topic_name.clone(),
-<a href=#106 id=106 data-nosnippet>106</a>        provider: prov,
-<a href=#107 id=107 data-nosnippet>107</a>        model,
-<a href=#108 id=108 data-nosnippet>108</a>        effort,
-<a href=#109 id=109 data-nosnippet>109</a>        session_id: sid,
-<a href=#110 id=110 data-nosnippet>110</a>        message_count: count,
-<a href=#111 id=111 data-nosnippet>111</a>        pending_attachments: sess.pending_attachments.clone(),
-<a href=#112 id=112 data-nosnippet>112</a>        last_active: sess.last_active.clone(),
-<a href=#113 id=113 data-nosnippet>113</a>        busy: busy || office_busy,
-<a href=#114 id=114 data-nosnippet>114</a>        asking,
-<a href=#115 id=115 data-nosnippet>115</a>        pinned: sess.pinned,
-<a href=#116 id=116 data-nosnippet>116</a>        owner_bot_id,
-<a href=#117 id=117 data-nosnippet>117</a>        participants,
-<a href=#118 id=118 data-nosnippet>118</a>        bot_only,
-<a href=#119 id=119 data-nosnippet>119</a>        needs_owner_attention,
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span>of = <span class="kw">super</span>::office::rooms::resolve_session_office_fields(ctx, <span class="kw-2">&amp;</span>sk, asking).<span class="kw">await</span>;
+<a href=#99 id=99 data-nosnippet>99</a>    SessionSummary {
+<a href=#100 id=100 data-nosnippet>100</a>        session_key: sk,
+<a href=#101 id=101 data-nosnippet>101</a>        transport: sess.transport.clone(),
+<a href=#102 id=102 data-nosnippet>102</a>        chat_id: sess.chat_id,
+<a href=#103 id=103 data-nosnippet>103</a>        topic_id: sess.topic_id,
+<a href=#104 id=104 data-nosnippet>104</a>        topic_name: sess.topic_name.clone(),
+<a href=#105 id=105 data-nosnippet>105</a>        provider: prov,
+<a href=#106 id=106 data-nosnippet>106</a>        model,
+<a href=#107 id=107 data-nosnippet>107</a>        effort,
+<a href=#108 id=108 data-nosnippet>108</a>        session_id: sid,
+<a href=#109 id=109 data-nosnippet>109</a>        message_count: count,
+<a href=#110 id=110 data-nosnippet>110</a>        pending_attachments: sess.pending_attachments.clone(),
+<a href=#111 id=111 data-nosnippet>111</a>        last_active: sess.last_active.clone(),
+<a href=#112 id=112 data-nosnippet>112</a>        busy: busy || of.office_busy,
+<a href=#113 id=113 data-nosnippet>113</a>        asking,
+<a href=#114 id=114 data-nosnippet>114</a>        pinned: sess.pinned,
+<a href=#115 id=115 data-nosnippet>115</a>        owner_bot_id: of.owner_bot_id,
+<a href=#116 id=116 data-nosnippet>116</a>        participants: of.participants,
+<a href=#117 id=117 data-nosnippet>117</a>        bot_only: of.bot_only,
+<a href=#118 id=118 data-nosnippet>118</a>        needs_owner_attention: of.needs_attn,
+<a href=#119 id=119 data-nosnippet>119</a>        archived: of.archived,
 <a href=#120 id=120 data-nosnippet>120</a>    }
 <a href=#121 id=121 data-nosnippet>121</a>}
 <a href=#122 id=122 data-nosnippet>122</a>
@@ -226,91 +226,87 @@
 <a href=#226 id=226 data-nosnippet>226</a>    </span><span class="kw">pub </span>effort: <span class="prelude-ty">Option</span>&lt;String&gt;,
 <a href=#227 id=227 data-nosnippet>227</a>    <span class="doccomment">/// Optional sidebar pin flag.
 <a href=#228 id=228 data-nosnippet>228</a>    </span><span class="kw">pub </span>pinned: <span class="prelude-ty">Option</span>&lt;bool&gt;,
-<a href=#229 id=229 data-nosnippet>229</a>}
-<a href=#230 id=230 data-nosnippet>230</a>
-<a href=#231 id=231 data-nosnippet>231</a><span class="kw">async fn </span>apply_model_and_effort_patch(
-<a href=#232 id=232 data-nosnippet>232</a>    ctx: <span class="kw-2">&amp;</span>WebAppCtx,
-<a href=#233 id=233 data-nosnippet>233</a>    key: <span class="kw-2">&amp;</span>SessionKey,
-<a href=#234 id=234 data-nosnippet>234</a>    sess: <span class="kw-2">&amp;mut </span>SessionData,
-<a href=#235 id=235 data-nosnippet>235</a>    payload: <span class="kw-2">&amp;</span>PatchConfigPayload,
-<a href=#236 id=236 data-nosnippet>236</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
-<a href=#237 id=237 data-nosnippet>237</a>    <span class="kw">let </span>eff_prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
-<a href=#238 id=238 data-nosnippet>238</a>    <span class="kw">let </span>(target_model, clean_eff) = <span class="kw">super</span>::api_models::validate_model_and_effort(
-<a href=#239 id=239 data-nosnippet>239</a>        <span class="kw-2">&amp;</span>eff_prov,
-<a href=#240 id=240 data-nosnippet>240</a>        payload.model.as_deref(),
-<a href=#241 id=241 data-nosnippet>241</a>        payload.effort.as_deref(),
-<a href=#242 id=242 data-nosnippet>242</a>    )<span class="question-mark">?</span>;
-<a href=#243 id=243 data-nosnippet>243</a>    <span class="kw">let </span>name_opt = payload.topic_name.as_deref().map(str::trim).filter(|s| !s.is_empty());
-<a href=#244 id=244 data-nosnippet>244</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(updated)) = ctx
-<a href=#245 id=245 data-nosnippet>245</a>        .sessions
-<a href=#246 id=246 data-nosnippet>246</a>        .mutate_session(key, <span class="prelude-val">Some</span>(sess), |cur| {
-<a href=#247 id=247 data-nosnippet>247</a>            <span class="kw">let </span>cp = SessionData::effective_provider(<span class="kw-2">&amp;</span>cur.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
-<a href=#248 id=248 data-nosnippet>248</a>            cur.provider = cp.clone();
-<a href=#249 id=249 data-nosnippet>249</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>m) = target_model {
-<a href=#250 id=250 data-nosnippet>250</a>                cur.model = m.clone();
-<a href=#251 id=251 data-nosnippet>251</a>            }
-<a href=#252 id=252 data-nosnippet>252</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>eff) = clean_eff {
-<a href=#253 id=253 data-nosnippet>253</a>                cur.effort = clamp_session_effort(<span class="kw-2">&amp;</span>cp, <span class="kw-2">&amp;</span>cur.model, eff);
-<a href=#254 id=254 data-nosnippet>254</a>            } <span class="kw">else if </span>target_model.is_some() &amp;&amp; !session_supports_effort(<span class="kw-2">&amp;</span>cp, <span class="kw-2">&amp;</span>cur.model) {
-<a href=#255 id=255 data-nosnippet>255</a>                cur.effort = <span class="prelude-val">None</span>;
-<a href=#256 id=256 data-nosnippet>256</a>            }
-<a href=#257 id=257 data-nosnippet>257</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(tname) = name_opt {
-<a href=#258 id=258 data-nosnippet>258</a>                cur.topic_name = <span class="prelude-val">Some</span>(tname.to_string());
-<a href=#259 id=259 data-nosnippet>259</a>            }
-<a href=#260 id=260 data-nosnippet>260</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(pin) = payload.pinned {
-<a href=#261 id=261 data-nosnippet>261</a>                cur.pinned = pin;
-<a href=#262 id=262 data-nosnippet>262</a>            }
-<a href=#263 id=263 data-nosnippet>263</a>            <span class="bool-val">true
-<a href=#264 id=264 data-nosnippet>264</a>        </span>})
-<a href=#265 id=265 data-nosnippet>265</a>        .<span class="kw">await
-<a href=#266 id=266 data-nosnippet>266</a>    </span>{
-<a href=#267 id=267 data-nosnippet>267</a>        <span class="kw-2">*</span>sess = updated;
-<a href=#268 id=268 data-nosnippet>268</a>    }
-<a href=#269 id=269 data-nosnippet>269</a>    apply_model_to_active_pty(<span class="kw-2">&amp;</span>ctx.cli, <span class="kw-2">&amp;</span>ctx.sessions, sess).<span class="kw">await</span>;
-<a href=#270 id=270 data-nosnippet>270</a>    <span class="prelude-val">Ok</span>(())
-<a href=#271 id=271 data-nosnippet>271</a>}
-<a href=#272 id=272 data-nosnippet>272</a>
-<a href=#273 id=273 data-nosnippet>273</a><span class="doccomment">/// Updates session provider, model, effort, or topic name (`PATCH /dashboard/api/sessions/config`).
-<a href=#274 id=274 data-nosnippet>274</a></span><span class="kw">pub async fn </span>handle_patch_session_config(
-<a href=#275 id=275 data-nosnippet>275</a>    ext: <span class="prelude-ty">Option</span>&lt;Extension&lt;Arc&lt;WebAppCtx&gt;&gt;&gt;,
-<a href=#276 id=276 data-nosnippet>276</a>    headers: HeaderMap,
-<a href=#277 id=277 data-nosnippet>277</a>    Json(payload): Json&lt;PatchConfigPayload&gt;,
-<a href=#278 id=278 data-nosnippet>278</a>) -&gt; Response {
-<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">let </span>ctx = <span class="kw">match </span>resolve_ctx(ext) {
-<a href=#280 id=280 data-nosnippet>280</a>        <span class="prelude-val">Ok</span>(c) =&gt; c,
-<a href=#281 id=281 data-nosnippet>281</a>        <span class="prelude-val">Err</span>(r) =&gt; <span class="kw">return </span><span class="kw-2">*</span>r,
-<a href=#282 id=282 data-nosnippet>282</a>    };
-<a href=#283 id=283 data-nosnippet>283</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(r) = require_mutation_auth(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>headers).<span class="kw">await </span>{
-<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">return </span><span class="kw-2">*</span>r;
-<a href=#285 id=285 data-nosnippet>285</a>    }
-<a href=#286 id=286 data-nosnippet>286</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>(key) = payload.session_key.parse::&lt;SessionKey&gt;() <span class="kw">else </span>{
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, <span class="string">"Invalid session_key"</span>);
-<a href=#288 id=288 data-nosnippet>288</a>    };
-<a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await else </span>{
-<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw">return </span>json_err(StatusCode::NOT_FOUND, <span class="string">"Session not found"</span>);
-<a href=#291 id=291 data-nosnippet>291</a>    };
-<a href=#292 id=292 data-nosnippet>292</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>raw_p) = payload.provider {
-<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(target_p) = SessionData::canonical_provider(raw_p) <span class="kw">else </span>{
-<a href=#294 id=294 data-nosnippet>294</a>            <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, <span class="string">"Unknown provider"</span>);
-<a href=#295 id=295 data-nosnippet>295</a>        };
-<a href=#296 id=296 data-nosnippet>296</a>        <span class="kw">let </span>cur_p = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
-<a href=#297 id=297 data-nosnippet>297</a>        <span class="kw">if </span>cur_p != target_p {
-<a href=#298 id=298 data-nosnippet>298</a>            <span class="kw">let _ </span>= switch_session_provider(target_p, <span class="kw-2">&amp;</span>ctx.config, <span class="kw-2">&amp;</span>ctx.sessions, <span class="kw-2">&amp;</span>ctx.cli, <span class="kw-2">&amp;mut </span>sess).<span class="kw">await</span>;
-<a href=#299 id=299 data-nosnippet>299</a>            <span class="kw">if </span>key.transport == <span class="string">"tg" </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(bot) = ctx.bot_clone().<span class="kw">await </span>{
-<a href=#300 id=300 data-nosnippet>300</a>                update_chat_commands_for_provider(<span class="kw-2">&amp;</span>bot, teloxide::types::ChatId(key.chat_id), target_p).<span class="kw">await</span>;
-<a href=#301 id=301 data-nosnippet>301</a>            }
-<a href=#302 id=302 data-nosnippet>302</a>        }
-<a href=#303 id=303 data-nosnippet>303</a>    }
-<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(msg) = apply_model_and_effort_patch(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key, <span class="kw-2">&amp;mut </span>sess, <span class="kw-2">&amp;</span>payload).<span class="kw">await </span>{
-<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, <span class="kw-2">&amp;</span>msg);
-<a href=#306 id=306 data-nosnippet>306</a>    }
-<a href=#307 id=307 data-nosnippet>307</a>    <span class="kw">if </span>key.transport == <span class="string">"tg"
-<a href=#308 id=308 data-nosnippet>308</a>        </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(tname) = payload.topic_name.as_deref().map(str::trim).filter(|s| !s.is_empty())
-<a href=#309 id=309 data-nosnippet>309</a>    {
-<a href=#310 id=310 data-nosnippet>310</a>        <span class="kw">super</span>::tg_topics::sync_remote_topic_rename(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key, tname).<span class="kw">await</span>;
-<a href=#311 id=311 data-nosnippet>311</a>    }
-<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">let </span>(busy, asking) = check_busy_and_asking(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess).<span class="kw">await</span>;
-<a href=#313 id=313 data-nosnippet>313</a>    emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, busy, asking).<span class="kw">await</span>;
-<a href=#314 id=314 data-nosnippet>314</a>    Json(build_session_summary(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess).<span class="kw">await</span>).into_response()
-<a href=#315 id=315 data-nosnippet>315</a>}
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="doccomment">/// Optional sidebar archive flag.
+<a href=#230 id=230 data-nosnippet>230</a>    </span><span class="kw">pub </span>archived: <span class="prelude-ty">Option</span>&lt;bool&gt;,
+<a href=#231 id=231 data-nosnippet>231</a>}
+<a href=#232 id=232 data-nosnippet>232</a>
+<a href=#233 id=233 data-nosnippet>233</a><span class="kw">async fn </span>apply_model_and_effort_patch(
+<a href=#234 id=234 data-nosnippet>234</a>    ctx: <span class="kw-2">&amp;</span>WebAppCtx,
+<a href=#235 id=235 data-nosnippet>235</a>    key: <span class="kw-2">&amp;</span>SessionKey,
+<a href=#236 id=236 data-nosnippet>236</a>    sess: <span class="kw-2">&amp;mut </span>SessionData,
+<a href=#237 id=237 data-nosnippet>237</a>    payload: <span class="kw-2">&amp;</span>PatchConfigPayload,
+<a href=#238 id=238 data-nosnippet>238</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">let </span>eff_prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw">let </span>(target_model, clean_eff) = <span class="kw">super</span>::api_models::validate_model_and_effort(
+<a href=#241 id=241 data-nosnippet>241</a>        <span class="kw-2">&amp;</span>eff_prov,
+<a href=#242 id=242 data-nosnippet>242</a>        payload.model.as_deref(),
+<a href=#243 id=243 data-nosnippet>243</a>        payload.effort.as_deref(),
+<a href=#244 id=244 data-nosnippet>244</a>    )<span class="question-mark">?</span>;
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">let </span>name_opt = payload.topic_name.as_deref().map(str::trim).filter(|s| !s.is_empty());
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(updated)) = ctx
+<a href=#247 id=247 data-nosnippet>247</a>        .sessions
+<a href=#248 id=248 data-nosnippet>248</a>        .mutate_session(key, <span class="prelude-val">Some</span>(sess), |cur| {
+<a href=#249 id=249 data-nosnippet>249</a>            <span class="kw">let </span>cp = SessionData::effective_provider(<span class="kw-2">&amp;</span>cur.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
+<a href=#250 id=250 data-nosnippet>250</a>            cur.provider = cp.clone();
+<a href=#251 id=251 data-nosnippet>251</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>m) = target_model {
+<a href=#252 id=252 data-nosnippet>252</a>                cur.model = m.clone();
+<a href=#253 id=253 data-nosnippet>253</a>            }
+<a href=#254 id=254 data-nosnippet>254</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">ref </span>eff) = clean_eff {
+<a href=#255 id=255 data-nosnippet>255</a>                cur.effort = clamp_session_effort(<span class="kw-2">&amp;</span>cp, <span class="kw-2">&amp;</span>cur.model, eff);
+<a href=#256 id=256 data-nosnippet>256</a>            } <span class="kw">else if </span>target_model.is_some() &amp;&amp; !session_supports_effort(<span class="kw-2">&amp;</span>cp, <span class="kw-2">&amp;</span>cur.model) {
+<a href=#257 id=257 data-nosnippet>257</a>                cur.effort = <span class="prelude-val">None</span>;
+<a href=#258 id=258 data-nosnippet>258</a>            }
+<a href=#259 id=259 data-nosnippet>259</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(tname) = name_opt {
+<a href=#260 id=260 data-nosnippet>260</a>                cur.topic_name = <span class="prelude-val">Some</span>(tname.to_string());
+<a href=#261 id=261 data-nosnippet>261</a>            }
+<a href=#262 id=262 data-nosnippet>262</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(pin) = payload.pinned {
+<a href=#263 id=263 data-nosnippet>263</a>                cur.pinned = pin;
+<a href=#264 id=264 data-nosnippet>264</a>            }
+<a href=#265 id=265 data-nosnippet>265</a>            <span class="bool-val">true
+<a href=#266 id=266 data-nosnippet>266</a>        </span>})
+<a href=#267 id=267 data-nosnippet>267</a>        .<span class="kw">await
+<a href=#268 id=268 data-nosnippet>268</a>    </span>{
+<a href=#269 id=269 data-nosnippet>269</a>        <span class="kw-2">*</span>sess = updated;
+<a href=#270 id=270 data-nosnippet>270</a>    }
+<a href=#271 id=271 data-nosnippet>271</a>    apply_model_to_active_pty(<span class="kw-2">&amp;</span>ctx.cli, <span class="kw-2">&amp;</span>ctx.sessions, sess).<span class="kw">await</span>;
+<a href=#272 id=272 data-nosnippet>272</a>    <span class="prelude-val">Ok</span>(())
+<a href=#273 id=273 data-nosnippet>273</a>}
+<a href=#274 id=274 data-nosnippet>274</a>
+<a href=#275 id=275 data-nosnippet>275</a><span class="doccomment">/// Updates session provider, model, effort, or topic name (`PATCH /dashboard/api/sessions/config`).
+<a href=#276 id=276 data-nosnippet>276</a></span><span class="kw">pub async fn </span>handle_patch_session_config(
+<a href=#277 id=277 data-nosnippet>277</a>    ext: <span class="prelude-ty">Option</span>&lt;Extension&lt;Arc&lt;WebAppCtx&gt;&gt;&gt;,
+<a href=#278 id=278 data-nosnippet>278</a>    headers: HeaderMap,
+<a href=#279 id=279 data-nosnippet>279</a>    Json(payload): Json&lt;PatchConfigPayload&gt;,
+<a href=#280 id=280 data-nosnippet>280</a>) -&gt; Response {
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">let </span>ctx = <span class="kw">match </span>resolve_ctx(ext) {
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="prelude-val">Ok</span>(c) =&gt; c,
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="prelude-val">Err</span>(r) =&gt; <span class="kw">return </span><span class="kw-2">*</span>r,
+<a href=#284 id=284 data-nosnippet>284</a>    };
+<a href=#285 id=285 data-nosnippet>285</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(r) = <span class="kw">super</span>::office::api_bots::require_web_or_ipc_write(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>headers).<span class="kw">await </span>{
+<a href=#286 id=286 data-nosnippet>286</a>        <span class="kw">return </span><span class="kw-2">*</span>r;
+<a href=#287 id=287 data-nosnippet>287</a>    }
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>(key) = payload.session_key.parse::&lt;SessionKey&gt;() <span class="kw">else </span>{
+<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, <span class="string">"Invalid session_key"</span>);
+<a href=#290 id=290 data-nosnippet>290</a>    };
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await else </span>{
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">return </span>json_err(StatusCode::NOT_FOUND, <span class="string">"Session not found"</span>);
+<a href=#293 id=293 data-nosnippet>293</a>    };
+<a href=#294 id=294 data-nosnippet>294</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(arch) = payload.archived {
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="kw">super</span>::office::rooms::set_topic_archived(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>key.storage_key(), arch);
+<a href=#296 id=296 data-nosnippet>296</a>    }
+<a href=#297 id=297 data-nosnippet>297</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(e) = <span class="kw">super</span>::api_models::maybe_switch_provider_patch(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key, <span class="kw-2">&amp;mut </span>sess, payload.provider.as_deref()).<span class="kw">await </span>{
+<a href=#298 id=298 data-nosnippet>298</a>        <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, e);
+<a href=#299 id=299 data-nosnippet>299</a>    }
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(msg) = apply_model_and_effort_patch(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key, <span class="kw-2">&amp;mut </span>sess, <span class="kw-2">&amp;</span>payload).<span class="kw">await </span>{
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">return </span>json_err(StatusCode::BAD_REQUEST, <span class="kw-2">&amp;</span>msg);
+<a href=#302 id=302 data-nosnippet>302</a>    }
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">if </span>key.transport == <span class="string">"tg"
+<a href=#304 id=304 data-nosnippet>304</a>        </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(tname) = payload.topic_name.as_deref().map(str::trim).filter(|s| !s.is_empty())
+<a href=#305 id=305 data-nosnippet>305</a>    {
+<a href=#306 id=306 data-nosnippet>306</a>        <span class="kw">super</span>::tg_topics::sync_remote_topic_rename(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key, tname).<span class="kw">await</span>;
+<a href=#307 id=307 data-nosnippet>307</a>    }
+<a href=#308 id=308 data-nosnippet>308</a>    <span class="kw">let </span>(busy, asking) = check_busy_and_asking(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess).<span class="kw">await</span>;
+<a href=#309 id=309 data-nosnippet>309</a>    emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, busy, asking).<span class="kw">await</span>;
+<a href=#310 id=310 data-nosnippet>310</a>    Json(build_session_summary(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess).<span class="kw">await</span>).into_response()
+<a href=#311 id=311 data-nosnippet>311</a>}
 </code></pre></div></section></main></body></html>

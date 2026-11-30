@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["USAGE"],"fn":["cmd_discuss_or_send","cmd_list_bots","flag_val","print_discuss_result","resolve_ipc_connection","run_office_cli"]};
+window.SIDEBAR_ITEMS = {"constant":["USAGE"],"fn":["cmd_archive_topic","cmd_discuss_or_send","cmd_hire","cmd_list_bots","cmd_retire","flag_val","print_discuss_result","resolve_ipc_connection","run_office_cli"]};

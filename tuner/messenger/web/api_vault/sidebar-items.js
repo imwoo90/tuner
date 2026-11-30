@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["handle_vault_delete","handle_vault_list","handle_vault_upsert"],"struct":["VaultProfileQuery"]};

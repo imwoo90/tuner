@@ -209,13 +209,14 @@
 <a href=#209 id=209 data-nosnippet>209</a>        target: <span class="string">"google"</span>.to_string(),
 <a href=#210 id=210 data-nosnippet>210</a>        url: <span class="prelude-val">Some</span>(target_url),
 <a href=#211 id=211 data-nosnippet>211</a>        ttl_secs: <span class="number">600</span>,
-<a href=#212 id=212 data-nosnippet>212</a>    };
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">match </span>launch_hitl_session(<span class="kw-2">&amp;</span>ctx.profile, <span class="kw-2">&amp;</span>req).<span class="kw">await </span>{
-<a href=#214 id=214 data-nosnippet>214</a>        <span class="prelude-val">Ok</span>(session) =&gt; {
-<a href=#215 id=215 data-nosnippet>215</a>            spawn_gemini_key_watcher(ctx);
-<a href=#216 id=216 data-nosnippet>216</a>            Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"hitl_session"</span>: session })).into_response()
-<a href=#217 id=217 data-nosnippet>217</a>        }
-<a href=#218 id=218 data-nosnippet>218</a>        <span class="prelude-val">Err</span>((code, msg)) =&gt; json_err(code, <span class="kw-2">&amp;</span>msg),
-<a href=#219 id=219 data-nosnippet>219</a>    }
-<a href=#220 id=220 data-nosnippet>220</a>}
+<a href=#212 id=212 data-nosnippet>212</a>        profile: <span class="prelude-val">None</span>,
+<a href=#213 id=213 data-nosnippet>213</a>    };
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">match </span>launch_hitl_session(<span class="kw-2">&amp;</span>ctx.profile, <span class="kw-2">&amp;</span>req).<span class="kw">await </span>{
+<a href=#215 id=215 data-nosnippet>215</a>        <span class="prelude-val">Ok</span>(session) =&gt; {
+<a href=#216 id=216 data-nosnippet>216</a>            spawn_gemini_key_watcher(ctx);
+<a href=#217 id=217 data-nosnippet>217</a>            Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"hitl_session"</span>: session })).into_response()
+<a href=#218 id=218 data-nosnippet>218</a>        }
+<a href=#219 id=219 data-nosnippet>219</a>        <span class="prelude-val">Err</span>((code, msg)) =&gt; json_err(code, <span class="kw-2">&amp;</span>msg),
+<a href=#220 id=220 data-nosnippet>220</a>    }
+<a href=#221 id=221 data-nosnippet>221</a>}
 </code></pre></div></section></main></body></html>

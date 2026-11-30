@@ -55,111 +55,115 @@
 <a href=#55 id=55 data-nosnippet>55</a>    <span class="doccomment">/// Optional session TTL in seconds (`60..=1800`, default `600`).
 <a href=#56 id=56 data-nosnippet>56</a>    </span><span class="attr">#[serde(default = <span class="string">"default_hitl_ttl"</span>)]
 <a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">pub </span>ttl_secs: u64,
-<a href=#58 id=58 data-nosnippet>58</a>}
-<a href=#59 id=59 data-nosnippet>59</a>
-<a href=#60 id=60 data-nosnippet>60</a><span class="kw">fn </span>default_hitl_ttl() -&gt; u64 {
-<a href=#61 id=61 data-nosnippet>61</a>    <span class="number">600
-<a href=#62 id=62 data-nosnippet>62</a></span>}
-<a href=#63 id=63 data-nosnippet>63</a>
-<a href=#64 id=64 data-nosnippet>64</a><span class="kw">fn </span>build_vault_auth_args(profile: <span class="kw-2">&amp;</span>str, payload: <span class="kw-2">&amp;</span>StartHitlPayload) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;String&gt;, String&gt; {
-<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span>raw = payload.target.trim();
-<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">if </span>raw.is_empty() {
-<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"Target site_key or URL is required"</span>.to_string());
-<a href=#68 id=68 data-nosnippet>68</a>    }
-<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">let </span>ttl = payload.ttl_secs.clamp(<span class="number">60</span>, <span class="number">1800</span>).to_string();
-<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">let </span><span class="kw-2">mut </span>args = <span class="macro">vec!</span>[<span class="string">"--profile"</span>.to_string(), profile.to_string(), <span class="string">"--vault"</span>.to_string(), <span class="string">"auth"</span>.to_string()];
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">if </span>raw.starts_with(<span class="string">"http://"</span>) || raw.starts_with(<span class="string">"https://"</span>) {
-<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">let </span>valid_url = validate_http_url(raw)<span class="question-mark">?</span>;
-<a href=#73 id=73 data-nosnippet>73</a>        args.push(valid_url);
-<a href=#74 id=74 data-nosnippet>74</a>    } <span class="kw">else </span>{
-<a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">let </span>slug = canonical_storage_slug(raw);
-<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">if </span>slug.is_empty() || slug == <span class="string">"site" </span>&amp;&amp; raw != <span class="string">"site" </span>{
-<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"Invalid site_key format"</span>.to_string());
-<a href=#78 id=78 data-nosnippet>78</a>        }
-<a href=#79 id=79 data-nosnippet>79</a>        args.push(slug);
-<a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(u) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">let </span>valid_url = validate_http_url(u)<span class="question-mark">?</span>;
-<a href=#82 id=82 data-nosnippet>82</a>            args.push(<span class="string">"--url"</span>.to_string());
-<a href=#83 id=83 data-nosnippet>83</a>            args.push(valid_url);
-<a href=#84 id=84 data-nosnippet>84</a>        }
-<a href=#85 id=85 data-nosnippet>85</a>    }
-<a href=#86 id=86 data-nosnippet>86</a>    args.push(<span class="string">"--ttl"</span>.to_string());
-<a href=#87 id=87 data-nosnippet>87</a>    args.push(ttl);
-<a href=#88 id=88 data-nosnippet>88</a>    args.push(<span class="string">"--no-tunnel"</span>.to_string());
-<a href=#89 id=89 data-nosnippet>89</a>    <span class="prelude-val">Ok</span>(args)
-<a href=#90 id=90 data-nosnippet>90</a>}
-<a href=#91 id=91 data-nosnippet>91</a>
-<a href=#92 id=92 data-nosnippet>92</a><span class="kw">async fn </span>wait_for_hitl_route(
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw-2">mut </span>child: tokio::process::Child,
-<a href=#94 id=94 data-nosnippet>94</a>    known: HashSet&lt;String&gt;,
-<a href=#95 id=95 data-nosnippet>95</a>) -&gt; <span class="prelude-ty">Result</span>&lt;ActiveAuthSessionInfo, (StatusCode, String)&gt; {
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>deadline = Instant::now() + Duration::from_secs(<span class="number">12</span>);
-<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">while </span>Instant::now() &lt; deadline {
-<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(status)) = child.try_wait() {
-<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">return </span><span class="prelude-val">Err</span>((
-<a href=#100 id=100 data-nosnippet>100</a>                StatusCode::BAD_REQUEST,
-<a href=#101 id=101 data-nosnippet>101</a>                <span class="macro">format!</span>(<span class="string">"Remote browser exited early ({status}). Ensure URL is configured in Vault or provide https:// URL."</span>),
-<a href=#102 id=102 data-nosnippet>102</a>            ));
-<a href=#103 id=103 data-nosnippet>103</a>        }
-<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">let </span>now_list = list_active_auth_sessions().<span class="kw">await</span>;
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(found) = now_list.iter().find(|s| !known.contains(<span class="kw-2">&amp;</span>s.token)) {
-<a href=#106 id=106 data-nosnippet>106</a>            <span class="kw">let </span>info = found.clone();
-<a href=#107 id=107 data-nosnippet>107</a>            tokio::spawn(<span class="kw">async move </span>{
-<a href=#108 id=108 data-nosnippet>108</a>                <span class="kw">let _ </span>= child.wait().<span class="kw">await</span>;
-<a href=#109 id=109 data-nosnippet>109</a>            });
-<a href=#110 id=110 data-nosnippet>110</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(info);
-<a href=#111 id=111 data-nosnippet>111</a>        }
-<a href=#112 id=112 data-nosnippet>112</a>        tokio::time::sleep(Duration::from_millis(<span class="number">180</span>)).<span class="kw">await</span>;
-<a href=#113 id=113 data-nosnippet>113</a>    }
-<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let _ </span>= child.kill().<span class="kw">await</span>;
-<a href=#115 id=115 data-nosnippet>115</a>    <span class="prelude-val">Err</span>((
-<a href=#116 id=116 data-nosnippet>116</a>        StatusCode::GATEWAY_TIMEOUT,
-<a href=#117 id=117 data-nosnippet>117</a>        <span class="string">"Timed out waiting for remote Chrome display to initialize"</span>.to_string(),
-<a href=#118 id=118 data-nosnippet>118</a>    ))
-<a href=#119 id=119 data-nosnippet>119</a>}
-<a href=#120 id=120 data-nosnippet>120</a>
-<a href=#121 id=121 data-nosnippet>121</a><span class="doccomment">/// Spawns `tuner --vault auth` for `payload` and resolves its registered [`ActiveAuthSessionInfo`].
-<a href=#122 id=122 data-nosnippet>122</a></span><span class="kw">pub async fn </span>launch_hitl_session(
-<a href=#123 id=123 data-nosnippet>123</a>    profile: <span class="kw-2">&amp;</span>str,
-<a href=#124 id=124 data-nosnippet>124</a>    payload: <span class="kw-2">&amp;</span>StartHitlPayload,
-<a href=#125 id=125 data-nosnippet>125</a>) -&gt; <span class="prelude-ty">Result</span>&lt;ActiveAuthSessionInfo, (StatusCode, String)&gt; {
-<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>before = list_active_auth_sessions().<span class="kw">await</span>;
-<a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">if </span>before.len() &gt;= <span class="number">2 </span>{
-<a href=#128 id=128 data-nosnippet>128</a>        <span class="kw">return </span><span class="prelude-val">Err</span>((
-<a href=#129 id=129 data-nosnippet>129</a>            StatusCode::CONFLICT,
-<a href=#130 id=130 data-nosnippet>130</a>            <span class="string">"Maximum concurrent remote browser sessions (2) already active"</span>.to_string(),
-<a href=#131 id=131 data-nosnippet>131</a>        ));
-<a href=#132 id=132 data-nosnippet>132</a>    }
-<a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">let </span>cli_args = build_vault_auth_args(profile, payload).map_err(|e| (StatusCode::BAD_REQUEST, e))<span class="question-mark">?</span>;
-<a href=#134 id=134 data-nosnippet>134</a>    <span class="kw">let </span>exe = std::env::current_exe()
-<a href=#135 id=135 data-nosnippet>135</a>        .map_err(|<span class="kw">_</span>| (StatusCode::INTERNAL_SERVER_ERROR, <span class="string">"Failed to resolve tuner executable"</span>.to_string()))<span class="question-mark">?</span>;
-<a href=#136 id=136 data-nosnippet>136</a>    <span class="kw">let </span>known: HashSet&lt;String&gt; = before.into_iter().map(|s| s.token).collect();
-<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">let </span>child = tokio::process::Command::new(exe)
-<a href=#138 id=138 data-nosnippet>138</a>        .args(<span class="kw-2">&amp;</span>cli_args)
-<a href=#139 id=139 data-nosnippet>139</a>        .stdin(Stdio::null())
-<a href=#140 id=140 data-nosnippet>140</a>        .stdout(Stdio::null())
-<a href=#141 id=141 data-nosnippet>141</a>        .stderr(Stdio::null())
-<a href=#142 id=142 data-nosnippet>142</a>        .spawn()
-<a href=#143 id=143 data-nosnippet>143</a>        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, <span class="macro">format!</span>(<span class="string">"Failed to launch browser auth: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#144 id=144 data-nosnippet>144</a>    wait_for_hitl_route(child, known).<span class="kw">await
-<a href=#145 id=145 data-nosnippet>145</a></span>}
-<a href=#146 id=146 data-nosnippet>146</a>
-<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// Spawns a background `tuner --vault auth` session and waits for its `/auth/:token` route (`POST /dashboard/api/hitl/start`).
-<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">pub async fn </span>handle_hitl_start(
-<a href=#149 id=149 data-nosnippet>149</a>    ext: <span class="prelude-ty">Option</span>&lt;Extension&lt;Arc&lt;WebAppCtx&gt;&gt;&gt;,
-<a href=#150 id=150 data-nosnippet>150</a>    headers: HeaderMap,
-<a href=#151 id=151 data-nosnippet>151</a>    Json(payload): Json&lt;StartHitlPayload&gt;,
-<a href=#152 id=152 data-nosnippet>152</a>) -&gt; Response {
-<a href=#153 id=153 data-nosnippet>153</a>    <span class="kw">let </span>ctx = <span class="kw">match </span>resolve_ctx(ext) {
-<a href=#154 id=154 data-nosnippet>154</a>        <span class="prelude-val">Ok</span>(c) =&gt; c,
-<a href=#155 id=155 data-nosnippet>155</a>        <span class="prelude-val">Err</span>(r) =&gt; <span class="kw">return </span><span class="kw-2">*</span>r,
-<a href=#156 id=156 data-nosnippet>156</a>    };
-<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(r) = require_mutation_auth(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>headers).<span class="kw">await </span>{
-<a href=#158 id=158 data-nosnippet>158</a>        <span class="kw">return </span><span class="kw-2">*</span>r;
-<a href=#159 id=159 data-nosnippet>159</a>    }
-<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">match </span>launch_hitl_session(<span class="kw-2">&amp;</span>ctx.profile, <span class="kw-2">&amp;</span>payload).<span class="kw">await </span>{
-<a href=#161 id=161 data-nosnippet>161</a>        <span class="prelude-val">Ok</span>(info) =&gt; (StatusCode::CREATED, Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"session"</span>: info }))).into_response(),
-<a href=#162 id=162 data-nosnippet>162</a>        <span class="prelude-val">Err</span>((code, msg)) =&gt; json_err(code, <span class="kw-2">&amp;</span>msg),
-<a href=#163 id=163 data-nosnippet>163</a>    }
-<a href=#164 id=164 data-nosnippet>164</a>}
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="doccomment">/// Optional target profile slug (`default`, etc.).
+<a href=#59 id=59 data-nosnippet>59</a>    </span><span class="attr">#[serde(default)]
+<a href=#60 id=60 data-nosnippet>60</a>    </span><span class="kw">pub </span>profile: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#61 id=61 data-nosnippet>61</a>}
+<a href=#62 id=62 data-nosnippet>62</a>
+<a href=#63 id=63 data-nosnippet>63</a><span class="kw">fn </span>default_hitl_ttl() -&gt; u64 {
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="number">600
+<a href=#65 id=65 data-nosnippet>65</a></span>}
+<a href=#66 id=66 data-nosnippet>66</a>
+<a href=#67 id=67 data-nosnippet>67</a><span class="kw">fn </span>build_vault_auth_args(profile: <span class="kw-2">&amp;</span>str, payload: <span class="kw-2">&amp;</span>StartHitlPayload) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;String&gt;, String&gt; {
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">let </span>raw = payload.target.trim();
+<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">if </span>raw.is_empty() {
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"Target site_key or URL is required"</span>.to_string());
+<a href=#71 id=71 data-nosnippet>71</a>    }
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">let </span>ttl = payload.ttl_secs.clamp(<span class="number">60</span>, <span class="number">1800</span>).to_string();
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">let </span><span class="kw-2">mut </span>args = <span class="macro">vec!</span>[<span class="string">"--profile"</span>.to_string(), profile.to_string(), <span class="string">"--vault"</span>.to_string(), <span class="string">"auth"</span>.to_string()];
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">if </span>raw.starts_with(<span class="string">"http://"</span>) || raw.starts_with(<span class="string">"https://"</span>) {
+<a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">let </span>valid_url = validate_http_url(raw)<span class="question-mark">?</span>;
+<a href=#76 id=76 data-nosnippet>76</a>        args.push(valid_url);
+<a href=#77 id=77 data-nosnippet>77</a>    } <span class="kw">else </span>{
+<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span>slug = canonical_storage_slug(raw);
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">if </span>slug.is_empty() || slug == <span class="string">"site" </span>&amp;&amp; raw != <span class="string">"site" </span>{
+<a href=#80 id=80 data-nosnippet>80</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"Invalid site_key format"</span>.to_string());
+<a href=#81 id=81 data-nosnippet>81</a>        }
+<a href=#82 id=82 data-nosnippet>82</a>        args.push(slug);
+<a href=#83 id=83 data-nosnippet>83</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(u) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+<a href=#84 id=84 data-nosnippet>84</a>            <span class="kw">let </span>valid_url = validate_http_url(u)<span class="question-mark">?</span>;
+<a href=#85 id=85 data-nosnippet>85</a>            args.push(<span class="string">"--url"</span>.to_string());
+<a href=#86 id=86 data-nosnippet>86</a>            args.push(valid_url);
+<a href=#87 id=87 data-nosnippet>87</a>        }
+<a href=#88 id=88 data-nosnippet>88</a>    }
+<a href=#89 id=89 data-nosnippet>89</a>    args.push(<span class="string">"--ttl"</span>.to_string());
+<a href=#90 id=90 data-nosnippet>90</a>    args.push(ttl);
+<a href=#91 id=91 data-nosnippet>91</a>    args.push(<span class="string">"--no-tunnel"</span>.to_string());
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="prelude-val">Ok</span>(args)
+<a href=#93 id=93 data-nosnippet>93</a>}
+<a href=#94 id=94 data-nosnippet>94</a>
+<a href=#95 id=95 data-nosnippet>95</a><span class="kw">async fn </span>wait_for_hitl_route(
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw-2">mut </span>child: tokio::process::Child,
+<a href=#97 id=97 data-nosnippet>97</a>    known: HashSet&lt;String&gt;,
+<a href=#98 id=98 data-nosnippet>98</a>) -&gt; <span class="prelude-ty">Result</span>&lt;ActiveAuthSessionInfo, (StatusCode, String)&gt; {
+<a href=#99 id=99 data-nosnippet>99</a>    <span class="kw">let </span>deadline = Instant::now() + Duration::from_secs(<span class="number">12</span>);
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">while </span>Instant::now() &lt; deadline {
+<a href=#101 id=101 data-nosnippet>101</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(status)) = child.try_wait() {
+<a href=#102 id=102 data-nosnippet>102</a>            <span class="kw">return </span><span class="prelude-val">Err</span>((
+<a href=#103 id=103 data-nosnippet>103</a>                StatusCode::BAD_REQUEST,
+<a href=#104 id=104 data-nosnippet>104</a>                <span class="macro">format!</span>(<span class="string">"Remote browser exited early ({status}). Ensure URL is configured in Vault or provide https:// URL."</span>),
+<a href=#105 id=105 data-nosnippet>105</a>            ));
+<a href=#106 id=106 data-nosnippet>106</a>        }
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>now_list = list_active_auth_sessions().<span class="kw">await</span>;
+<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(found) = now_list.iter().find(|s| !known.contains(<span class="kw-2">&amp;</span>s.token)) {
+<a href=#109 id=109 data-nosnippet>109</a>            <span class="kw">let </span>info = found.clone();
+<a href=#110 id=110 data-nosnippet>110</a>            tokio::spawn(<span class="kw">async move </span>{
+<a href=#111 id=111 data-nosnippet>111</a>                <span class="kw">let _ </span>= child.wait().<span class="kw">await</span>;
+<a href=#112 id=112 data-nosnippet>112</a>            });
+<a href=#113 id=113 data-nosnippet>113</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(info);
+<a href=#114 id=114 data-nosnippet>114</a>        }
+<a href=#115 id=115 data-nosnippet>115</a>        tokio::time::sleep(Duration::from_millis(<span class="number">180</span>)).<span class="kw">await</span>;
+<a href=#116 id=116 data-nosnippet>116</a>    }
+<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">let _ </span>= child.kill().<span class="kw">await</span>;
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="prelude-val">Err</span>((
+<a href=#119 id=119 data-nosnippet>119</a>        StatusCode::GATEWAY_TIMEOUT,
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="string">"Timed out waiting for remote Chrome display to initialize"</span>.to_string(),
+<a href=#121 id=121 data-nosnippet>121</a>    ))
+<a href=#122 id=122 data-nosnippet>122</a>}
+<a href=#123 id=123 data-nosnippet>123</a>
+<a href=#124 id=124 data-nosnippet>124</a><span class="doccomment">/// Spawns `tuner --vault auth` for `payload` and resolves its registered [`ActiveAuthSessionInfo`].
+<a href=#125 id=125 data-nosnippet>125</a></span><span class="kw">pub async fn </span>launch_hitl_session(
+<a href=#126 id=126 data-nosnippet>126</a>    profile: <span class="kw-2">&amp;</span>str,
+<a href=#127 id=127 data-nosnippet>127</a>    payload: <span class="kw-2">&amp;</span>StartHitlPayload,
+<a href=#128 id=128 data-nosnippet>128</a>) -&gt; <span class="prelude-ty">Result</span>&lt;ActiveAuthSessionInfo, (StatusCode, String)&gt; {
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>before = list_active_auth_sessions().<span class="kw">await</span>;
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="kw">if </span>before.len() &gt;= <span class="number">2 </span>{
+<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">return </span><span class="prelude-val">Err</span>((
+<a href=#132 id=132 data-nosnippet>132</a>            StatusCode::CONFLICT,
+<a href=#133 id=133 data-nosnippet>133</a>            <span class="string">"Maximum concurrent remote browser sessions (2) already active"</span>.to_string(),
+<a href=#134 id=134 data-nosnippet>134</a>        ));
+<a href=#135 id=135 data-nosnippet>135</a>    }
+<a href=#136 id=136 data-nosnippet>136</a>    <span class="kw">let </span>cli_args = build_vault_auth_args(profile, payload).map_err(|e| (StatusCode::BAD_REQUEST, e))<span class="question-mark">?</span>;
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">let </span>exe = std::env::current_exe()
+<a href=#138 id=138 data-nosnippet>138</a>        .map_err(|<span class="kw">_</span>| (StatusCode::INTERNAL_SERVER_ERROR, <span class="string">"Failed to resolve tuner executable"</span>.to_string()))<span class="question-mark">?</span>;
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">let </span>known: HashSet&lt;String&gt; = before.into_iter().map(|s| s.token).collect();
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>child = tokio::process::Command::new(exe)
+<a href=#141 id=141 data-nosnippet>141</a>        .args(<span class="kw-2">&amp;</span>cli_args)
+<a href=#142 id=142 data-nosnippet>142</a>        .stdin(Stdio::null())
+<a href=#143 id=143 data-nosnippet>143</a>        .stdout(Stdio::null())
+<a href=#144 id=144 data-nosnippet>144</a>        .stderr(Stdio::null())
+<a href=#145 id=145 data-nosnippet>145</a>        .spawn()
+<a href=#146 id=146 data-nosnippet>146</a>        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, <span class="macro">format!</span>(<span class="string">"Failed to launch browser auth: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#147 id=147 data-nosnippet>147</a>    wait_for_hitl_route(child, known).<span class="kw">await
+<a href=#148 id=148 data-nosnippet>148</a></span>}
+<a href=#149 id=149 data-nosnippet>149</a>
+<a href=#150 id=150 data-nosnippet>150</a><span class="doccomment">/// Spawns a background `tuner --vault auth` session and waits for its `/auth/:token` route (`POST /dashboard/api/hitl/start`).
+<a href=#151 id=151 data-nosnippet>151</a></span><span class="kw">pub async fn </span>handle_hitl_start(
+<a href=#152 id=152 data-nosnippet>152</a>    ext: <span class="prelude-ty">Option</span>&lt;Extension&lt;Arc&lt;WebAppCtx&gt;&gt;&gt;,
+<a href=#153 id=153 data-nosnippet>153</a>    headers: HeaderMap,
+<a href=#154 id=154 data-nosnippet>154</a>    Json(payload): Json&lt;StartHitlPayload&gt;,
+<a href=#155 id=155 data-nosnippet>155</a>) -&gt; Response {
+<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">let </span>ctx = <span class="kw">match </span>resolve_ctx(ext) {
+<a href=#157 id=157 data-nosnippet>157</a>        <span class="prelude-val">Ok</span>(c) =&gt; c,
+<a href=#158 id=158 data-nosnippet>158</a>        <span class="prelude-val">Err</span>(r) =&gt; <span class="kw">return </span><span class="kw-2">*</span>r,
+<a href=#159 id=159 data-nosnippet>159</a>    };
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(r) = require_mutation_auth(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>headers).<span class="kw">await </span>{
+<a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">return </span><span class="kw-2">*</span>r;
+<a href=#162 id=162 data-nosnippet>162</a>    }
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">let </span>(prof, <span class="kw">_</span>, <span class="kw">_</span>) = <span class="kw">super</span>::office::bots::resolve_profile_dirs(<span class="kw-2">&amp;</span>ctx, payload.profile.as_deref());
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">match </span>launch_hitl_session(<span class="kw-2">&amp;</span>prof, <span class="kw-2">&amp;</span>payload).<span class="kw">await </span>{
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="prelude-val">Ok</span>(info) =&gt; (StatusCode::CREATED, Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"session"</span>: info }))).into_response(),
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="prelude-val">Err</span>((code, msg)) =&gt; json_err(code, <span class="kw-2">&amp;</span>msg),
+<a href=#167 id=167 data-nosnippet>167</a>    }
+<a href=#168 id=168 data-nosnippet>168</a>}
 </code></pre></div></section></main></body></html>
