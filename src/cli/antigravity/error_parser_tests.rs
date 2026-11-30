@@ -39,6 +39,14 @@ mod tests {
     }
 
     #[test]
+    fn test_parse_cli_error_missing_conversation_1_5_20() {
+        let stderr = "error: conversation \"00000000-0000-0000-0000-000000000000\" not found";
+        let suggestion = parse_cli_error(stderr, 1, None);
+        assert!(suggestion.contains("Saved Antigravity conversation was not found"));
+        assert!(suggestion.contains("/new"));
+    }
+
+    #[test]
     fn test_parse_cli_error_agy_error_rate_limit_retryable() {
         let stderr = r#"AGY_ERROR: {"status": "RESOURCE_EXHAUSTED", "code": 429, "message": "Resource has been exhausted (e.g. check quota).", "retryable": true, "error_id": "req-1234"}"#;
         let suggestion = parse_cli_error(stderr, 3, None);

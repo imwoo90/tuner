@@ -81,12 +81,16 @@ fn has_any(text: &str, patterns: &[&str]) -> bool {
 }
 
 fn try_parse_payload(s: &str) -> Option<AgyErrorPayload> {
-    if let Ok(p) = serde_json::from_str::<AgyErrorPayload>(s)
-        && !p.is_empty() { return Some(p); }
-    let mut de = serde_json::Deserializer::from_str(s).into_iter::<AgyErrorPayload>();
-    if let Some(Ok(p)) = de.next()
-        && !p.is_empty() { return Some(p); }
-    None
+    serde_json::from_str::<AgyErrorPayload>(s)
+        .ok()
+        .filter(|p| !p.is_empty())
+        .or_else(|| {
+            serde_json::Deserializer::from_str(s)
+                .into_iter::<AgyErrorPayload>()
+                .next()?
+                .ok()
+                .filter(|p| !p.is_empty())
+        })
 }
 
 /// Executes `extract_agy_error` (extract agy error).
@@ -146,14 +150,8 @@ fn get_error_guidance(kind: AgyErrorKind, payload: &AgyErrorPayload) -> (&'stati
     let msg = payload.effective_message().unwrap_or("").to_lowercase();
     match kind {
         AgyErrorKind::RateLimit => {
-            let s = if payload.retryable == Some(true) {
-                SUGG_RETRY_LATER
-            } else if payload.retryable == Some(false) || msg.contains("quota") {
-                SUGG_QUOTA
-            } else {
-                SUGG_RETRY_LATER
-            };
-            (ERR_RATE_LIMIT, s)
+            let is_quota = payload.retryable != Some(true) && (payload.retryable == Some(false) || msg.contains("quota"));
+            (ERR_RATE_LIMIT, if is_quota { SUGG_QUOTA } else { SUGG_RETRY_LATER })
         }
         AgyErrorKind::ContextLength => (ERR_CONTEXT_LIMIT, SUGG_CONTEXT),
         AgyErrorKind::Unavailable => (ERR_UNAVAILABLE, SUGG_OVERLOADED),
@@ -175,18 +173,11 @@ pub fn format_agy_error(payload: &AgyErrorPayload, model: Option<&str>) -> Strin
     let kind = classify_agy_error(payload);
     let (header, suggestion) = get_error_guidance(kind, payload);
     let active_model = model.map(str::trim).filter(|m| !m.is_empty() && *m != "antigravity-default");
-    let title = if kind == AgyErrorKind::General {
-        if let Some(s) = payload.effective_status().filter(|s| !s.is_empty()) {
-            format!("❌ [tuner] Antigravity model API error (status: {}).", s.to_uppercase())
-        } else if let Some(c) = payload.code_as_i64() {
-            format!("❌ [tuner] Antigravity model API error (code: {c}).")
-        } else {
-            header.to_string()
-        }
-    } else if kind == AgyErrorKind::RateLimit && let Some(m) = active_model {
-        format!("{ERR_RATE_LIMIT_PREFIX}{m}).")
-    } else {
-        header.to_string()
+    let title = match (kind, payload.effective_status().filter(|s| !s.is_empty()), payload.code_as_i64(), active_model) {
+        (AgyErrorKind::General, Some(s), _, _) => format!("❌ [tuner] Antigravity model API error (status: {}).", s.to_uppercase()),
+        (AgyErrorKind::General, None, Some(c), _) => format!("❌ [tuner] Antigravity model API error (code: {c})."),
+        (AgyErrorKind::RateLimit, _, _, Some(m)) => format!("{ERR_RATE_LIMIT_PREFIX}{m})."),
+        _ => header.to_string(),
     };
 
     let mut out = format!("{title}\n{suggestion}");
@@ -222,6 +213,9 @@ pub fn parse_cli_error(stderr: &str, returncode: i32, model: Option<&str>) -> St
     }
     if returncode == 127 || has_any(&lower, &["command not found", "agy: not found"]) {
         return MSG_NOT_FOUND.to_string();
+    }
+    if lower.contains("conversation \"") && lower.contains("\" not found") {
+        return "❌ [tuner] Saved Antigravity conversation was not found on disk.\n💡 Suggestion: Start a fresh session with /new.".into();
     }
     stderr.to_string()
 }

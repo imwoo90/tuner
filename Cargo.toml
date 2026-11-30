@@ -5,7 +5,7 @@ edition = "2024"
 license = "Apache-2.0"
 
 [package.metadata.antigravity]
-verified_version = "1.5.19"
+verified_version = "1.5.20"
 
 [dependencies]
 tokio = { version = "1.38", features = ["full"] }
