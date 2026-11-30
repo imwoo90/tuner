@@ -165,8 +165,8 @@ pub(crate) fn is_workflow_slash_command(text: &str) -> bool {
     let (cmd, _) = split_slash_command(text);
     matches!(
         cmd,
-        "/goal" | "/plan" | "/learn" | "/grill_me" | "/grill-me" | "/teamwork" | "/teamwork_preview"
-        | "/teamwork-preview" | "/browser" | "/boost" | "/schedule" | "/compact" | "/review"
+        "/goal" | "/plan" | "/learn" | "/grill_me" | "/grill-me" | "/teamwork"
+        | "/browser" | "/boost" | "/schedule" | "/compact" | "/review"
         | "/security_review" | "/security-review" | "/verify" | "/debug" | "/simplify"
         | "/deep_research" | "/deep-research" | "/code_review" | "/code-review" | "/init" | "/clear"
     )
@@ -191,6 +191,21 @@ pub(crate) async fn register_commands(bot: &Bot) -> Result<(), teloxide::Request
         if let Some(sc) = s { let _ = bot.set_my_commands(cmds.clone()).scope(sc).await; } else { let _ = bot.set_my_commands(cmds.clone()).await; }
     }
     Ok(())
+}
+
+/// Registers bot commands and clears stale per-chat `BotCommandScope::Chat` overrides on startup.
+pub(crate) async fn register_commands_with_config(
+    bot: &Bot,
+    cfg: &crate::config::CliConfig,
+) -> Result<(), teloxide::RequestError> {
+    if let Ok(mut map) = LAST_SYNCED_CHAT_PROVIDER.lock() {
+        map.clear();
+    }
+    for &cid in cfg.allowed_group_ids.iter().chain(cfg.allowed_user_ids.iter()) {
+        let scope = teloxide::types::BotCommandScope::Chat { chat_id: ChatId(cid).into() };
+        let _ = bot.delete_my_commands().scope(scope).await;
+    }
+    register_commands(bot).await
 }
 
 pub(crate) fn format_help_text_for_provider(provider: &str) -> String {

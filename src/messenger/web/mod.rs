@@ -1,8 +1,7 @@
 //! # Responsive Web UI & PWA Control Plane (`web/mod.rs`)
 //!
 //! ## Overview
-//! Hosts the embedded pure-Rust Web Dashboard (`:8743/dashboard`), unified session & chat
-//! REST/WebSocket APIs, PBKDF2 + Magic Link auth, subagent tree, and operational panels.
+//! Hosts the `:8743/dashboard` HTTP/WebSocket gateway, external UI bundle server, and auth.
 //!
 //! ## Submodules
 //! - [`api_ask`] (`api_ask.rs`): Interactive `AskQuestion` answers.
@@ -17,14 +16,15 @@
 //! - [`api_sessions`] (`api_sessions.rs`): Session CRUD & config.
 //! - [`api_telegram`] (`api_telegram.rs`): Telegram hot-connect API.
 //! - [`api_vault`] (`api_vault.rs`): Profile-scoped credential vault API.
-//! - [`assets_http`] (`assets_http.rs`): Embedded PWA assets.
+//! - [`assets_http`] (`assets_http.rs`): External hot-swappable disk UI bundle server & `--no-ui` guard.
 //! - [`auth`] (`auth.rs`): Magic Links & PBKDF2 PIN.
 //! - [`auth_http`] (`auth_http.rs`): Auth & CSRF guards.
 //! - [`auth_store`] (`auth_store.rs`): `0600` auth store.
 //! - [`cli_dash`] (`cli_dash.rs`): `--dashboard` & `/dashboard`.
+//! - [`cli_dash_tunnel`] (`cli_dash_tunnel.rs`): Detached `cloudflared` tunnel state & launcher.
 //! - [`events`] (`events.rs`): `WebEventHub` broadcast.
 //! - [`events_bridge`] (`events_bridge.rs`): Telegram/Cron hooks.
-//! - [`office`] (`office/mod.rs`): Multi-bot Virtual Office & `@mention` bus.
+//! - [`office_http`] (`office_http/mod.rs`): HTTP routes for Multi-Profile Virtual Office state, bots, and rooms.
 //! - [`provider_install`] (`provider_install.rs`): CLI installer.
 //! - [`provider_oauth`] (`provider_oauth.rs`): PTY OAuth bridge.
 //! - [`provider_oauth_watch`] (`provider_oauth_watch.rs`): OAuth harvester.
@@ -62,9 +62,10 @@ pub mod auth;
 pub mod auth_http;
 pub mod auth_store;
 pub mod cli_dash;
+pub mod cli_dash_tunnel;
 pub mod events;
 pub mod events_bridge;
-pub mod office;
+pub mod office_http;
 pub mod provider_install;
 pub mod provider_oauth;
 pub mod provider_oauth_watch;
@@ -292,7 +293,7 @@ fn attach_auth_routes(r: Router) -> Router {
         .route("/dashboard/manifest.webmanifest", get(assets_http::handle_manifest))
         .route("/dashboard/sw.js", get(assets_http::handle_sw))
         .route("/dashboard/icon.svg", get(assets_http::handle_icon))
-        .route("/dashboard/assets/:file", get(assets_http::handle_asset))
+        .route("/dashboard/assets/*file", get(assets_http::handle_asset))
         .route("/dashboard/api/auth/me", get(auth_http::handle_auth_me))
         .route("/dashboard/api/auth/login", post(auth_http::handle_login))
         .route("/dashboard/api/auth/pin", post(auth_http::handle_set_pin))
@@ -342,7 +343,7 @@ pub fn dashboard_routes() -> Router {
         .nest("/dashboard/api", api_session_routes().merge(api_ops_routes()))
         .merge(api_providers::provider_routes())
         .merge(api_telegram::telegram_routes())
-        .merge(office::office_routes())
+        .merge(office_http::office_routes())
 }
 
 /// Builds an isolated `/dashboard` router with an explicit [`WebAppCtx`] layer (for tests).

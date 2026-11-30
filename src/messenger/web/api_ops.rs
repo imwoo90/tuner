@@ -142,7 +142,7 @@ pub async fn handle_list_cron(
     if let Err(r) = require_auth(&ctx, &headers).await {
         return *r;
     }
-    let (prof, _, _) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let (prof, _, _) = crate::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
     let jobs = if prof == ctx.profile {
         ctx.cron_manager.list_jobs().await.unwrap_or_default()
     } else {

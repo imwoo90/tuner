@@ -17,7 +17,58 @@ pub mod doctor_fix;
 pub mod doctor_tiers;
 
 use crate::config::CliConfig;
+use std::io::Write;
 use std::path::Path;
+
+fn prompt_input(query: &str) -> Result<String, String> {
+    print!("{}", query);
+    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    let mut input = String::new();
+    std::io::stdin().read_line(&mut input).map_err(|e| e.to_string())?;
+    Ok(input.trim().to_string())
+}
+
+/// Runs the interactive `tuner --setup` CLI configuration wizard.
+pub fn run_setup_wizard(paths: &crate::workspace::paths::TunerPaths) -> Result<(), String> {
+    println!("🤖 [tuner] Setup Wizard");
+    crate::workspace::sync::init_workspace(paths)?;
+
+    let token = loop {
+        let t = prompt_input("Enter your Telegram Bot Token: ")?;
+        if !t.is_empty() && t != "YOUR_BOT_TOKEN_HERE" {
+            break t;
+        }
+        println!("❌ Token cannot be empty. Please try again.");
+    };
+
+    let content = std::fs::read_to_string(paths.config_path()).map_err(|e| e.to_string())?;
+    let mut config_val: serde_json::Value =
+        serde_json::from_str(&content).map_err(|e| e.to_string())?;
+
+    if let Some(obj) = config_val.as_object_mut() {
+        obj.insert("telegram_token".to_string(), serde_json::Value::String(token));
+        obj.insert("allowed_user_ids".to_string(), serde_json::Value::Array(Vec::new()));
+        obj.insert("allowed_group_ids".to_string(), serde_json::Value::Array(Vec::new()));
+    }
+
+    let config_content = serde_json::to_string_pretty(&config_val).map_err(|e| e.to_string())?;
+    std::fs::write(paths.config_path(), config_content).map_err(|e| e.to_string())?;
+    println!("✅ Configuration saved successfully to {:?}", paths.config_path());
+
+    let config = CliConfig::load_from_file(&paths.config_path())?;
+
+    let install_sys =
+        prompt_input("Do you want to install tuner as a systemd user service? (y/n): ")?;
+    if install_sys.to_lowercase().starts_with('y') {
+        install_systemd_service(&config)?;
+    }
+
+    let _ = doctor_fix::run_doctor_cli(&["--doctor".to_string(), "--fix".to_string()]);
+
+    println!("🎉 Setup complete! Please start the tuner bot and send a message (e.g. /start) to register as owner.");
+    println!("📌 Note: If you invite the bot to a group chat/supergroup, you MUST promote it to Administrator (specifically enabling message reading) to bypass Telegram's default Privacy Mode.");
+    Ok(())
+}
 
 /// Executes `load_env_file` (load env file).
 pub fn load_env_file(path: &Path) -> Result<(), String> {

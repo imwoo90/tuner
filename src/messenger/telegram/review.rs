@@ -215,6 +215,11 @@ impl ReviewManager {
         self.tunnel_url.lock().await.clone()
     }
 
+    /// Ensures a live Cloudflare Quick Tunnel is open for `port` (`:8743` Web Dashboard).
+    pub async fn ensure_dashboard_tunnel(&self, port: u16) -> Option<String> {
+        super::review_server::ensure_dashboard_tunnel(&self.tunnel_url, port).await
+    }
+
     /// Executes `get_review_url` (get review url).
     pub async fn get_review_url(&self, token: &str) -> String {
         super::review_server::get_review_url(&self.server_port, &self.tunnel_url, token).await

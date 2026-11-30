@@ -169,6 +169,8 @@ fn test_find_cloudflared_bin_and_doctor_report_counts() {
 
     assert!(crate::validate_remaining_args(&["tuner".to_string()]).is_ok());
     assert!(crate::validate_remaining_args(&["tuner".to_string(), "--worker".to_string(), "default".to_string()]).is_ok());
+    assert!(crate::validate_remaining_args(&["tuner".to_string(), "--no-ui".to_string()]).is_ok());
+    assert!(crate::validate_remaining_args(&["tuner".to_string(), "--worker".to_string(), "default".to_string(), "--no-ui".to_string()]).is_ok());
     assert!(crate::validate_remaining_args(&["tuner".to_string(), "--setup".to_string()]).is_ok());
     assert!(crate::validate_remaining_args(&["tuner".to_string(), "--bogus".to_string()]).is_err());
     assert!(crate::validate_remaining_args(&["tuner".to_string(), "status".to_string()]).is_err());

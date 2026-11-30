@@ -43,7 +43,7 @@ pub async fn handle_vault_list(
     if let Err(r) = require_auth(&ctx, &headers).await {
         return *r;
     }
-    let (prof, _, v_dir) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let (prof, _, v_dir) = crate::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
     let store = VaultStore::new(&v_dir);
     match store.list_masked() {
         Ok(entries) => Json(serde_json::json!({ "profile": prof, "entries": entries })).into_response(),
@@ -65,7 +65,7 @@ pub async fn handle_vault_upsert(
     if let Err(r) = require_mutation_auth(&ctx, &headers).await {
         return *r;
     }
-    let (prof, _, v_dir) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let (prof, _, v_dir) = crate::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
     let store = VaultStore::new(&v_dir);
     if let Err(e) = store.upsert_entry(payload) {
         return json_err(StatusCode::BAD_REQUEST, &e);
@@ -90,7 +90,7 @@ pub async fn handle_vault_delete(
     if let Err(r) = require_mutation_auth(&ctx, &headers).await {
         return *r;
     }
-    let (prof, _, v_dir) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let (prof, _, v_dir) = crate::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
     let store = VaultStore::new(&v_dir);
     if let Err(e) = store.delete_entry(&site_key) {
         return json_err(StatusCode::BAD_REQUEST, &e);

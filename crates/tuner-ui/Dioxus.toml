@@ -1,0 +1,13 @@
+[application]
+name = "tuner-ui"
+
+[web.app]
+title = "Tuner"
+base_path = "dashboard"
+
+[web.resource]
+style = []
+script = []
+
+[web.resource.dev]
+script = []

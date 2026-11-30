@@ -45,11 +45,16 @@ impl Default for LinterConfig {
     }
 }
 
-/// Loads configuration from `.agent-lint.toml` if present in the given root directory,
-/// falling back to default Agent-Native limits for any unspecified settings.
+/// Loads configuration from `.agent-lint.toml` if present in the given root directory
+/// or parent workspace root (`../../.agent-lint.toml`), falling back to default limits.
 pub fn load_config(root_dir: &Path) -> LinterConfig {
     let mut config = LinterConfig::default();
-    let config_path = root_dir.join(".agent-lint.toml");
+    let local_path = root_dir.join(".agent-lint.toml");
+    let config_path = if local_path.is_file() {
+        local_path
+    } else {
+        root_dir.join("../../.agent-lint.toml")
+    };
 
     let Ok(content) = fs::read_to_string(&config_path) else {
         return config;
@@ -89,8 +94,13 @@ pub fn load_config(root_dir: &Path) -> LinterConfig {
 /// Intended to be called from `build.rs` during pre-build compilation.
 pub fn run_linter() {
     println!("cargo:rerun-if-changed=src");
-    println!("cargo:rerun-if-changed=.agent-lint.toml");
-    println!("cargo:rerun-if-changed=build_linter.rs");
+    if Path::new(".agent-lint.toml").is_file() {
+        println!("cargo:rerun-if-changed=.agent-lint.toml");
+        println!("cargo:rerun-if-changed=build_linter.rs");
+    } else {
+        println!("cargo:rerun-if-changed=../../.agent-lint.toml");
+        println!("cargo:rerun-if-changed=../../build_linter.rs");
+    }
 
     let config = load_config(Path::new("."));
     let src_dir = Path::new("src");

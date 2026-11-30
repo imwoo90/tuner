@@ -9,7 +9,7 @@
 //! #polling-loop, #bot-initializer, #teloxide-runner, #web-standalone
 
 use super::topic_cache::{BotInfo, TopicNameCache};
-use super::{callbacks, commands, handle_message, reply};
+use super::{callbacks, handle_message, reply};
 use crate::bus::bus::MessageBus;
 use crate::cli::antigravity::AntigravityCli;
 use crate::config::CliConfig;
@@ -159,7 +159,7 @@ fn spawn_web_warmup(paths: &TunerPaths) {
         let port = mgr.ensure_server_running().await;
         crate::security::vault_auth::proxy::publish_tunnel_endpoint(&vault_dir, port).await;
         if let Some(ctx) = crate::messenger::web::global_web_ctx() {
-            crate::messenger::web::office::publish_office_ipc(&ctx, port);
+            crate::office::publish_office_ipc(&ctx, port);
         }
         mgr.warmup().await;
     });
@@ -183,7 +183,7 @@ pub fn spawn_telegram_dispatcher(
             super::transport::TelegramTransport::with_targets(bot.clone(), targets)
                 .with_context(cfg.clone(), web_ctx.sessions.clone()),
         ));
-        let _ = commands::register_commands(&bot).await;
+        let _ = super::commands_registry::register_commands_with_config(&bot, &cfg).await;
         let (b, s) = (bot.clone(), web_ctx.sessions.clone());
         tokio::spawn(async move {
             reply::send_startup_notification(b, s).await;

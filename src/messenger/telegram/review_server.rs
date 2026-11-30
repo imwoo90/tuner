@@ -136,6 +136,15 @@ pub async fn get_auth_url(
     resolve_tunneled_path(server_port, tunnel_url, "auth", token).await
 }
 
+/// Ensures a shared Cloudflare Quick Tunnel is running for `port` and returns its base HTTPS URL.
+pub async fn ensure_dashboard_tunnel(slot: &Arc<Mutex<Option<String>>>, port: u16) -> Option<String> {
+    let mut g = slot.lock().await;
+    if let Some(ref b) = *g { return Some(b.clone()); }
+    let u = spawn_quick_tunnel_tracked(port, Some(slot.clone())).await?;
+    *g = Some(u.clone());
+    Some(u)
+}
+
 async fn resolve_tunneled_path(
     server_port: &Arc<Mutex<Option<u16>>>,
     tunnel_url: &Arc<Mutex<Option<String>>>,
@@ -143,16 +152,9 @@ async fn resolve_tunneled_path(
     token: &str,
 ) -> String {
     let port = ensure_server_running(server_port).await;
-    let mut tunnel_guard = tunnel_url.lock().await;
-    if let Some(ref base) = *tunnel_guard {
-        return format!("{}/{}/{}", base, prefix, token);
-    }
-
-    if let Some(url) = spawn_quick_tunnel_tracked(port, Some(tunnel_url.clone())).await {
-        *tunnel_guard = Some(url.clone());
-        format!("{}/{}/{}", url, prefix, token)
-    } else {
-        format!("http://127.0.0.1:{}/{}/{}", port, prefix, token)
+    match ensure_dashboard_tunnel(tunnel_url, port).await {
+        Some(base) => format!("{}/{}/{}", base, prefix, token),
+        None => format!("http://127.0.0.1:{}/{}/{}", port, prefix, token),
     }
 }
 
@@ -161,7 +163,8 @@ fn find_cloudflared_bin() -> Option<PathBuf> {
     crate::setup::doctor::find_cloudflared_bin(&home)
 }
 
-fn parse_tunnel_url(line: &str) -> Option<String> {
+/// Parses a public `https://<subdomain>.trycloudflare.com` URL from a `cloudflared` log line.
+pub(crate) fn parse_tunnel_url(line: &str) -> Option<String> {
     if line.contains("api.trycloudflare.com") {
         return None;
     }

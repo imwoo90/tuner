@@ -41,9 +41,51 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+  build-ui:
+    name: Build Web Dashboard UI Bundle
+    needs: check-release
+    if: needs.check-release.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain with wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust Cache (UI)
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm-ui
+
+      - name: Install dx v0.7.10 and build WASM UI bundle
+        run: |
+          DX_TMP="$(mktemp -d)"
+          curl -fsSL "https://github.com/DioxusLabs/dioxus/releases/download/v0.7.10/dx-x86_64-unknown-linux-gnu.tar.gz" -o "$DX_TMP/dx.tar.gz"
+          tar -xzf "$DX_TMP/dx.tar.gz" -C "$DX_TMP"
+          DX_BIN="$(find "$DX_TMP" -type f -name dx | head -n 1)"
+          chmod +x "$DX_BIN"
+          mkdir -p "$HOME/.cargo/bin"
+          mv "$DX_BIN" "$HOME/.cargo/bin/dx"
+          rm -rf "$DX_TMP"
+          ./scripts/build-ui.sh
+          mkdir -p ui-pkg/ui
+          cp -r ui-dist/. ui-pkg/ui/
+          tar -czf tuner-ui-bundle.tar.gz -C ui-pkg ui
+
+      - name: Upload UI bundle artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-ui-bundle
+          path: |
+            ui-dist/
+            tuner-ui-bundle.tar.gz
+
   build-arch:
     name: Build Native (${{ matrix.arch }})
-    needs: check-release
+    needs: [check-release, build-ui]
     if: needs.check-release.outputs.exists == 'false'
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -62,6 +104,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download UI bundle artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: release-ui-bundle
+          path: .
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -77,14 +127,17 @@ jobs:
           key: ${{ matrix.arch }}
 
       - name: Build release binary
-        run: cargo build --release --locked
+        env:
+          TUNER_OFFICIAL_RELEASE: "1"
+        run: cargo build -p tuner --release --locked
 
       - name: Package release archive (${{ matrix.arch }})
         run: |
           PKG="tuner-linux-${{ matrix.arch }}"
-          mkdir -p "dist/${PKG}"
+          mkdir -p "dist/${PKG}/ui"
           cp target/release/tuner "dist/${PKG}"
           cp -r _home_defaults "dist/${PKG}/"
+          cp -r ui-dist/. "dist/${PKG}/ui/"
           cp target/release/tuner "dist/tuner-linux-${{ matrix.arch }}-bin"
           mv "dist/tuner-linux-${{ matrix.arch }}-bin" "dist/${PKG}/tuner"
           cp target/release/tuner "dist/tuner-linux-${{ matrix.arch }}-raw"
@@ -137,7 +190,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release & Multi-Arch GHCR Manifest
-    needs: [check-release, build-arch]
+    needs: [check-release, build-ui, build-arch]
     if: needs.check-release.outputs.exists == 'false'
     runs-on: ubuntu-latest
     steps:
@@ -150,19 +203,26 @@ jobs:
           pattern: release-bin-*
           path: artifacts
 
+      - name: Download UI bundle artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: release-ui-bundle
+          path: artifacts/ui-bundle
+
       - name: Download digest artifacts
         uses: actions/download-artifact@v8
         with:
           pattern: image-digest-*
           path: artifacts
 
-      - name: Stage release binaries
+      - name: Stage release binaries and UI bundle
         run: |
           mkdir -p release-files
           cp artifacts/release-bin-amd64/tuner-linux-amd64.bin release-files/tuner-linux-amd64
           cp artifacts/release-bin-amd64/tuner-linux-amd64.tar.gz release-files/tuner-linux-amd64.tar.gz
           cp artifacts/release-bin-arm64/tuner-linux-arm64.bin release-files/tuner-linux-arm64
           cp artifacts/release-bin-arm64/tuner-linux-arm64.tar.gz release-files/tuner-linux-arm64.tar.gz
+          cp artifacts/ui-bundle/tuner-ui-bundle.tar.gz release-files/tuner-ui-bundle.tar.gz
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -199,5 +259,6 @@ jobs:
             release-files/tuner-linux-amd64.tar.gz
             release-files/tuner-linux-arm64
             release-files/tuner-linux-arm64.tar.gz
+            release-files/tuner-ui-bundle.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

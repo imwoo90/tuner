@@ -132,8 +132,8 @@ Press Esc or q to exit
         assert!(is_workflow_slash_command("/grill_me"));
         assert!(is_workflow_slash_command("/grill-me"));
         assert!(is_workflow_slash_command("/teamwork"));
-        assert!(is_workflow_slash_command("/teamwork_preview"));
-        assert!(is_workflow_slash_command("/teamwork-preview"));
+        assert!(!is_workflow_slash_command("/teamwork_preview"));
+        assert!(!is_workflow_slash_command("/teamwork-preview"));
         assert!(is_workflow_slash_command("/browser check docs"));
         assert!(is_workflow_slash_command("/boost solve puzzle"));
         assert!(is_workflow_slash_command("/schedule every 10m"));
@@ -151,12 +151,8 @@ Press Esc or q to exit
         assert!(is_workflow_slash_command("/init"));
 
         assert_eq!(
-            crate::messenger::telegram::handler::normalize_command_text("/teamwork_preview task", None),
-            "/teamwork task"
-        );
-        assert_eq!(
-            crate::messenger::telegram::handler::normalize_command_text("/teamwork-preview task", None),
-            "/teamwork task"
+            crate::messenger::telegram::handler::normalize_command_text("/grill_me spec", None),
+            "/grill-me spec"
         );
         assert_eq!(
             crate::messenger::telegram::handler::normalize_command_text("/security_review diff", None),

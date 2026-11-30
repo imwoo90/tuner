@@ -40,16 +40,7 @@ pub struct CliResponse {
     pub stderr: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-/// Represents `AskQuestionData` (ask question data).
-pub struct AskQuestionData {
-    /// Question.
-    pub question: String,
-    /// Options.
-    pub options: Vec<String>,
-    /// Is multi select.
-    pub is_multi_select: bool,
-}
+pub use tuner_proto::AskQuestionData;
 
 #[derive(Clone, Debug)]
 /// Enumerates `StreamEvent` (stream event) variants.

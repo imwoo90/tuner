@@ -156,7 +156,7 @@ pub async fn handle_get_file(
     if let Err(r) = require_auth(&ctx, &headers).await {
         return *r;
     }
-    let (_, ws_dir, v_dir) = super::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
+    let (_, ws_dir, v_dir) = crate::office::bots::resolve_profile_dirs(&ctx, Some(&q.profile));
     let canon = match validate_preview_file_in_ws(&ctx, &ws_dir, &v_dir, &q.path) {
         Ok(p) => p,
         Err((code, msg)) => return json_err(code, msg),

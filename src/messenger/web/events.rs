@@ -10,159 +10,12 @@
 //! ## Submodules
 //! None (leaf module).
 
-use crate::cli::AskQuestionData;
 use crate::session::{data::SessionData, key::SessionKey};
-use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, Mutex};
-
-/// Real-time event variants pushed over `/dashboard/api/ws`.
-#[derive(Clone, Debug, Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum WebEvent {
-    /// Topic metadata, provider/model/effort, or busy/asking state changed.
-    SessionUpdated {
-        /// Storage key.
-        session_key: String,
-        /// Active provider.
-        provider: String,
-        /// Active model.
-        model: String,
-        /// Active effort.
-        effort: Option<String>,
-        /// Topic title.
-        topic_name: Option<String>,
-        /// Pinned flag.
-        pinned: bool,
-        /// Archived flag.
-        archived: bool,
-        /// Busy flag.
-        busy: bool,
-        /// Asking flag.
-        asking: bool,
-    },
-    /// User prompt accepted from Telegram or Web UI.
-    UserMessage {
-        /// Session key.
-        session_key: String,
-        /// Transport (`tg` or `web`).
-        source: String,
-        /// Message text.
-        text: String,
-        /// Timestamp.
-        timestamp: String,
-    },
-    /// Incremental streaming delta.
-    StreamDelta {
-        /// Session key.
-        session_key: String,
-        /// Preview markdown.
-        text: String,
-        /// Session ID.
-        session_id: Option<String>,
-    },
-    /// Interactive `AskQuestion` prompt awaiting answer.
-    AskQuestion {
-        /// Session key.
-        session_key: String,
-        /// Session ID.
-        session_id: String,
-        /// Provider name.
-        provider: String,
-        /// Questions list.
-        questions: Vec<AskQuestionData>,
-        /// Active question index.
-        current_index: usize,
-        /// Collected answers.
-        answers: Vec<String>,
-    },
-    /// Interactive `AskQuestion` resolved.
-    AskResolved {
-        /// Session key.
-        session_key: String,
-        /// Session ID.
-        session_id: String,
-        /// Resolution summary.
-        summary: String,
-    },
-    /// Final turn output persisted in chat history.
-    TurnResult {
-        /// Session key.
-        session_key: String,
-        /// Session ID.
-        session_id: Option<String>,
-        /// Final text.
-        text: String,
-        /// Error flag.
-        is_error: bool,
-        /// Preview file paths.
-        files: Vec<String>,
-        /// Timestamp.
-        timestamp: String,
-    },
-    /// Cron job status changed.
-    CronUpdated {
-        /// Job ID.
-        job_id: String,
-        /// Enabled flag.
-        enabled: bool,
-        /// Latest status.
-        last_run_status: Option<String>,
-    },
-    /// Active HITL browser auth state changed.
-    HitlUpdated {
-        /// Active flag.
-        active: bool,
-    },
-    /// CLI provider readiness changed.
-    ProviderSetupUpdated {
-        /// Provider ID.
-        provider: String,
-    },
-    /// Telegram connection state changed.
-    TelegramStatusUpdated {
-        /// Connected flag.
-        connected: bool,
-        /// Bot username.
-        bot_username: Option<String>,
-    },
-    /// Multi-bot Virtual Office streaming delta.
-    OfficeBotDelta {
-        /// Room key.
-        session_key: String,
-        /// Bot ID.
-        bot_id: String,
-        /// Bot name.
-        bot_name: String,
-        /// Bot avatar.
-        bot_avatar: String,
-        /// Preview text.
-        text: String,
-    },
-    /// Multi-bot Virtual Office turn result.
-    OfficeBotResult {
-        /// Room key.
-        session_key: String,
-        /// Bot ID.
-        bot_id: String,
-        /// Bot name.
-        bot_name: String,
-        /// Bot avatar.
-        bot_avatar: String,
-        /// Final text.
-        text: String,
-        /// Error flag.
-        is_error: bool,
-        /// Preview files.
-        files: Vec<String>,
-        /// RFC3339 time.
-        timestamp: String,
-    },
-    /// Virtual Office live state changed.
-    OfficeUpdated,
-}
+pub use tuner_proto::events::WebEvent;
 
 struct LiveBuffer {
     text: String,
@@ -271,7 +124,7 @@ pub async fn publish_global_delta(session_key: &str, text: &str, session_id: Opt
 pub async fn emit_session_updated(ctx: &Arc<super::WebAppCtx>, sess: &SessionData, busy: bool, asking: bool) {
     let (prov, model, effort) = SessionData::resolve_effective_target(Some(sess), &ctx.config);
     let sk = sess.session_key().storage_key();
-    let archived = super::office::rooms::load_room_meta(&ctx.tuner_home, &sk).is_some_and(|m| m.archived);
+    let archived = crate::office::rooms::load_room_meta(&ctx.tuner_home, &sk).is_some_and(|m| m.archived);
     ctx.events
         .publish(WebEvent::SessionUpdated {
             session_key: sk,

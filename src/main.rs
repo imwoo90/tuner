@@ -8,6 +8,7 @@
 //! - [`cli`] (`cli/mod.rs`): Agent CLI provider abstractions and PTY execution drivers.
 //! - [`config`] (`config.rs`): JSON configuration parsing, defaults, and profile overrides.
 //! - [`messenger`] (`messenger/mod.rs`): Messaging frontend adapters anchored by Telegram.
+//! - [`office`] (`office/mod.rs`): Multi-profile Virtual Office roster, room ledger, and `@mention` wave coordinator.
 //! - [`session`] (`session/mod.rs`): Persistent chat/topic session lifecycle and freshness tracking.
 //! - [`cleanup`] (`cleanup/mod.rs`): Retention-based temporary file and process cleanup observer.
 //! - [`heartbeat`] (`heartbeat/mod.rs`): Quiet-hour-aware periodic health telemetry scheduler.
@@ -26,6 +27,7 @@
 pub mod cli;
 pub mod config;
 pub mod messenger;
+pub mod office;
 pub use messenger::telegram;
 pub mod session;
 pub mod cleanup;
@@ -92,64 +94,22 @@ pub mod bus_tests;
 
 
 
-use std::io::Write;
+// setup wizard and load_env_file live in setup module
 
-fn prompt_input(query: &str) -> Result<String, String> {
-    print!("{}", query);
-    std::io::stdout().flush().map_err(|e| e.to_string())?;
-    let mut input = String::new();
-    std::io::stdin().read_line(&mut input).map_err(|e| e.to_string())?;
-    Ok(input.trim().to_string())
-}
-
-fn run_setup_wizard(paths: &workspace::paths::TunerPaths) -> Result<(), String> {
-    println!("🤖 [tuner] Setup Wizard");
-    workspace::sync::init_workspace(paths)?;
-    
-    let token = loop {
-        let t = prompt_input("Enter your Telegram Bot Token: ")?;
-        if !t.is_empty() && t != "YOUR_BOT_TOKEN_HERE" {
-            break t;
-        }
-        println!("❌ Token cannot be empty. Please try again.");
-    };
-
-    let content = std::fs::read_to_string(paths.config_path()).map_err(|e| e.to_string())?;
-    let mut config_val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-    
-    if let Some(obj) = config_val.as_object_mut() {
-        obj.insert("telegram_token".to_string(), serde_json::Value::String(token));
-        obj.insert("allowed_user_ids".to_string(), serde_json::Value::Array(Vec::new()));
-        obj.insert("allowed_group_ids".to_string(), serde_json::Value::Array(Vec::new()));
-    }
-
-    let config_content = serde_json::to_string_pretty(&config_val).map_err(|e| e.to_string())?;
-    std::fs::write(paths.config_path(), config_content).map_err(|e| e.to_string())?;
-    println!("✅ Configuration saved successfully to {:?}", paths.config_path());
-
-    let config = config::CliConfig::load_from_file(&paths.config_path())?;
-
-    let install_sys = prompt_input("Do you want to install tuner as a systemd user service? (y/n): ")?;
-    if install_sys.to_lowercase().starts_with('y') {
-        setup::install_systemd_service(&config)?;
-    }
-
-    let _ = setup::doctor_fix::run_doctor_cli(&["--doctor".to_string(), "--fix".to_string()]);
-    
-    println!("🎉 Setup complete! Please start the tuner bot and send a message (e.g. /start) to register as owner.");
-    println!("📌 Note: If you invite the bot to a group chat/supergroup, you MUST promote it to Administrator (specifically enabling message reading) to bypass Telegram's default Privacy Mode.");
-    Ok(())
-}
-
-// load_env_file moved to config module
-
-async fn spawn_worker(current_exe: &std::path::Path, name: &str) -> Result<tokio::process::Child, String> {
-    tokio::process::Command::new(current_exe)
-        .arg("--worker")
+async fn spawn_worker(
+    current_exe: &std::path::Path,
+    name: &str,
+    no_ui: bool,
+) -> Result<tokio::process::Child, String> {
+    let mut cmd = tokio::process::Command::new(current_exe);
+    cmd.arg("--worker")
         .arg(name)
         .env_remove("TELEGRAM_TOKEN")
-        .kill_on_drop(true)
-        .spawn()
+        .kill_on_drop(true);
+    if no_ui {
+        cmd.env("TUNER_NO_UI", "1");
+    }
+    cmd.spawn()
         .map_err(|e| format!("Failed to spawn worker '{}': {}", name, e))
 }
 
@@ -165,7 +125,11 @@ async fn check_restart_marker(marker: &std::path::Path, workers: &mut [(String, 
     }
 }
 
-async fn monitor_workers(workers: &mut [(String, tokio::process::Child)], current_exe: &std::path::Path) -> Result<(), String> {
+async fn monitor_workers(
+    workers: &mut [(String, tokio::process::Child)],
+    current_exe: &std::path::Path,
+    no_ui: bool,
+) -> Result<(), String> {
     let mut exit_requested = None;
     for (name, child) in workers.iter_mut() {
         match child.try_wait() {
@@ -177,7 +141,7 @@ async fn monitor_workers(workers: &mut [(String, tokio::process::Child)], curren
                         break;
                     }
                 println!("🤖 [tuner] Restarting worker: {}", name);
-                *child = spawn_worker(current_exe, name).await?;
+                *child = spawn_worker(current_exe, name, no_ui).await?;
             }
             Ok(None) => {}
             Err(e) => {
@@ -198,7 +162,11 @@ async fn monitor_workers(workers: &mut [(String, tokio::process::Child)], curren
     Ok(())
 }
 
-async fn run_master_mode(config: config::CliConfig, paths: &workspace::paths::TunerPaths) -> Result<(), String> {
+async fn run_master_mode(
+    config: config::CliConfig,
+    paths: &workspace::paths::TunerPaths,
+    no_ui: bool,
+) -> Result<(), String> {
     println!("🤖 [tuner] Starting in Master Mode (Supervisor)...");
     let current_exe = std::env::current_exe()
         .map_err(|e| format!("Failed to resolve current binary path: {}", e))?;
@@ -206,7 +174,7 @@ async fn run_master_mode(config: config::CliConfig, paths: &workspace::paths::Tu
     let mut workers = Vec::new();
     for profile in &config.profiles {
         println!("🤖 [tuner] Spawning worker for profile: {}", profile.name);
-        let child = spawn_worker(&current_exe, &profile.name).await?;
+        let child = spawn_worker(&current_exe, &profile.name, no_ui).await?;
         workers.push((profile.name.clone(), child));
     }
 
@@ -216,22 +184,44 @@ async fn run_master_mode(config: config::CliConfig, paths: &workspace::paths::Tu
     loop {
         interval.tick().await;
         check_restart_marker(&marker, &mut workers).await;
-        monitor_workers(&mut workers, &current_exe).await?;
+        monitor_workers(&mut workers, &current_exe, no_ui).await?;
     }
 }
 
 
 
+fn print_version() {
+    println!(
+        "tuner {}{} (verified agy: {})",
+        env!("CARGO_PKG_VERSION"),
+        env!("TUNER_GIT_BUILD_STAMP"),
+        env!("TUNER_VERIFIED_AGY_VERSION")
+    );
+}
+
+fn print_help() {
+    print_version();
+    println!(
+        "Usage: tuner [OPTIONS]\n\nOptions:\n  --setup            Run the interactive configuration wizard\n  --doctor [--fix]   Check (and optionally install) required tools & dependencies\n  --dashboard        Issue a single-use Web Dashboard Magic Link (--profile, --set-pin)\n  --office <subcmd>  Manage Multi-Profile Virtual Office parts & discussions\n  --no-ui            Run daemon in headless API-only mode (disable static Web UI)\n  --install-systemd  Register tuner as a systemd user service\n  --upgrade          Upgrade tuner binary, defaults, and UI bundle to the latest release\n  --upgrade-ui       Hot-swap the Web Dashboard UI bundle without restarting the daemon\n  --vault <subcmd>   Manage per-profile vault credentials (list|auth|session|exec)\n  --version, -V      Print version information\n  --help, -h         Print help information"
+    );
+}
+
 async fn handle_early_args(args: &[String]) -> Result<Option<()>, String> {
     let has = |f: &str| args.iter().any(|a| a == f);
-    if has("--doctor") { setup::doctor_fix::run_doctor_cli(args)?; }
-    else if has("--vault") { security::vault_cli::run_vault_cli(args).await?; }
-    else if has("--office") { messenger::web::office::cli::run_office_cli(args).await?; }
-    else if has("--dashboard") { messenger::web::cli_dash::run_dashboard_cli(args).await?; }
-    else if has("--help") || has("-h") {
-        println!("tuner {} (verified agy: {})\nUsage: tuner [OPTIONS]\n\nOptions:\n  --setup            Run the interactive configuration wizard\n  --doctor [--fix]   Check (and optionally install) required tools & dependencies\n  --dashboard        Issue a single-use Web Dashboard Magic Link (--profile, --set-pin)\n  --install-systemd  Register tuner as a systemd user service\n  --upgrade          Upgrade tuner to the latest release\n  --vault <subcmd>   Manage per-profile vault credentials (list|auth|session|exec)\n  --version, -V      Print version information\n  --help, -h         Print help information", env!("CARGO_PKG_VERSION"), env!("TUNER_VERIFIED_AGY_VERSION"));
+    if has("--doctor") {
+        setup::doctor_fix::run_doctor_cli(args)?;
+    } else if has("--vault") {
+        security::vault_cli::run_vault_cli(args).await?;
+    } else if has("--office") {
+        office::cli::run_office_cli(args).await?;
+    } else if has("--dashboard") {
+        messenger::web::cli_dash::run_dashboard_cli(args).await?;
+    } else if has("--help") || has("-h") {
+        print_help();
     } else if has("--version") || has("-V") {
-        println!("tuner {} (verified agy: {})", env!("CARGO_PKG_VERSION"), env!("TUNER_VERIFIED_AGY_VERSION"));
+        print_version();
+    } else if has("--upgrade-ui") {
+        upgrade::run_cli_upgrade_ui().await?;
     } else if has("--upgrade") {
         upgrade::run_cli_upgrade().await?;
     } else {
@@ -245,7 +235,13 @@ pub(crate) fn validate_remaining_args(args: &[String]) -> Result<(), String> {
     if args.len() <= 1 {
         return Ok(());
     }
-    const DAEMON_FLAGS: &[&str] = &["--worker", "--setup", "--install-systemd", "--supervisor"];
+    const DAEMON_FLAGS: &[&str] = &[
+        "--worker",
+        "--setup",
+        "--install-systemd",
+        "--supervisor",
+        "--no-ui",
+    ];
     for arg in args.iter().skip(1) {
         if arg.starts_with('-') && !DAEMON_FLAGS.contains(&arg.as_str()) {
             return Err(format!("Unknown option: '{arg}'. Run 'tuner --help' for usage."));
@@ -281,13 +277,18 @@ async fn main() -> Result<(), String> {
         return Ok(());
     }
 
+    let no_ui = args.iter().any(|a| a == "--no-ui") || messenger::web::assets_http::ui_disabled();
+    if no_ui {
+        messenger::web::assets_http::set_cli_no_ui(true);
+    }
+
     let worker_profile = args.iter().position(|arg| arg == "--worker")
         .and_then(|pos| args.get(pos + 1).cloned());
 
     let paths = workspace::paths::resolve_paths(None, None, None, worker_profile.clone());
 
     if args.contains(&"--setup".to_string()) {
-        return run_setup_wizard(&paths);
+        return setup::run_setup_wizard(&paths);
     }
 
     let _ = setup::load_env_file(&paths.env_file());
@@ -315,7 +316,7 @@ async fn main() -> Result<(), String> {
         println!("🤖 [tuner] Starting Telegram bot worker for '{}'...", p);
         telegram::run_bot(config, paths).await
     } else {
-        run_master_mode(config, &paths).await
+        run_master_mode(config, &paths, no_ui).await
     }
 }
 

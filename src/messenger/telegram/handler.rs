@@ -126,8 +126,6 @@ pub(crate) fn normalize_command_text(raw_text: &str, bot_username: Option<&str>)
         stripped
     };
     cleaned
-        .replace("/teamwork_preview", "/teamwork")
-        .replace("/teamwork-preview", "/teamwork")
         .replace("/grill_me", "/grill-me")
         .replace("/security_review", "/security-review")
         .replace("/deep_research", "/deep-research")

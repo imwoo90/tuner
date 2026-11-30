@@ -1,0 +1,165 @@
+//! # Dashboard Boot & Browser Event Listeners (`state/boot.rs`)
+//!
+//! ## Overview
+//! Bootstraps `/dashboard` by verifying `GET /dashboard/api/auth/me`, initializing CSRF, language,
+//! ready providers, JS interop bridges, responsive `matchMedia` listeners, `postMessage` HITL hooks,
+//! Service Worker registration, initial REST hydration, and the `/dashboard/api/ws` stream.
+//!
+//! ## Submodules
+//! None (leaf module).
+//!
+//! ## Search Tags
+//! #boot, #auth-me, #viewport-listener, #hitl-postmessage, #service-worker
+
+use crate::api::http::{api_fetch, install_js_bridges};
+use crate::api::ws::spawn_ws_client;
+use crate::i18n::{detect_initial_lang, persist_lang};
+use crate::state::AppState;
+use crate::state::actions::{
+    ensure_models_loaded, load_sessions, notify_inspector_refresh, refresh_hitl_status,
+    refresh_office_state,
+};
+use crate::state::voice_state::install_voice_js_bridge;
+use crate::utils::dom::{
+    copy_text_to_clipboard, effective_is_dark_theme, is_compact_mobile_viewport,
+    register_service_worker, replace_location,
+};
+use dioxus::prelude::*;
+use tuner_proto::dto::AuthMeResponse;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::JsValue;
+use wasm_bindgen::closure::Closure;
+
+fn install_resize_listener(mut state: AppState, win: &web_sys::Window) {
+    let on_resize = Closure::<dyn FnMut()>::new(move || {
+        let narrow = is_compact_mobile_viewport();
+        if *state.is_mobile_narrow.peek() != narrow {
+            state.is_mobile_narrow.set(narrow);
+        }
+    });
+    let _ = win.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+    on_resize.forget();
+}
+
+fn handle_window_postmessage(mut state: AppState, ev: web_sys::MessageEvent) {
+    let Some(win_now) = web_sys::window() else {
+        return;
+    };
+    let Ok(expected_origin) = win_now.location().origin() else {
+        return;
+    };
+    if ev.origin() != expected_origin {
+        return;
+    };
+    let data = ev.data();
+    if !data.is_object() {
+        return;
+    }
+    let msg_type = js_sys::Reflect::get(&data, &JsValue::from_str("type"))
+        .ok()
+        .and_then(|v| v.as_string())
+        .unwrap_or_default();
+    if msg_type == "tuner_hitl_done" {
+        let site = js_sys::Reflect::get(&data, &JsValue::from_str("site_key"))
+            .ok()
+            .and_then(|v| v.as_string())
+            .unwrap_or_else(|| "site".to_string());
+        state.browser_done_site.set(Some(site));
+        state.active_browser_token.set(String::new());
+        state.hitl_sessions.set(Vec::new());
+        notify_inspector_refresh(state);
+        wasm_bindgen_futures::spawn_local(async move {
+            refresh_hitl_status(state).await;
+        });
+    } else if msg_type == "tuner_hitl_clipboard"
+        && let Ok(txt_val) = js_sys::Reflect::get(&data, &JsValue::from_str("text"))
+        && let Some(txt) = txt_val.as_string()
+        && !txt.is_empty()
+    {
+        copy_text_to_clipboard(&txt);
+        if let Some(doc) = win_now.document()
+            && let Ok(Some(el)) = doc.query_selector(".oauth-code-input")
+            && let Ok(inp) = el.dyn_into::<web_sys::HtmlInputElement>()
+            && inp.value().is_empty()
+        {
+            inp.set_value(&txt);
+            if let Ok(input_ev) = web_sys::Event::new("input") {
+                let _ = inp.dispatch_event(&input_ev);
+            }
+        }
+    }
+}
+
+fn apply_auth_me_state(mut state: AppState, me: AuthMeResponse) -> String {
+    let csrf = me.csrf_token.clone().unwrap_or_default();
+    let lang = detect_initial_lang(Some(&me.language));
+    persist_lang(lang);
+    let ready = me.ready_providers.clone();
+    let def_prov = me
+        .default_provider
+        .clone()
+        .filter(|s| !s.is_empty())
+        .or_else(|| ready.first().cloned())
+        .unwrap_or_else(|| "antigravity".to_string());
+    let chosen_prov = if !ready.is_empty() && !ready.contains(&def_prov) {
+        ready[0].clone()
+    } else {
+        def_prov
+    };
+    let def_model = if Some(&chosen_prov) == me.default_provider.as_ref() {
+        me.default_model.clone().unwrap_or_default()
+    } else {
+        String::new()
+    };
+    state.csrf_token.set(csrf);
+    state.lang.set(lang);
+    state.telegram_connected.set(me.telegram_connected);
+    state
+        .telegram_bot_username
+        .set(me.bot_username.clone().unwrap_or_default());
+    state.ready_providers.set(ready);
+    state.needs_onboarding.set(me.needs_onboarding);
+    state.draft.write().provider = chosen_prov.clone();
+    state.draft.write().model = def_model;
+    state.auth_me.set(me);
+    state.active_session_key.set(String::new());
+    chosen_prov
+}
+
+/// Runs the one-time Dashboard startup sequence on mount.
+pub fn spawn_dashboard_boot(mut state: AppState) {
+    install_js_bridges(state.csrf_token);
+    install_voice_js_bridge(state);
+    if let Some(win) = web_sys::window() {
+        install_resize_listener(state, &win);
+        let on_msg = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |ev| {
+            handle_window_postmessage(state, ev);
+        });
+        let _ = win.add_event_listener_with_callback("message", on_msg.as_ref().unchecked_ref());
+        on_msg.forget();
+    }
+    state.is_dark.set(effective_is_dark_theme());
+    state.is_mobile_narrow.set(is_compact_mobile_viewport());
+
+    wasm_bindgen_futures::spawn_local(async move {
+        let Ok(raw) = api_fetch("/dashboard/api/auth/me", "GET", "", None).await else {
+            replace_location("/dashboard/login");
+            return;
+        };
+        let Some(me) = raw.json::<AuthMeResponse>() else {
+            replace_location("/dashboard/login");
+            return;
+        };
+        if !raw.ok() || !me.authenticated {
+            replace_location("/dashboard/login");
+            return;
+        }
+        let chosen_prov = apply_auth_me_state(state, me);
+        refresh_office_state(state).await;
+        load_sessions(state).await;
+        ensure_models_loaded(state, &chosen_prov).await;
+        refresh_hitl_status(state).await;
+        spawn_ws_client(state);
+        register_service_worker();
+    });
+}

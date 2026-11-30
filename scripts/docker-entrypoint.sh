@@ -32,10 +32,18 @@ if [ "$seed_tuner" -eq 1 ] && [ -x "$OPT_BIN_DIR/tuner" ]; then
         rm -rf "$TUNER_BIN_DIR/_home_defaults"
         cp -r "$OPT_BIN_DIR/_home_defaults" "$TUNER_BIN_DIR/_home_defaults"
     fi
+    if [ -d "$OPT_BIN_DIR/ui" ] && [ -n "$(ls -A "$OPT_BIN_DIR/ui" 2>/dev/null)" ]; then
+        rm -rf "$TUNER_BIN_DIR/ui"
+        cp -r "$OPT_BIN_DIR/ui" "$TUNER_BIN_DIR/ui"
+    fi
 fi
 
 if [ ! -d "$TUNER_BIN_DIR/_home_defaults" ] && [ -d "$OPT_BIN_DIR/_home_defaults" ]; then
     cp -r "$OPT_BIN_DIR/_home_defaults" "$TUNER_BIN_DIR/_home_defaults"
+fi
+
+if [ ! -d "$TUNER_BIN_DIR/ui" ] && [ -d "$OPT_BIN_DIR/ui" ] && [ -n "$(ls -A "$OPT_BIN_DIR/ui" 2>/dev/null)" ]; then
+    cp -r "$OPT_BIN_DIR/ui" "$TUNER_BIN_DIR/ui"
 fi
 
 if [ ! -x "$TUNER_BIN_DIR/cloudflared" ] && [ -x "$OPT_BIN_DIR/cloudflared" ]; then

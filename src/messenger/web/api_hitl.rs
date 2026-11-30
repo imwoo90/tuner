@@ -160,7 +160,7 @@ pub async fn handle_hitl_start(
     if let Err(r) = require_mutation_auth(&ctx, &headers).await {
         return *r;
     }
-    let (prof, _, _) = super::office::bots::resolve_profile_dirs(&ctx, payload.profile.as_deref());
+    let (prof, _, _) = crate::office::bots::resolve_profile_dirs(&ctx, payload.profile.as_deref());
     match launch_hitl_session(&prof, &payload).await {
         Ok(info) => (StatusCode::CREATED, Json(serde_json::json!({ "ok": true, "session": info }))).into_response(),
         Err((code, msg)) => json_err(code, &msg),

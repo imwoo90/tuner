@@ -610,3 +610,85 @@ fn test_select_arch_tarball_asset_prevents_cross_arch_mismatch() {
     let amd_only = vec![assets[1].clone()];
     assert!(select_arch_tarball_asset(&amd_only, "aarch64").is_none());
 }
+
+fn pack_tar_gz(src_dir: &Path, archive_path: &Path) {
+    let f = std::fs::File::create(archive_path).unwrap();
+    let enc = flate2::write::GzEncoder::new(f, flate2::Compression::default());
+    let mut tar = tar::Builder::new(enc);
+    tar.append_dir_all(".", src_dir).unwrap();
+    let enc = tar.into_inner().unwrap();
+    enc.finish().unwrap();
+}
+
+#[tokio::test]
+async fn test_ui_bundle_hotswap_and_full_release_ui_swap() {
+    use crate::upgrade::{
+        apply_unpacked_release, install_ui_bundle_archive, select_ui_bundle_asset, GithubAsset,
+        UI_BUNDLE_ASSET_NAME,
+    };
+
+    let assets = vec![
+        GithubAsset {
+            name: "tuner-linux-amd64.tar.gz".into(),
+            browser_download_url: "https://example.com/amd64.tar.gz".into(),
+        },
+        GithubAsset {
+            name: UI_BUNDLE_ASSET_NAME.into(),
+            browser_download_url: "https://example.com/ui.tar.gz".into(),
+        },
+    ];
+    assert_eq!(
+        select_ui_bundle_asset(&assets).map(|a| a.browser_download_url.as_str()),
+        Some("https://example.com/ui.tar.gz")
+    );
+
+    let tmp = tempfile::tempdir().unwrap();
+    let bin_dir = tmp.path().join("bin");
+    std::fs::create_dir_all(&bin_dir).unwrap();
+
+    // 1. Standalone tuner-ui-bundle.tar.gz hot-swap (v1 -> v2) with zero binary modification
+    let src_v1 = tmp.path().join("src_v1");
+    std::fs::create_dir_all(src_v1.join("ui/assets")).unwrap();
+    std::fs::write(src_v1.join("ui/index.html"), "<html>UI-V1</html>").unwrap();
+    std::fs::write(src_v1.join("ui/assets/app.wasm"), b"\0asm\x01\0\0\0v1").unwrap();
+    let tar_v1 = tmp.path().join("ui-v1.tar.gz");
+    pack_tar_gz(&src_v1, &tar_v1);
+
+    let ui_out = install_ui_bundle_archive(&tar_v1, &bin_dir).await.unwrap();
+    assert_eq!(ui_out, bin_dir.join("ui"));
+    assert_eq!(std::fs::read_to_string(bin_dir.join("ui/index.html")).unwrap(), "<html>UI-V1</html>");
+
+    let src_v2 = tmp.path().join("src_v2");
+    std::fs::create_dir_all(src_v2.join("ui/assets")).unwrap();
+    std::fs::write(src_v2.join("ui/index.html"), "<html>UI-V2-HOTSWAP</html>").unwrap();
+    std::fs::write(src_v2.join("ui/assets/app.wasm"), b"\0asm\x01\0\0\0v2").unwrap();
+    let tar_v2 = tmp.path().join("ui-v2.tar.gz");
+    pack_tar_gz(&src_v2, &tar_v2);
+
+    install_ui_bundle_archive(&tar_v2, &bin_dir).await.unwrap();
+    assert_eq!(
+        std::fs::read_to_string(bin_dir.join("ui/index.html")).unwrap(),
+        "<html>UI-V2-HOTSWAP</html>"
+    );
+
+    // 2. Full release apply_unpacked_release atomically swaps tuner, _home_defaults, and ui
+    let fake_exe = bin_dir.join("tuner");
+    std::fs::write(&fake_exe, b"old-bin").unwrap();
+    let ext_root = tmp.path().join("ext_pkg");
+    std::fs::create_dir_all(ext_root.join("_home_defaults")).unwrap();
+    std::fs::create_dir_all(ext_root.join("ui")).unwrap();
+    std::fs::write(ext_root.join("tuner"), b"new-bin").unwrap();
+    std::fs::write(ext_root.join("_home_defaults/ver.txt"), "def-v3").unwrap();
+    std::fs::write(ext_root.join("ui/index.html"), "<html>UI-V3-RELEASE</html>").unwrap();
+
+    apply_unpacked_release(&ext_root, &fake_exe, &bin_dir).unwrap();
+    assert_eq!(std::fs::read(&fake_exe).unwrap(), b"new-bin");
+    assert_eq!(
+        std::fs::read_to_string(bin_dir.join("_home_defaults/ver.txt")).unwrap(),
+        "def-v3"
+    );
+    assert_eq!(
+        std::fs::read_to_string(bin_dir.join("ui/index.html")).unwrap(),
+        "<html>UI-V3-RELEASE</html>"
+    );
+}

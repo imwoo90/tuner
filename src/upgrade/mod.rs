@@ -10,6 +10,7 @@
 //! - [`brain_inspector`] (`brain_inspector.rs`): Recursive Antigravity subagent and background-task transcript inspector.
 //! - [`step_parser`] (`step_parser.rs`): Compact JSONL step parser and timer duration decoder.
 //! - [`task_tracker`] (`task_tracker.rs`): Monotonic `step_index` task state tracker for timers, crons, and `manage_task`.
+//! - [`ui_bundle`] (`ui_bundle.rs`): Standalone Web Dashboard UI bundle downloader and atomic zero-restart swapper.
 //!
 //! ## Search Tags
 //! #binary-upgrade, #github-releases, #idle-gate, #subagent-guard
@@ -18,6 +19,13 @@ pub mod activity;
 pub mod brain_inspector;
 pub mod step_parser;
 pub mod task_tracker;
+pub mod ui_bundle;
+
+pub use ui_bundle::{
+    apply_unpacked_release, install_ui_bundle_archive, locate_unpacked_ui_dir, perform_ui_upgrade,
+    run_cli_upgrade_ui, select_ui_bundle_asset, swap_dir_atomic, UI_BUNDLE_ASSET_NAME,
+};
+use ui_bundle::{download_archive, unpack_archive};
 
 pub use activity::{
     active_background_runs, active_cron_runs, active_foreground_runs, begin_background_run,
@@ -35,7 +43,6 @@ pub use brain_inspector::{
 };
 
 use serde::Deserialize;
-use std::path::Path;
 
 /// Returns `true` if any provider (`agy`, `claude`, `codex`), subagent, background task, OS child command, or cron job is active.
 pub async fn has_any_active_work(cli: &crate::cli::antigravity::AntigravityCli) -> bool {
@@ -138,6 +145,16 @@ pub struct GithubRelease {
 
 /// Executes `get_latest_release` (get latest release).
 pub async fn get_latest_release() -> Result<GithubRelease, String> {
+    fetch_release_endpoint("https://api.github.com/repos/imwoo90/tuner/releases/latest").await
+}
+
+/// Fetches a specific GitHub Release by git tag name (e.g. `v0.3.4`).
+pub async fn get_release_by_tag(tag: &str) -> Result<GithubRelease, String> {
+    let url = format!("https://api.github.com/repos/imwoo90/tuner/releases/tags/{tag}");
+    fetch_release_endpoint(&url).await
+}
+
+async fn fetch_release_endpoint(url: &str) -> Result<GithubRelease, String> {
     let client = reqwest::Client::builder()
         .user_agent("tuner-updater")
         .timeout(std::time::Duration::from_secs(10))
@@ -145,10 +162,10 @@ pub async fn get_latest_release() -> Result<GithubRelease, String> {
         .map_err(|e| format!("Failed to build HTTP client: {}", e))?;
 
     let res = client
-        .get("https://api.github.com/repos/imwoo90/tuner/releases/latest")
+        .get(url)
         .send()
         .await
-        .map_err(|e| format!("Failed to query latest release: {}", e))?;
+        .map_err(|e| format!("Failed to query release: {}", e))?;
 
     if !res.status().is_success() {
         return Err(format!("GitHub API status error: {}", res.status()));
@@ -181,56 +198,6 @@ pub fn is_newer_version(current: &str, latest: &str) -> bool {
     false
 }
 
-async fn download_archive(url: &str, dest: &Path) -> Result<(), String> {
-    let client = reqwest::Client::builder()
-        .user_agent("tuner-updater")
-        .build()
-        .map_err(|e| e.to_string())?;
-    let mut res = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| format!("Download req failed: {}", e))?;
-    if !res.status().is_success() {
-        return Err(format!("Download failed status: {}", res.status()));
-    }
-    let mut tmp_file = tokio::fs::File::create(dest)
-        .await
-        .map_err(|e| format!("Create temp archive failed: {}", e))?;
-    while let Some(chunk) = res
-        .chunk()
-        .await
-        .map_err(|e| format!("Download error: {}", e))?
-    {
-        tokio::io::AsyncWriteExt::write_all(&mut tmp_file, &chunk)
-            .await
-            .map_err(|e| format!("Write failed: {}", e))?;
-    }
-    tokio::io::AsyncWriteExt::flush(&mut tmp_file)
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-async fn unpack_archive(archive_path: &Path, dest_path: &Path) -> Result<(), String> {
-    let archive_cloned = archive_path.to_path_buf();
-    let dest_cloned = dest_path.to_path_buf();
-    tokio::task::spawn_blocking(move || -> Result<(), String> {
-        let file = std::fs::File::open(&archive_cloned)
-            .map_err(|e| format!("Open archive failed: {}", e))?;
-        let tar = flate2::read::GzDecoder::new(file);
-        let mut archive = tar::Archive::new(tar);
-        std::fs::create_dir_all(&dest_cloned)
-            .map_err(|e| format!("Create dir failed: {}", e))?;
-        archive
-            .unpack(&dest_cloned)
-            .map_err(|e| format!("Unpack failed: {}", e))?;
-        Ok(())
-    })
-    .await
-    .map_err(|e| format!("Join error: {}", e))?
-}
-
 /// Executes `perform_upgrade` (perform upgrade).
 pub async fn perform_upgrade(url: &str) -> Result<(), String> {
     let exe_path =
@@ -252,33 +219,11 @@ pub async fn perform_upgrade(url: &str) -> Result<(), String> {
     }
 
     let ext_root = tmp_unpack_dir.join(current_arch_package_stem());
-    let new_binary = ext_root.join("tuner");
-    let new_defaults = ext_root.join("_home_defaults");
-
-    if !new_binary.is_file() {
-        let _ = std::fs::remove_file(&tmp_archive);
-        let _ = std::fs::remove_dir_all(&tmp_unpack_dir);
-        return Err("Package missing tuner binary".to_string());
-    }
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&new_binary, std::fs::Permissions::from_mode(0o755));
-    }
-
-    let bin_ok = std::fs::rename(&new_binary, &exe_path);
-    if bin_ok.is_ok() && new_defaults.is_dir() {
-        let target_defaults = parent_dir.join("_home_defaults");
-        if target_defaults.exists() {
-            let _ = std::fs::remove_dir_all(&target_defaults);
-        }
-        let _ = std::fs::rename(&new_defaults, &target_defaults);
-    }
+    let apply_res = apply_unpacked_release(&ext_root, &exe_path, parent_dir);
 
     let _ = std::fs::remove_file(&tmp_archive);
     let _ = std::fs::remove_dir_all(&tmp_unpack_dir);
-    bin_ok.map_err(|e| format!("Replace binary failed: {}", e))
+    apply_res
 }
 
 /// Executes `run_cli_upgrade` (run cli upgrade).

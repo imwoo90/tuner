@@ -11,7 +11,8 @@
 use super::events::{emit_session_updated, WebEvent};
 use super::turn_boot::ensure_web_session_ready_for_turn;
 use super::turn_stream::stream_web_turn;
-use super::{office, WebAppCtx};
+use super::WebAppCtx;
+use crate::office;
 use crate::messenger::telegram::commands_model::apply_model_to_active_pty;
 use crate::messenger::telegram::commands_registry::escape_non_workflow_slash;
 use crate::messenger::telegram::formatting::{markdown_to_telegram_html, split_html_message};

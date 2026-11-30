@@ -37,14 +37,33 @@ const WEB_CORE_SESSION_COMMANDS: &[(&str, &str, &str)] = &[
     ("stop", "Cancel active CLI processes in chat", "builtin"),
 ];
 
+const WEB_AGY_EXTRA_COMMANDS: &[(&str, &str)] = &[
+    ("browser", "Run interactive web browsing & UI verification workflow"),
+    ("schedule", "Schedule a one-time timer or recurring instruction"),
+];
+
 fn build_slash_catalog(prov: &str) -> Vec<serde_json::Value> {
     let mut cmds = Vec::new();
     for &(cmd, desc, kind) in WEB_CORE_SESSION_COMMANDS {
         cmds.push(serde_json::json!({ "command": cmd, "description": desc, "kind": kind }));
     }
-    for &(cmd, desc) in workflow_commands_for_provider(prov) {
+    for &(raw_cmd, desc) in workflow_commands_for_provider(prov) {
+        let cmd = match raw_cmd {
+            "grill_me" => "grill-me",
+            "security_review" => "security-review",
+            "deep_research" => "deep-research",
+            "code_review" => "code-review",
+            other => other,
+        };
         if !cmds.iter().any(|c| c.get("command").and_then(|v| v.as_str()) == Some(cmd)) {
             cmds.push(serde_json::json!({ "command": cmd, "description": desc, "kind": "workflow" }));
+        }
+    }
+    if prov == "antigravity" {
+        for &(cmd, desc) in WEB_AGY_EXTRA_COMMANDS {
+            if !cmds.iter().any(|c| c.get("command").and_then(|v| v.as_str()) == Some(cmd)) {
+                cmds.push(serde_json::json!({ "command": cmd, "description": desc, "kind": "workflow" }));
+            }
         }
     }
     cmds

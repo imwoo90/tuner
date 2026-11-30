@@ -36,6 +36,8 @@ use std::sync::Arc;
 use tokio::sync::RwLock;
 use tower::ServiceExt;
 
+static UI_ENV_TEST_LOCK: RwLock<()> = RwLock::const_new(());
+
 fn build_test_ctx(root: &std::path::Path) -> Arc<WebAppCtx> {
     let profile_home = root.join("profiles").join("default");
     let tuner_home = root.to_path_buf();
@@ -149,6 +151,7 @@ async fn login_via_magic(app: &Router, ctx: &Arc<WebAppCtx>) -> (String, String)
 
 #[tokio::test]
 async fn test_auth_magic_pin_csrf_rate_limit_and_revocation() {
+    let _ui_env = UI_ENV_TEST_LOCK.read().await;
     let dir = tempfile::tempdir().unwrap();
     let ctx = build_test_ctx(dir.path());
     let app = build_router_with_ctx(ctx.clone());
@@ -836,6 +839,7 @@ async fn test_subagent_tree_cron_vault_hitl_and_cli_args() {
 
 #[tokio::test]
 async fn test_round1_audit_regressions_sw_bus_ws_origin() {
+    let _ui_env = UI_ENV_TEST_LOCK.read().await;
     let dir = tempfile::tempdir().unwrap();
     let ctx = build_test_ctx(dir.path());
     ctx.bus
@@ -1122,24 +1126,45 @@ async fn test_round3_atk_t1_01_preamble_turn_result_preserves_open_ask() {
 
 #[tokio::test]
 async fn test_slash_catalog_and_web_session_delete() {
+    let _ui_env = UI_ENV_TEST_LOCK.read().await;
     let dir = tempfile::tempdir().unwrap();
     let ctx = build_test_ctx(dir.path());
     let app = build_router_with_ctx(ctx.clone());
     let (cookie, csrf) = login_via_magic(&app, &ctx).await;
 
-    // 1. /dashboard/assets/slash.js and i18n.js are served with no-cache
-    let asset_res = app
+    // 1. Real WASM bundle assets (dashboard.css, markdown.js, and .wasm) are served with no-cache
+    let css_res = app
         .clone()
-        .oneshot(Request::builder().uri("/dashboard/assets/slash.js").body(Body::empty()).unwrap())
+        .oneshot(Request::builder().uri("/dashboard/assets/dashboard.css").body(Body::empty()).unwrap())
         .await
         .unwrap();
-    assert_eq!(asset_res.status(), StatusCode::OK);
-    let i18n_res = app
+    assert_eq!(css_res.status(), StatusCode::OK);
+    let md_res = app
         .clone()
-        .oneshot(Request::builder().uri("/dashboard/assets/i18n.js").body(Body::empty()).unwrap())
+        .oneshot(Request::builder().uri("/dashboard/assets/markdown.js").body(Body::empty()).unwrap())
         .await
         .unwrap();
-    assert_eq!(i18n_res.status(), StatusCode::OK);
+    assert_eq!(md_res.status(), StatusCode::OK);
+    let wasm_name = std::fs::read_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui-dist/assets"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find_map(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            n.ends_with(".wasm").then_some(n)
+        })
+        .expect("expected compiled .wasm file in ui-dist/assets");
+    let wasm_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/dashboard/assets/{wasm_name}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(wasm_res.status(), StatusCode::OK);
+    assert_eq!(wasm_res.headers().get(header::CONTENT_TYPE).unwrap(), "application/wasm");
 
     // 2. /dashboard/api/models returns provider slash command catalog
     let models_res = app
@@ -1726,4 +1751,153 @@ async fn test_voice_spoken_model_resolution_and_parallel_batch_briefing() {
     assert!(synthesized.contains("타 모델 비교 분석"));
     assert!(synthesized.contains("클로드 스킬 상세 정리 완료"));
     assert!(synthesized.contains("타 모델 대비 Remotion 코드 기반 차별점 완료"));
+}
+
+#[tokio::test]
+async fn test_disk_ui_wasm_etag_hotswap_traversal_and_headless_no_ui() {
+    let _ui_env = UI_ENV_TEST_LOCK.write().await;
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = build_test_ctx(dir.path());
+    let app = build_router_with_ctx(ctx.clone());
+    let (cookie, _) = login_via_magic(&app, &ctx).await;
+
+    // 1. Seed custom disk UI bundle under <tuner_home>/ui with nested WASM asset & single-entry SPA
+    let ui_dir = ctx.tuner_home.join("ui");
+    std::fs::create_dir_all(ui_dir.join("assets/wasm")).unwrap();
+    std::fs::write(ui_dir.join("index.html"), "<!doctype html><div id='dioxus-main'>SPA-V1</div>").unwrap();
+    let wasm_path = ui_dir.join("assets/wasm/tuner_ui_bg.wasm");
+    std::fs::write(&wasm_path, b"\0asm\x01\0\0\0v1").unwrap();
+    filetime::set_file_mtime(&wasm_path, filetime::FileTime::from_unix_time(1_700_000_001, 100)).unwrap();
+
+    // Single-entry WASM SPA: /dashboard/login falls back to index.html when login.html is absent
+    let login_spa = app
+        .clone()
+        .oneshot(Request::builder().uri("/dashboard/login").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(login_spa.status(), StatusCode::OK);
+    let login_txt = String::from_utf8(to_bytes(login_spa.into_body(), 65536).await.unwrap().to_vec()).unwrap();
+    assert!(login_txt.contains("SPA-V1"));
+
+    // 2. Nested .wasm asset serves application/wasm + ETag + 304 Not Modified + live hot-swap 200 OK
+    let w1 = app
+        .clone()
+        .oneshot(Request::builder().uri("/dashboard/assets/wasm/tuner_ui_bg.wasm").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(w1.status(), StatusCode::OK);
+    assert_eq!(w1.headers().get(header::CONTENT_TYPE).unwrap(), "application/wasm");
+    assert_eq!(w1.headers().get(header::CACHE_CONTROL).unwrap(), "no-cache");
+    let etag1 = w1.headers().get(header::ETAG).unwrap().to_str().unwrap().to_string();
+    assert!(etag1.starts_with("W/\""));
+    assert_eq!(&to_bytes(w1.into_body(), 65536).await.unwrap()[..], b"\0asm\x01\0\0\0v1");
+
+    let w_304 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/dashboard/assets/wasm/tuner_ui_bg.wasm")
+                .header(header::IF_NONE_MATCH, &etag1)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(w_304.status(), StatusCode::NOT_MODIFIED);
+
+    // Hot-swap WASM file on disk -> old ETag now returns 200 OK with new ETag and updated bytes!
+    std::fs::write(&wasm_path, b"\0asm\x01\0\0\0v2-hotswap").unwrap();
+    filetime::set_file_mtime(&wasm_path, filetime::FileTime::from_unix_time(1_700_000_009, 900)).unwrap();
+    let w2 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/dashboard/assets/wasm/tuner_ui_bg.wasm")
+                .header(header::IF_NONE_MATCH, &etag1)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(w2.status(), StatusCode::OK);
+    let etag2 = w2.headers().get(header::ETAG).unwrap().to_str().unwrap().to_string();
+    assert_ne!(etag1, etag2);
+    assert_eq!(&to_bytes(w2.into_body(), 65536).await.unwrap()[..], b"\0asm\x01\0\0\0v2-hotswap");
+
+    // 3. Path traversal ("..", "\\", leading "/") on /dashboard/assets/*file is rejected
+    for bad_uri in [
+        "/dashboard/assets/..%2Findex.html",
+        "/dashboard/assets/wasm/../../index.html",
+        "/dashboard/assets/foo%5Cbar.js",
+    ] {
+        let bad_res = app
+            .clone()
+            .oneshot(Request::builder().uri(bad_uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert!(
+            matches!(bad_res.status(), StatusCode::BAD_REQUEST | StatusCode::NOT_FOUND),
+            "expected 400/404 for traversal URI {bad_uri}, got {}",
+            bad_res.status()
+        );
+    }
+
+    // 4. TUNER_NO_UI=1 headless mode returns 404 on UI routes while /dashboard/api/auth/me still works
+    let prev_no_ui = std::env::var("TUNER_NO_UI").ok();
+    unsafe {
+        std::env::set_var("TUNER_NO_UI", "1");
+    }
+    for ui_uri in [
+        "/dashboard",
+        "/dashboard/login",
+        "/dashboard/sw.js",
+        "/dashboard/manifest.webmanifest",
+        "/dashboard/icon.svg",
+        "/dashboard/assets/wasm/tuner_ui_bg.wasm",
+    ] {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(ui_uri)
+                    .header(header::COOKIE, &cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::NOT_FOUND, "expected 404 for {ui_uri} under TUNER_NO_UI=1");
+    }
+    let me_headless = app
+        .oneshot(
+            Request::builder()
+                .uri("/dashboard/api/auth/me")
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(me_headless.status(), StatusCode::OK);
+    let me_dto: tuner_proto::dto::AuthMeResponse =
+        serde_json::from_slice(&to_bytes(me_headless.into_body(), 65536).await.unwrap()).unwrap();
+    assert!(me_dto.authenticated);
+    unsafe {
+        match prev_no_ui {
+            Some(v) => std::env::set_var("TUNER_NO_UI", v),
+            None => std::env::remove_var("TUNER_NO_UI"),
+        }
+    }
+
+    // 5. tuner_proto::WebEvent serde roundtrip check
+    let sample_ev = tuner_proto::WebEvent::OfficeBotDelta {
+        session_key: "web:0:7".into(),
+        bot_id: "dev".into(),
+        bot_name: "Dev".into(),
+        bot_avatar: "D".into(),
+        text: "Compiling WASM...".into(),
+    };
+    let encoded = serde_json::to_string(&sample_ev).unwrap();
+    let decoded: tuner_proto::WebEvent = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(decoded, sample_ev);
 }

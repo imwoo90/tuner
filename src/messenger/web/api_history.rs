@@ -125,8 +125,8 @@ pub async fn handle_session_history(
     };
     let prov = SessionData::effective_provider(&sess.provider, &ctx.config.provider);
     let sid = sess.get_session_id(prov);
-    let messages = if super::office::rooms::has_office_room(&ctx.tuner_home, &key) {
-        super::office::rooms::read_room_messages(&ctx.tuner_home, &q.session_key)
+    let messages = if crate::office::rooms::has_office_room(&ctx.tuner_home, &key) {
+        crate::office::rooms::read_room_messages(&ctx.tuner_home, &q.session_key)
             .into_iter()
             .filter_map(|m| serde_json::to_value(m).ok())
             .collect()

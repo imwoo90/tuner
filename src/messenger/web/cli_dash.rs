@@ -9,22 +9,16 @@
 //! #dashboard-cli, #magic-link-cli, #telegram-dashboard, #tailscale-url
 
 use super::auth::WebAuthStore;
+pub use super::cli_dash_tunnel::{
+    ensure_detached_cli_tunnel, load_dashboard_tunnel_url, publish_dashboard_tunnel_url_for_pid,
+};
 use crate::config::CliConfig;
 use crate::messenger::telegram::commands_remote_hub::{check_tailscale_status, ServiceStatus};
-use crate::security::vault_auth::proxy::{load_tunnel_endpoint, set_mode_0600};
+use crate::security::vault_auth::proxy::load_tunnel_endpoint;
 use crate::workspace::paths::{extract_profile_from_working_dir, resolve_paths};
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use teloxide::prelude::*;
 use teloxide::types::{InlineKeyboardButton, InlineKeyboardMarkup, ParseMode};
-
-const TUNNEL_STATE_FILE: &str = "dashboard_tunnel.json";
-
-#[derive(Serialize, Deserialize)]
-struct TunnelStateFile {
-    pid: u32,
-    url: String,
-}
 
 /// Publishes or clears the global Web Dashboard Quick Tunnel URL if `WebAppCtx` is initialized.
 pub fn publish_global_tunnel_url(url: Option<&str>) {
@@ -35,51 +29,24 @@ pub fn publish_global_tunnel_url(url: Option<&str>) {
 
 /// Persists or clears the active Quick Tunnel URL (`0600`) for CLI `--dashboard` discovery.
 pub fn publish_dashboard_tunnel_url(vault_dir: &Path, url: Option<&str>) {
-    let dst = vault_dir.join(TUNNEL_STATE_FILE);
-    match url {
-        Some(u) if !u.trim().is_empty() => {
-            let _ = std::fs::create_dir_all(vault_dir);
-            let tmp = vault_dir.join(".dashboard_tunnel.json.tmp");
-            let payload = TunnelStateFile {
-                pid: std::process::id(),
-                url: u.trim().to_string(),
-            };
-            if let Ok(raw) = serde_json::to_string(&payload)
-                && std::fs::write(&tmp, raw).is_ok()
-            {
-                set_mode_0600(&tmp);
-                let _ = std::fs::rename(&tmp, &dst);
-                set_mode_0600(&dst);
-            }
-        }
-        _ => {
-            let _ = std::fs::remove_file(&dst);
-        }
-    }
+    publish_dashboard_tunnel_url_for_pid(vault_dir, std::process::id(), url);
 }
 
-/// Loads an active Quick Tunnel URL from `dashboard_tunnel.json` if its owner PID is alive.
-pub fn load_dashboard_tunnel_url(vault_dir: &Path) -> Option<String> {
-    let raw = std::fs::read_to_string(vault_dir.join(TUNNEL_STATE_FILE)).ok()?;
-    let st: TunnelStateFile = serde_json::from_str(&raw).ok()?;
-    if st.pid == 0 || st.url.is_empty() {
-        return None;
-    }
-    #[cfg(target_os = "linux")]
-    if !Path::new(&format!("/proc/{}", st.pid)).exists() {
-        return None;
-    }
-    Some(st.url)
-}
-
-/// Parses `--dashboard [--profile <name>] [--set-pin <pin>]` CLI arguments.
-pub fn parse_dashboard_cli_args(args: &[String]) -> Result<(String, Option<String>), String> {
+/// Parses `--dashboard [--profile <name>] [--set-pin <pin>] [--tunnel]` CLI arguments.
+pub fn parse_dashboard_cli_args_with_tunnel(
+    args: &[String],
+) -> Result<(String, Option<String>, bool), String> {
     let mut profile = "default".to_string();
     let mut set_pin = None;
+    let mut want_tunnel = false;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
             "--dashboard" => i += 1,
+            "--tunnel" => {
+                want_tunnel = true;
+                i += 1;
+            }
             "--profile" => {
                 let val = args
                     .get(i + 1)
@@ -98,17 +65,23 @@ pub fn parse_dashboard_cli_args(args: &[String]) -> Result<(String, Option<Strin
             }
             other => {
                 return Err(format!(
-                    "Unknown option '{other}' for --dashboard. Usage: tuner --dashboard [--profile <name>] [--set-pin <pin>]"
+                    "Unknown option '{other}' for --dashboard. Usage: tuner --dashboard [--profile <name>] [--set-pin <pin>] [--tunnel]"
                 ));
             }
         }
     }
+    Ok((profile, set_pin, want_tunnel))
+}
+
+/// Parses `--dashboard [--profile <name>] [--set-pin <pin>]` CLI arguments.
+pub fn parse_dashboard_cli_args(args: &[String]) -> Result<(String, Option<String>), String> {
+    let (profile, set_pin, _) = parse_dashboard_cli_args_with_tunnel(args)?;
     Ok((profile, set_pin))
 }
 
-/// Executes `tuner --dashboard [--profile <name>] [--set-pin <pin>]`.
+/// Executes `tuner --dashboard [--profile <name>] [--set-pin <pin>] [--tunnel]`.
 pub async fn run_dashboard_cli(args: &[String]) -> Result<(), String> {
-    let (profile, set_pin) = parse_dashboard_cli_args(args)?;
+    let (profile, set_pin, want_tunnel) = parse_dashboard_cli_args_with_tunnel(args)?;
     let paths = resolve_paths(None, None, None, Some(profile.clone()));
     let _ = crate::setup::load_env_file(&paths.env_file());
     let vault_dir = paths.vault_dir();
@@ -117,14 +90,19 @@ pub async fn run_dashboard_cli(args: &[String]) -> Result<(), String> {
         store.set_pin(pin).await?;
         println!("🔐 [tuner] Owner dashboard PIN updated for profile '{profile}'.");
     }
-    let token = store.issue_magic_token().await?;
     let port = load_tunnel_endpoint(&vault_dir).map(|e| e.port).unwrap_or(8743);
+    let tunnel_base = if want_tunnel {
+        Some(ensure_detached_cli_tunnel(&vault_dir, port).await?)
+    } else {
+        load_dashboard_tunnel_url(&vault_dir)
+    };
+    let token = store.issue_magic_token().await?;
     let local_url = format!("http://127.0.0.1:{port}/dashboard/magic/{token}");
     let ts_url = match check_tailscale_status() {
         (ServiceStatus::Active, Some(ip)) => Some(format!("http://{ip}:{port}/dashboard/magic/{token}")),
         _ => None,
     };
-    let tunnel_url = load_dashboard_tunnel_url(&vault_dir)
+    let tunnel_url = tunnel_base
         .map(|base| format!("{}/dashboard/magic/{token}", base.trim_end_matches('/')));
     println!("🖥️ [tuner] Web Dashboard Magic Link (single-use, 10m TTL, profile: {profile}):");
     println!("  • Local     : {local_url}");
@@ -229,10 +207,14 @@ pub async fn handle_telegram_dashboard_command(
         let _ = crate::messenger::telegram::commands::send_reply(bot, msg, "❌ Failed to issue dashboard magic link.").await;
         return Ok(());
     };
-    let tunnel_base = crate::messenger::telegram::review::global_review_manager()
-        .current_tunnel_url()
-        .await
-        .or_else(|| load_dashboard_tunnel_url(&vault_dir));
+    let tunnel_base = match load_dashboard_tunnel_url(&vault_dir) {
+        Some(existing) => Some(existing),
+        None => {
+            crate::messenger::telegram::review::global_review_manager()
+                .ensure_dashboard_tunnel(port)
+                .await
+        }
+    };
     let local_url = format!("http://127.0.0.1:{port}/dashboard/magic/{token}");
     let ts_url = match check_tailscale_status() {
         (ServiceStatus::Active, Some(ip)) => Some(format!("http://{ip}:{port}/dashboard/magic/{token}")),

@@ -20,53 +20,10 @@ use axum::{
     response::{IntoResponse, Response},
     Extension, Json,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::sync::Arc;
 
-/// Serialized session summary returned to the Web Dashboard sidebar and chat header.
-#[derive(Clone, Debug, Serialize)]
-pub struct SessionSummary {
-    /// Composite storage key (`tg:<cid>[:<tid>]` or `web:0:<tid>`).
-    pub session_key: String,
-    /// Transport identifier (`tg` or `web`).
-    pub transport: String,
-    /// Telegram chat ID (`0` for Web-native topics).
-    pub chat_id: i64,
-    /// Forum or Web topic ID.
-    pub topic_id: Option<i64>,
-    /// Optional human-readable topic title.
-    pub topic_name: Option<String>,
-    /// Effective CLI provider (`antigravity`, `claude`, `codex`).
-    pub provider: String,
-    /// Effective canonical model identifier.
-    pub model: String,
-    /// Clamped reasoning effort level, if supported by the active model.
-    pub effort: Option<String>,
-    /// Active provider session ID, if initialized.
-    pub session_id: String,
-    /// Turn count on the active provider session.
-    pub message_count: i64,
-    /// Queued attachment paths waiting for the next user prompt.
-    pub pending_attachments: Vec<String>,
-    /// RFC3339 timestamp of most recent activity.
-    pub last_active: String,
-    /// True when a foreground or background turn is executing.
-    pub busy: bool,
-    /// True when waiting for an interactive `AskQuestion` response.
-    pub asking: bool,
-    /// True when pinned to the top of the sidebar.
-    pub pinned: bool,
-    /// Primary / moderator bot ID (`"default"` unless assigned to a specialist).
-    pub owner_bot_id: String,
-    /// Participating actors (`"owner"` and/or `bot_id`s).
-    pub participants: Vec<String>,
-    /// True when created as a bot-only back-office room.
-    pub bot_only: bool,
-    /// True when `@owner` escalation or hop brake awaits owner attention.
-    pub needs_owner_attention: bool,
-    /// True when archived out of the active sidebar list.
-    pub archived: bool,
-}
+pub use tuner_proto::dto::SessionSummaryDto as SessionSummary;
 
 /// Checks whether `sess` currently has an in-flight turn or active `AskQuestion` state.
 pub async fn check_busy_and_asking(ctx: &WebAppCtx, sess: &SessionData) -> (bool, bool) {
@@ -95,7 +52,7 @@ pub async fn build_session_summary(ctx: &WebAppCtx, sess: &SessionData) -> Sessi
     let count = sess.get_message_count(&prov);
     let (busy, asking) = check_busy_and_asking(ctx, sess).await;
     let sk = sess.session_key().storage_key();
-    let of = super::office::rooms::resolve_session_office_fields(ctx, &sk, asking).await;
+    let of = crate::office::rooms::resolve_session_office_fields(ctx, &sk, asking).await;
     SessionSummary {
         session_key: sk,
         transport: sess.transport.clone(),
@@ -197,7 +154,7 @@ pub async fn handle_create_session(
     let bot_only = payload.bot_only;
     match super::tg_topics::create_session_from_payload(&ctx, payload).await {
         Ok(sess) => {
-            super::office::rooms::init_web_session_room_meta(
+            crate::office::rooms::init_web_session_room_meta(
                 &ctx.tuner_home,
                 &sess,
                 owner_bot,
@@ -282,7 +239,7 @@ pub async fn handle_patch_session_config(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    if let Err(r) = super::office::api_bots::require_web_or_ipc_write(&ctx, &headers).await {
+    if let Err(r) = super::office_http::api_bots::require_web_or_ipc_write(&ctx, &headers).await {
         return *r;
     }
     let Ok(key) = payload.session_key.parse::<SessionKey>() else {
@@ -292,7 +249,7 @@ pub async fn handle_patch_session_config(
         return json_err(StatusCode::NOT_FOUND, "Session not found");
     };
     if let Some(arch) = payload.archived {
-        super::office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), arch);
+        crate::office::rooms::set_topic_archived(&ctx.tuner_home, &key.storage_key(), arch);
     }
     if let Err(e) = super::api_models::maybe_switch_provider_patch(&ctx, &key, &mut sess, payload.provider.as_deref()).await {
         return json_err(StatusCode::BAD_REQUEST, e);

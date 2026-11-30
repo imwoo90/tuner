@@ -92,7 +92,7 @@ pub async fn handle_stop_session(
     let agy_int = ctx.cli.sessions.interrupt(key.chat_id, key.topic_id).await;
     let cl_int = crate::cli::claude::interrupt_session(key.chat_id, key.topic_id).await;
     let cx_int = crate::cli::codex::interrupt_session(key.chat_id, key.topic_id).await;
-    let off_int = super::office::runner_wave::interrupt_office_room(&ctx, &key).await;
+    let off_int = crate::office::runner_wave::interrupt_office_room(&ctx, &key).await;
     let mut ask_int = false;
     if let Ok(Some(sess)) = ctx.sessions.get_active(&key).await {
         for ps in sess.provider_sessions.values() {
@@ -207,7 +207,7 @@ pub async fn handle_delete_session(
     if payload.delete_remote_topic && key.transport == "tg" {
         super::tg_topics::sync_remote_topic_delete(&ctx, &key).await;
     }
-    super::office::rooms::remove_room_files(&ctx.tuner_home, &key.storage_key());
+    crate::office::rooms::remove_room_files(&ctx.tuner_home, &key.storage_key());
     match ctx.sessions.remove_session(&key).await {
         Ok(removed) => Json(serde_json::json!({ "ok": true, "removed": removed })).into_response(),
         Err(e) => json_err(StatusCode::BAD_REQUEST, &e),
