@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["IPC_FILE_NAME"],"fn":["load_office_ipc","publish_office_ipc","registry_for"],"mod":["async_observer","bots","bots_prompt","cli","coordinator","mentions","rooms","runner","runner_exec","runner_wave","state_view"],"static":["REGISTRIES"],"struct":["OfficeIpcDescriptor","OfficeRegistry"]};

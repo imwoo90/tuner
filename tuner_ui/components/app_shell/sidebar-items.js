@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["AppShell","extract_dropped_files","handle_delegated_shell_click"]};

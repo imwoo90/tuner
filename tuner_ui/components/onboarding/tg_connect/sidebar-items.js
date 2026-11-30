@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["TelegramConnectCard","spawn_tg_connect"]};

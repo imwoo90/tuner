@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["append_local_notice","ensure_active_session","launch_browser_auth","open_browser_session","open_inspector_tab","reset_current_session","send_composer_prompt","stop_current_session","submit_ask_action","switch_ui_lang","toggle_theme","upload_browser_files"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["LANG_STORAGE_KEY"],"enum":["Lang"],"fn":["describe_slash_command","detect_initial_lang","lookup_en","lookup_ko","normalize_lang","persist_lang","scan_table","t","t_vars"],"mod":["en","en_panels","en_voice","ko","ko_panels","ko_voice"]};

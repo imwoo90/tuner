@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["close_mobile_drawers","ensure_models_loaded","hydrate_selected_history","load_sessions","notify_inspector_refresh","notify_voice_topic","open_draft_mode","refresh_hitl_status","refresh_office_state","refresh_ready_providers","select_session","switch_profile_filter","switch_transport_tab","sync_draft_defaults_from_catalog"]};

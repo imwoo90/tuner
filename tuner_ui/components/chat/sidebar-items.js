@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["ChatScrollArea"],"mod":["ask_card","composer","composer_toolbar","messages","model_chips","slash_menu"]};

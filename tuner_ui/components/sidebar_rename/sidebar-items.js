@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["RenameInputRow","commit_rename"],"struct":["RenameInputRowProps"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["RECENT_LINK_TTL_MS"],"fn":["clamp_preview","complete_wave_member","emit_office_updated","is_room_settled","register_wave_start","update_desk_preview"],"struct":["ActiveCommLink","OfficeLiveState","PendingWave"]};

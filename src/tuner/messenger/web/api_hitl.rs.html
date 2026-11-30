@@ -160,7 +160,7 @@
 <a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">if let </span><span class="prelude-val">Err</span>(r) = require_mutation_auth(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>headers).<span class="kw">await </span>{
 <a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">return </span><span class="kw-2">*</span>r;
 <a href=#162 id=162 data-nosnippet>162</a>    }
-<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">let </span>(prof, <span class="kw">_</span>, <span class="kw">_</span>) = <span class="kw">super</span>::office::bots::resolve_profile_dirs(<span class="kw-2">&amp;</span>ctx, payload.profile.as_deref());
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">let </span>(prof, <span class="kw">_</span>, <span class="kw">_</span>) = <span class="kw">crate</span>::office::bots::resolve_profile_dirs(<span class="kw-2">&amp;</span>ctx, payload.profile.as_deref());
 <a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">match </span>launch_hitl_session(<span class="kw-2">&amp;</span>prof, <span class="kw-2">&amp;</span>payload).<span class="kw">await </span>{
 <a href=#165 id=165 data-nosnippet>165</a>        <span class="prelude-val">Ok</span>(info) =&gt; (StatusCode::CREATED, Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"session"</span>: info }))).into_response(),
 <a href=#166 id=166 data-nosnippet>166</a>        <span class="prelude-val">Err</span>((code, msg)) =&gt; json_err(code, <span class="kw-2">&amp;</span>msg),

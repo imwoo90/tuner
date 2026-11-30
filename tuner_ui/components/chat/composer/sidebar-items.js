@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["ComposerFooter","HitlBannerBar","PendingAttachmentsRow","handle_composer_keydown"],"struct":["HitlBannerBarProps"]};

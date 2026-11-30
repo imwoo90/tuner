@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ALL_PROVIDERS"],"fn":["ModelAndEffortChips","ProviderSelectChip"],"struct":["ModelAndEffortChipsProps","ProviderSelectChipProps"]};

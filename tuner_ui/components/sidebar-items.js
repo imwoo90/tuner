@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["app_shell","chat","header","inspector","login","office_board","office_cards","onboarding","profile_create","profile_switcher","sidebar","sidebar_rename","sidebar_row","sidebar_top","voice","voice_stage"]};

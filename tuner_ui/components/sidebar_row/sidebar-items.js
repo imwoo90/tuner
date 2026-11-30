@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["SessionRowActions","SessionRowItem","format_session_label","handle_delete_session_click"],"struct":["SessionRowActionsProps","SessionRowItemProps"]};

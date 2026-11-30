@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["build_voice_ws_url","focus_voice_topic_in_dashboard","open_voice_ws_leg","reset_voice_signals_for_call","start_voice_call","stop_voice_call","switch_voice_spoken_lang","toggle_voice_call","wire_ws_open"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["api_fetch","api_get_json","api_mutate_json","api_upload_file","build_js_fetch_promise","copy_js_headers_into","execute_request","install_js_bridges","is_mutating_method","read_raw_response"]};

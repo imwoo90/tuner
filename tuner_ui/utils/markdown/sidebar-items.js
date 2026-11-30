@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["clean_file_path","consume_paragraph","escape_html","extract_fenced_code_blocks","render_code_block","render_markdown","render_markdown_with_lang"]};

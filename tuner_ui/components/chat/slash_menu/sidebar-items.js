@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ALL_BUILTINS","INSTANT_BUILTINS"],"enum":["AcAction"],"fn":["SlashMenu","apply_autocomplete_item","compute_autocomplete_items","compute_mention_items","find_trailing_at_query","parse_builtin_slash_input"],"struct":["AcItem","SlashMenuProps"]};

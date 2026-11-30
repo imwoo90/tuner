@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["build_desk_view","build_office_state_json","build_seats_for_profile","collect_session_lookup"],"struct":["DeskStatusView","SessionLookupEntry","TopicSeatView"]};

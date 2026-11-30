@@ -125,8 +125,8 @@
 <a href=#125 id=125 data-nosnippet>125</a>    };
 <a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
 <a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">let </span>sid = sess.get_session_id(prov);
-<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">let </span>messages = <span class="kw">if </span><span class="kw">super</span>::office::rooms::has_office_room(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>key) {
-<a href=#129 id=129 data-nosnippet>129</a>        <span class="kw">super</span>::office::rooms::read_room_messages(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>q.session_key)
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">let </span>messages = <span class="kw">if </span><span class="kw">crate</span>::office::rooms::has_office_room(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>key) {
+<a href=#129 id=129 data-nosnippet>129</a>        <span class="kw">crate</span>::office::rooms::read_room_messages(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>q.session_key)
 <a href=#130 id=130 data-nosnippet>130</a>            .into_iter()
 <a href=#131 id=131 data-nosnippet>131</a>            .filter_map(|m| serde_json::to_value(m).ok())
 <a href=#132 id=132 data-nosnippet>132</a>            .collect()

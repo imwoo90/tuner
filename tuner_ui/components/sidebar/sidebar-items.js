@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BUCKET_ORDER"],"fn":["Sidebar","SidebarFooterBar","bucket_session","filter_sidebar_sessions","is_effectively_archived","local_today_start_ms","matches_profile"],"struct":["SidebarFooterBarProps","SidebarProps"]};

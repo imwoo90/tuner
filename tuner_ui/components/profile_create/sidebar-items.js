@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["ProfileCreateInlineForm","spawn_create_profile"],"struct":["ProfileCreateInlineFormProps"]};

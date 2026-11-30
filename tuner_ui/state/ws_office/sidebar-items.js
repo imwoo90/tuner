@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["on_office_bot_delta","on_office_bot_result","on_session_updated"]};

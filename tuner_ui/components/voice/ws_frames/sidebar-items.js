@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["handle_audio_chunk","handle_transcript_or_tool_frame","handle_voice_ws_frame","settle_idle_if_quiet"]};

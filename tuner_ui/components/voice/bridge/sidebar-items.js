@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bridge_enqueue_pcm24","bridge_flush_playback","bridge_fn","bridge_is_playing","bridge_obj","bridge_set_capture_state","bridge_set_gain","bridge_start_capture","bridge_stop_hardware","bridge_unlock_and_request_mic"]};

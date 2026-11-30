@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["VoiceDeckAskPrompt","VoiceDeckCardItem","VoiceTopicDeck","build_synthetic_session","clean_snippet"],"struct":["VoiceDeckAskPromptProps","VoiceDeckCardItemProps","VoiceTopicDeckProps"]};

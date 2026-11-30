@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["apply_auth_me_state","handle_window_postmessage","install_resize_listener","spawn_dashboard_boot"]};

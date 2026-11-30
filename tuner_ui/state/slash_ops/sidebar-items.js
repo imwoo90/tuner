@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["apply_slash_provider","run_builtin_slash","show_slash_help","update_composer_config","update_draft_config"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["AttachAndSlashButtons","ComposerToolbar","extract_input_files"],"struct":["AttachAndSlashButtonsProps","ComposerToolbarProps"]};

@@ -165,8 +165,8 @@
 <a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">let </span>(cmd, <span class="kw">_</span>) = split_slash_command(text);
 <a href=#166 id=166 data-nosnippet>166</a>    <span class="macro">matches!</span>(
 <a href=#167 id=167 data-nosnippet>167</a>        cmd,
-<a href=#168 id=168 data-nosnippet>168</a>        <span class="string">"/goal" </span>| <span class="string">"/plan" </span>| <span class="string">"/learn" </span>| <span class="string">"/grill_me" </span>| <span class="string">"/grill-me" </span>| <span class="string">"/teamwork" </span>| <span class="string">"/teamwork_preview"
-<a href=#169 id=169 data-nosnippet>169</a>        </span>| <span class="string">"/teamwork-preview" </span>| <span class="string">"/browser" </span>| <span class="string">"/boost" </span>| <span class="string">"/schedule" </span>| <span class="string">"/compact" </span>| <span class="string">"/review"
+<a href=#168 id=168 data-nosnippet>168</a>        <span class="string">"/goal" </span>| <span class="string">"/plan" </span>| <span class="string">"/learn" </span>| <span class="string">"/grill_me" </span>| <span class="string">"/grill-me" </span>| <span class="string">"/teamwork"
+<a href=#169 id=169 data-nosnippet>169</a>        </span>| <span class="string">"/browser" </span>| <span class="string">"/boost" </span>| <span class="string">"/schedule" </span>| <span class="string">"/compact" </span>| <span class="string">"/review"
 <a href=#170 id=170 data-nosnippet>170</a>        </span>| <span class="string">"/security_review" </span>| <span class="string">"/security-review" </span>| <span class="string">"/verify" </span>| <span class="string">"/debug" </span>| <span class="string">"/simplify"
 <a href=#171 id=171 data-nosnippet>171</a>        </span>| <span class="string">"/deep_research" </span>| <span class="string">"/deep-research" </span>| <span class="string">"/code_review" </span>| <span class="string">"/code-review" </span>| <span class="string">"/init" </span>| <span class="string">"/clear"
 <a href=#172 id=172 data-nosnippet>172</a>    </span>)
@@ -193,28 +193,43 @@
 <a href=#193 id=193 data-nosnippet>193</a>    <span class="prelude-val">Ok</span>(())
 <a href=#194 id=194 data-nosnippet>194</a>}
 <a href=#195 id=195 data-nosnippet>195</a>
-<a href=#196 id=196 data-nosnippet>196</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>format_help_text_for_provider(provider: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">let </span>prov = <span class="kw">crate</span>::session::data::SessionData::canonical_provider(provider).unwrap_or(<span class="string">"antigravity"</span>);
-<a href=#198 id=198 data-nosnippet>198</a>    <span class="kw">let </span><span class="kw-2">mut </span>text = String::from(<span class="string">"🤖 &lt;b&gt;[tuner] Command Reference:&lt;/b&gt;\n\n"</span>);
-<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">for </span>(cmd, desc) <span class="kw">in </span>COMMON_COMMANDS {
-<a href=#200 id=200 data-nosnippet>200</a>        text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"• /{} - {}\n"</span>, cmd, desc));
-<a href=#201 id=201 data-nosnippet>201</a>    }
-<a href=#202 id=202 data-nosnippet>202</a>    text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"\n⚡ &lt;b&gt;Workflow Commands ({}):&lt;/b&gt;\n"</span>, prov));
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">for </span>(cmd, desc) <span class="kw">in </span>workflow_commands_for_provider(prov) {
-<a href=#204 id=204 data-nosnippet>204</a>        text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"• /{} - {}\n"</span>, cmd, desc));
-<a href=#205 id=205 data-nosnippet>205</a>    }
-<a href=#206 id=206 data-nosnippet>206</a>    text
-<a href=#207 id=207 data-nosnippet>207</a>}
-<a href=#208 id=208 data-nosnippet>208</a>
-<a href=#209 id=209 data-nosnippet>209</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>handle_help_command_for_provider(bot: <span class="kw-2">&amp;</span>Bot, msg: <span class="kw-2">&amp;</span>Message, provider: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), teloxide::RequestError&gt; {
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span><span class="kw-2">mut </span>req = bot.send_message(msg.chat.id, format_help_text_for_provider(provider)).parse_mode(teloxide::types::ParseMode::Html);
-<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(tid) = msg.thread_id { req = req.message_thread_id(tid); }
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let _ </span>= req.<span class="kw">await</span>;
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="prelude-val">Ok</span>(())
-<a href=#214 id=214 data-nosnippet>214</a>}
-<a href=#215 id=215 data-nosnippet>215</a>
-<a href=#216 id=216 data-nosnippet>216</a><span class="attr">#[allow(dead_code)]
-<a href=#217 id=217 data-nosnippet>217</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>handle_help_command(bot: <span class="kw-2">&amp;</span>Bot, msg: <span class="kw-2">&amp;</span>Message) -&gt; <span class="prelude-ty">Result</span>&lt;(), teloxide::RequestError&gt; {
-<a href=#218 id=218 data-nosnippet>218</a>    handle_help_command_for_provider(bot, msg, <span class="string">"antigravity"</span>).<span class="kw">await
-<a href=#219 id=219 data-nosnippet>219</a></span>}
+<a href=#196 id=196 data-nosnippet>196</a><span class="doccomment">/// Registers bot commands and clears stale per-chat `BotCommandScope::Chat` overrides on startup.
+<a href=#197 id=197 data-nosnippet>197</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>register_commands_with_config(
+<a href=#198 id=198 data-nosnippet>198</a>    bot: <span class="kw-2">&amp;</span>Bot,
+<a href=#199 id=199 data-nosnippet>199</a>    cfg: <span class="kw-2">&amp;</span><span class="kw">crate</span>::config::CliConfig,
+<a href=#200 id=200 data-nosnippet>200</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), teloxide::RequestError&gt; {
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>map) = LAST_SYNCED_CHAT_PROVIDER.lock() {
+<a href=#202 id=202 data-nosnippet>202</a>        map.clear();
+<a href=#203 id=203 data-nosnippet>203</a>    }
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">for </span><span class="kw-2">&amp;</span>cid <span class="kw">in </span>cfg.allowed_group_ids.iter().chain(cfg.allowed_user_ids.iter()) {
+<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span>scope = teloxide::types::BotCommandScope::Chat { chat_id: ChatId(cid).into() };
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let _ </span>= bot.delete_my_commands().scope(scope).<span class="kw">await</span>;
+<a href=#207 id=207 data-nosnippet>207</a>    }
+<a href=#208 id=208 data-nosnippet>208</a>    register_commands(bot).<span class="kw">await
+<a href=#209 id=209 data-nosnippet>209</a></span>}
+<a href=#210 id=210 data-nosnippet>210</a>
+<a href=#211 id=211 data-nosnippet>211</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>format_help_text_for_provider(provider: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span>prov = <span class="kw">crate</span>::session::data::SessionData::canonical_provider(provider).unwrap_or(<span class="string">"antigravity"</span>);
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span><span class="kw-2">mut </span>text = String::from(<span class="string">"🤖 &lt;b&gt;[tuner] Command Reference:&lt;/b&gt;\n\n"</span>);
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">for </span>(cmd, desc) <span class="kw">in </span>COMMON_COMMANDS {
+<a href=#215 id=215 data-nosnippet>215</a>        text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"• /{} - {}\n"</span>, cmd, desc));
+<a href=#216 id=216 data-nosnippet>216</a>    }
+<a href=#217 id=217 data-nosnippet>217</a>    text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"\n⚡ &lt;b&gt;Workflow Commands ({}):&lt;/b&gt;\n"</span>, prov));
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">for </span>(cmd, desc) <span class="kw">in </span>workflow_commands_for_provider(prov) {
+<a href=#219 id=219 data-nosnippet>219</a>        text.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"• /{} - {}\n"</span>, cmd, desc));
+<a href=#220 id=220 data-nosnippet>220</a>    }
+<a href=#221 id=221 data-nosnippet>221</a>    text
+<a href=#222 id=222 data-nosnippet>222</a>}
+<a href=#223 id=223 data-nosnippet>223</a>
+<a href=#224 id=224 data-nosnippet>224</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>handle_help_command_for_provider(bot: <span class="kw-2">&amp;</span>Bot, msg: <span class="kw-2">&amp;</span>Message, provider: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(), teloxide::RequestError&gt; {
+<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">let </span><span class="kw-2">mut </span>req = bot.send_message(msg.chat.id, format_help_text_for_provider(provider)).parse_mode(teloxide::types::ParseMode::Html);
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(tid) = msg.thread_id { req = req.message_thread_id(tid); }
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">let _ </span>= req.<span class="kw">await</span>;
+<a href=#228 id=228 data-nosnippet>228</a>    <span class="prelude-val">Ok</span>(())
+<a href=#229 id=229 data-nosnippet>229</a>}
+<a href=#230 id=230 data-nosnippet>230</a>
+<a href=#231 id=231 data-nosnippet>231</a><span class="attr">#[allow(dead_code)]
+<a href=#232 id=232 data-nosnippet>232</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>handle_help_command(bot: <span class="kw-2">&amp;</span>Bot, msg: <span class="kw-2">&amp;</span>Message) -&gt; <span class="prelude-ty">Result</span>&lt;(), teloxide::RequestError&gt; {
+<a href=#233 id=233 data-nosnippet>233</a>    handle_help_command_for_provider(bot, msg, <span class="string">"antigravity"</span>).<span class="kw">await
+<a href=#234 id=234 data-nosnippet>234</a></span>}
 </code></pre></div></section></main></body></html>

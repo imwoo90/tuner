@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["VoiceDockControls","VoiceMutePttButton","VoiceQuickTextDrawer","apply_ptt_talking"],"struct":["VoiceDockControlsProps","VoiceMutePttButtonProps","VoiceQuickTextDrawerProps"]};

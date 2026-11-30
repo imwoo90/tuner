@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["GeminiApiStatusDto","GeminiBrowserStartResponse","HitlStartResponse","ProviderLoginStartResponse","ProvidersStatusResponse","TelegramStatusDto","VoiceStatusDto"]};

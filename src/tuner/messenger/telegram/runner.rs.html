@@ -9,7 +9,7 @@
 <a href=#9 id=9 data-nosnippet>9</a>//! #polling-loop, #bot-initializer, #teloxide-runner, #web-standalone
 <a href=#10 id=10 data-nosnippet>10</a>
 <a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">use </span><span class="kw">super</span>::topic_cache::{BotInfo, TopicNameCache};
-<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use super</span>::{callbacks, commands, handle_message, reply};
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use super</span>::{callbacks, handle_message, reply};
 <a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span><span class="kw">crate</span>::bus::bus::MessageBus;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::cli::antigravity::AntigravityCli;
 <a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::config::CliConfig;
@@ -159,7 +159,7 @@
 <a href=#159 id=159 data-nosnippet>159</a>        <span class="kw">let </span>port = mgr.ensure_server_running().<span class="kw">await</span>;
 <a href=#160 id=160 data-nosnippet>160</a>        <span class="kw">crate</span>::security::vault_auth::proxy::publish_tunnel_endpoint(<span class="kw-2">&amp;</span>vault_dir, port).<span class="kw">await</span>;
 <a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(ctx) = <span class="kw">crate</span>::messenger::web::global_web_ctx() {
-<a href=#162 id=162 data-nosnippet>162</a>            <span class="kw">crate</span>::messenger::web::office::publish_office_ipc(<span class="kw-2">&amp;</span>ctx, port);
+<a href=#162 id=162 data-nosnippet>162</a>            <span class="kw">crate</span>::office::publish_office_ipc(<span class="kw-2">&amp;</span>ctx, port);
 <a href=#163 id=163 data-nosnippet>163</a>        }
 <a href=#164 id=164 data-nosnippet>164</a>        mgr.warmup().<span class="kw">await</span>;
 <a href=#165 id=165 data-nosnippet>165</a>    });
@@ -183,7 +183,7 @@
 <a href=#183 id=183 data-nosnippet>183</a>            <span class="kw">super</span>::transport::TelegramTransport::with_targets(bot.clone(), targets)
 <a href=#184 id=184 data-nosnippet>184</a>                .with_context(cfg.clone(), web_ctx.sessions.clone()),
 <a href=#185 id=185 data-nosnippet>185</a>        ));
-<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw">let _ </span>= commands::register_commands(<span class="kw-2">&amp;</span>bot).<span class="kw">await</span>;
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw">let _ </span>= <span class="kw">super</span>::commands_registry::register_commands_with_config(<span class="kw-2">&amp;</span>bot, <span class="kw-2">&amp;</span>cfg).<span class="kw">await</span>;
 <a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">let </span>(b, s) = (bot.clone(), web_ctx.sessions.clone());
 <a href=#188 id=188 data-nosnippet>188</a>        tokio::spawn(<span class="kw">async move </span>{
 <a href=#189 id=189 data-nosnippet>189</a>            reply::send_startup_notification(b, s).<span class="kw">await</span>;

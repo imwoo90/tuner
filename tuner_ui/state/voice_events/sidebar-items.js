@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["forward_web_event_to_voice","handle_js_ask_event","handle_synthetic_voice_js_event","install_voice_js_bridge","record_voice_turn_result","refresh_voice_peek","store_voice_ask"]};

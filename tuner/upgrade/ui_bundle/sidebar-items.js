@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["UI_BUNDLE_ASSET_NAME"],"fn":["apply_unpacked_release","download_archive","install_ui_bundle_archive","locate_unpacked_ui_dir","perform_ui_upgrade","run_cli_upgrade_ui","select_ui_bundle_asset","swap_dir_atomic","unpack_archive"]};

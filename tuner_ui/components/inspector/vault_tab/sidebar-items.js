@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["VaultEntryRowCard","VaultTabPane","VaultUpsertFormCard","submit_vault_entry"],"struct":["VaultEntryRowCardProps","VaultTabPaneProps","VaultUpsertFormCardProps"],"type":["VaultResultSig"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["LANG_OPTS","MIC_MODES","VOL_OPTS"],"fn":["VoiceConfigPanel","VoiceShieldAndModelGroups","VoiceVolAndLangGroups","format_voice_cfg_summary"],"struct":["VoiceConfigPanelProps","VoiceShieldAndModelGroupsProps","VoiceVolAndLangGroupsProps"]};

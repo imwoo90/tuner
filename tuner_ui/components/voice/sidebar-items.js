@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["bridge","cfg_panel","dock","peek_sheet","topic_deck","ws_client","ws_frames"]};

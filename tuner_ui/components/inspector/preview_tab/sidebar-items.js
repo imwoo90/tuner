@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["PreviewFileCard","PreviewTabPane"],"struct":["PreviewFileCardProps","PreviewTabPaneProps"]};

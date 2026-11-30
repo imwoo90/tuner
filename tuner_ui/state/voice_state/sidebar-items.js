@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["VOL_PRESETS"],"fn":["load_initial_mic_mode","load_initial_voice_lang","load_initial_vol"],"struct":["VoiceResultEntry","VoiceState","VoiceTurnItem"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["OAuthCodeBox","activate_ready_provider","bump_reload","spawn_install","spawn_login_start","spawn_save_apikey"],"struct":["OAuthCodeBoxProps"]};

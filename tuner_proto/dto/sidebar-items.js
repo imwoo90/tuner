@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["AskQuestionData","AuthMeResponse","ChatMessageDto","CronJobDto","InstallJobDto","ModelOptionDto","OAuthLoginDto","ProviderCardDto","SessionSummaryDto","SlashCommandDto","VaultEntryDto"]};

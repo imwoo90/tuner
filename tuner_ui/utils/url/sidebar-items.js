@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["B64_TABLE","HEX_UPPER"],"fn":["b64_val","base64_decode_utf8","base64_encode_utf8","decode_uri_component","derive_auto_topic_title","encode_uri_component","format_message_time","format_short_model","hex_val","slugify_profile_id","strip_markdown_links_and_urls"]};

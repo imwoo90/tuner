@@ -92,7 +92,7 @@
 <a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">let </span>agy_int = ctx.cli.sessions.interrupt(key.chat_id, key.topic_id).<span class="kw">await</span>;
 <a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">let </span>cl_int = <span class="kw">crate</span>::cli::claude::interrupt_session(key.chat_id, key.topic_id).<span class="kw">await</span>;
 <a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">let </span>cx_int = <span class="kw">crate</span>::cli::codex::interrupt_session(key.chat_id, key.topic_id).<span class="kw">await</span>;
-<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>off_int = <span class="kw">super</span>::office::runner_wave::interrupt_office_room(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key).<span class="kw">await</span>;
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>off_int = <span class="kw">crate</span>::office::runner_wave::interrupt_office_room(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key).<span class="kw">await</span>;
 <a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span><span class="kw-2">mut </span>ask_int = <span class="bool-val">false</span>;
 <a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
 <a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">for </span>ps <span class="kw">in </span>sess.provider_sessions.values() {
@@ -207,7 +207,7 @@
 <a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">if </span>payload.delete_remote_topic &amp;&amp; key.transport == <span class="string">"tg" </span>{
 <a href=#208 id=208 data-nosnippet>208</a>        <span class="kw">super</span>::tg_topics::sync_remote_topic_delete(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>key).<span class="kw">await</span>;
 <a href=#209 id=209 data-nosnippet>209</a>    }
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">super</span>::office::rooms::remove_room_files(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>key.storage_key());
+<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">crate</span>::office::rooms::remove_room_files(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>key.storage_key());
 <a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">match </span>ctx.sessions.remove_session(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
 <a href=#212 id=212 data-nosnippet>212</a>        <span class="prelude-val">Ok</span>(removed) =&gt; Json(<span class="macro">serde_json::json!</span>({ <span class="string">"ok"</span>: <span class="bool-val">true</span>, <span class="string">"removed"</span>: removed })).into_response(),
 <a href=#213 id=213 data-nosnippet>213</a>        <span class="prelude-val">Err</span>(e) =&gt; json_err(StatusCode::BAD_REQUEST, <span class="kw-2">&amp;</span>e),

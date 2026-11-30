@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["ActiveCommLink","DeskStatusView","OfficeBotSpec","OfficeIpcDescriptor","OfficeStateSnapshot","RoomMessage","RoomMeta","TopicSeatView"],"type":["RoomMessageEntry"]};

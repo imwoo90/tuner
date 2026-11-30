@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["install_systemd_service","load_env_file","override_profile_config","resolve_token_env_line"],"mod":["doctor","doctor_fix","doctor_tiers"]};
+window.SIDEBAR_ITEMS = {"fn":["install_systemd_service","load_env_file","override_profile_config","prompt_input","resolve_token_env_line","run_setup_wizard"],"mod":["doctor","doctor_fix","doctor_tiers"]};

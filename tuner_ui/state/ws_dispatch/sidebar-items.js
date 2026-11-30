@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bump_provider_setup_seq","dispatch_system_event","handle_provider_setup_updated","handle_ws_event","on_ask_question","on_turn_result","on_user_message","push_chat_message","schedule_scroll_if_sticky"]};

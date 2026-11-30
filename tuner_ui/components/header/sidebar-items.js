@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["ChatHeader","HeaderRightControls","HeaderStageButtons","compute_draft_title_and_badge","compute_header_title_and_badge","compute_office_badge"],"struct":["HeaderRightControlsProps","HeaderStageButtonsProps"]};
