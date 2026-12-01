@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CATALOG_TTL"],"fn":["cat_has_base","ensure_live_catalog_fresh","fallback_models","heal_retired_in_catalog","is_catalog_fresh","is_in_live_catalog","update_live_catalog","with_live_catalog"],"static":["CATALOG_REFRESH_LOCK","LIVE_AGY_CATALOG"],"type":["CatalogState"]};

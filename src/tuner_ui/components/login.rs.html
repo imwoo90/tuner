@@ -13,7 +13,7 @@
 <a href=#13 id=13 data-nosnippet>13</a>
 <a href=#14 id=14 data-nosnippet>14</a></span><span class="kw">use </span><span class="kw">crate</span>::api::http::{api_fetch, api_mutate_json};
 <a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::i18n::{Lang, detect_initial_lang, persist_lang, t, t_vars};
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span><span class="kw">crate</span>::utils::dom::{query_param, replace_location};
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span><span class="kw">crate</span>::utils::dom::{apply_theme, effective_is_dark_theme, query_param, replace_location};
 <a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span>dioxus::prelude::<span class="kw-2">*</span>;
 <a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>tuner_proto::dto::AuthMeResponse;
 <a href=#19 id=19 data-nosnippet>19</a>
@@ -84,72 +84,100 @@
 <a href=#84 id=84 data-nosnippet>84</a>    }
 <a href=#85 id=85 data-nosnippet>85</a>}
 <a href=#86 id=86 data-nosnippet>86</a>
-<a href=#87 id=87 data-nosnippet>87</a><span class="doccomment">/// Renders the `/dashboard/login` screen.
-<a href=#88 id=88 data-nosnippet>88</a></span><span class="attr">#[component]
-<a href=#89 id=89 data-nosnippet>89</a></span><span class="kw">pub fn </span>LoginView() -&gt; Element {
-<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span><span class="kw-2">mut </span>lang = use_signal(|| detect_initial_lang(<span class="prelude-val">None</span>));
-<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span><span class="kw-2">mut </span>pin_val = use_signal(String::new);
-<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">let </span>error_msg = use_signal(String::new);
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">let </span>submitting = use_signal(|| <span class="bool-val">false</span>);
-<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">let </span>show_no_pin = use_signal(|| <span class="bool-val">false</span>);
-<a href=#95 id=95 data-nosnippet>95</a>
-<a href=#96 id=96 data-nosnippet>96</a>    use_hook(<span class="kw">move </span>|| spawn_login_boot(lang, error_msg, show_no_pin));
-<a href=#97 id=97 data-nosnippet>97</a>
-<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span>cur_lang = <span class="kw-2">*</span>lang.read();
-<a href=#99 id=99 data-nosnippet>99</a>    <span class="kw">let </span>err_txt = error_msg.read().clone();
-<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">let </span>err_cls = <span class="kw">if </span>err_txt.is_empty() { <span class="string">"alert alert-danger hidden" </span>} <span class="kw">else </span>{ <span class="string">"alert alert-danger" </span>};
-<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>is_busy = <span class="kw-2">*</span>submitting.read();
-<a href=#102 id=102 data-nosnippet>102</a>
-<a href=#103 id=103 data-nosnippet>103</a>    <span class="macro">rsx!</span> {
-<a href=#104 id=104 data-nosnippet>104</a>        div { class: <span class="string">"login-page"</span>,
-<a href=#105 id=105 data-nosnippet>105</a>            main { class: <span class="string">"login-card"</span>, role: <span class="string">"main"</span>,
-<a href=#106 id=106 data-nosnippet>106</a>                div { class: <span class="string">"card-row"</span>,
-<a href=#107 id=107 data-nosnippet>107</a>                    div { class: <span class="string">"login-brand"</span>,
-<a href=#108 id=108 data-nosnippet>108</a>                        div { class: <span class="string">"brand-mark brand-mark-lg"</span>, <span class="string">"T" </span>}
-<a href=#109 id=109 data-nosnippet>109</a>                        div {
-<a href=#110 id=110 data-nosnippet>110</a>                            h1 { <span class="string">"Tuner" </span>}
-<a href=#111 id=111 data-nosnippet>111</a>                            p { class: <span class="string">"muted"</span>, <span class="string">"{t(cur_lang, \"loginSubtitle\")}" </span>}
-<a href=#112 id=112 data-nosnippet>112</a>                        }
-<a href=#113 id=113 data-nosnippet>113</a>                    }
-<a href=#114 id=114 data-nosnippet>114</a>                    button {
-<a href=#115 id=115 data-nosnippet>115</a>                        id: <span class="string">"btn-lang"</span>,
-<a href=#116 id=116 data-nosnippet>116</a>                        class: <span class="string">"ghost-btn lang-btn"</span>,
-<a href=#117 id=117 data-nosnippet>117</a>                        r#type: <span class="string">"button"</span>,
-<a href=#118 id=118 data-nosnippet>118</a>                        title: <span class="string">"{t(cur_lang, \"langToggleTitle\")}"</span>,
-<a href=#119 id=119 data-nosnippet>119</a>                        onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
-<a href=#120 id=120 data-nosnippet>120</a>                            <span class="kw">let </span>next = lang.peek().toggled();
-<a href=#121 id=121 data-nosnippet>121</a>                            lang.set(next);
-<a href=#122 id=122 data-nosnippet>122</a>                            persist_lang(next);
-<a href=#123 id=123 data-nosnippet>123</a>                        },
-<a href=#124 id=124 data-nosnippet>124</a>                        <span class="string">"{cur_lang.badge()}"
-<a href=#125 id=125 data-nosnippet>125</a>                    </span>}
-<a href=#126 id=126 data-nosnippet>126</a>                }
-<a href=#127 id=127 data-nosnippet>127</a>                div { id: <span class="string">"login-error"</span>, class: <span class="string">"{err_cls}"</span>, role: <span class="string">"alert"</span>, <span class="string">"{err_txt}" </span>}
-<a href=#128 id=128 data-nosnippet>128</a>                form {
-<a href=#129 id=129 data-nosnippet>129</a>                    id: <span class="string">"pin-login-form"</span>,
-<a href=#130 id=130 data-nosnippet>130</a>                    class: <span class="string">"login-form"</span>,
-<a href=#131 id=131 data-nosnippet>131</a>                    onsubmit: <span class="kw">move </span>|ev| {
-<a href=#132 id=132 data-nosnippet>132</a>                        ev.prevent_default();
-<a href=#133 id=133 data-nosnippet>133</a>                        <span class="kw">let </span>pin = pin_val.read().clone();
-<a href=#134 id=134 data-nosnippet>134</a>                        <span class="kw">if </span>!pin.is_empty() &amp;&amp; !<span class="kw-2">*</span>submitting.peek() {
-<a href=#135 id=135 data-nosnippet>135</a>                            spawn_pin_submit(pin, lang, error_msg, submitting);
-<a href=#136 id=136 data-nosnippet>136</a>                        }
-<a href=#137 id=137 data-nosnippet>137</a>                    },
-<a href=#138 id=138 data-nosnippet>138</a>                    label { r#for: <span class="string">"pin-input"</span>, class: <span class="string">"form-label"</span>, <span class="string">"{t(cur_lang, \"loginPinLabel\")}" </span>}
-<a href=#139 id=139 data-nosnippet>139</a>                    input {
-<a href=#140 id=140 data-nosnippet>140</a>                        id: <span class="string">"pin-input"</span>,
-<a href=#141 id=141 data-nosnippet>141</a>                        r#type: <span class="string">"password"</span>,
-<a href=#142 id=142 data-nosnippet>142</a>                        autocomplete: <span class="string">"current-password"</span>,
-<a href=#143 id=143 data-nosnippet>143</a>                        placeholder: <span class="string">"{t(cur_lang, \"loginPinPh\")}"</span>,
-<a href=#144 id=144 data-nosnippet>144</a>                        required: <span class="bool-val">true</span>,
-<a href=#145 id=145 data-nosnippet>145</a>                        value: <span class="string">"{pin_val}"</span>,
-<a href=#146 id=146 data-nosnippet>146</a>                        oninput: <span class="kw">move </span>|e| pin_val.set(e.value()),
-<a href=#147 id=147 data-nosnippet>147</a>                    }
-<a href=#148 id=148 data-nosnippet>148</a>                    button { id: <span class="string">"login-submit-btn"</span>, r#type: <span class="string">"submit"</span>, class: <span class="string">"btn btn-primary btn-block"</span>, disabled: is_busy, <span class="string">"{t(cur_lang, \"loginSubmitBtn\")}" </span>}
-<a href=#149 id=149 data-nosnippet>149</a>                }
-<a href=#150 id=150 data-nosnippet>150</a>                NoPinHelpBox { lang: cur_lang, visible: <span class="kw-2">*</span>show_no_pin.read() }
-<a href=#151 id=151 data-nosnippet>151</a>            }
-<a href=#152 id=152 data-nosnippet>152</a>        }
-<a href=#153 id=153 data-nosnippet>153</a>    }
-<a href=#154 id=154 data-nosnippet>154</a>}
+<a href=#87 id=87 data-nosnippet>87</a><span class="attr">#[component]
+<a href=#88 id=88 data-nosnippet>88</a></span><span class="kw">fn </span>LoginTopBar(<span class="kw-2">mut </span>lang: Signal&lt;Lang&gt;) -&gt; Element {
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">let </span><span class="kw-2">mut </span>is_dark = use_signal(effective_is_dark_theme);
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span>cur_lang = <span class="kw-2">*</span>lang.read();
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span>cur_dark = <span class="kw-2">*</span>is_dark.read();
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">let </span>theme_icon = <span class="kw">if </span>cur_dark { <span class="string">"☀" </span>} <span class="kw">else </span>{ <span class="string">"☾" </span>};
+<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">let </span>theme_title = <span class="kw">if </span>cur_dark { t(cur_lang, <span class="string">"switchToLight"</span>) } <span class="kw">else </span>{ t(cur_lang, <span class="string">"switchToDark"</span>) };
+<a href=#94 id=94 data-nosnippet>94</a>
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="macro">rsx!</span> {
+<a href=#96 id=96 data-nosnippet>96</a>        div { class: <span class="string">"card-row"</span>,
+<a href=#97 id=97 data-nosnippet>97</a>            div { class: <span class="string">"login-brand"</span>,
+<a href=#98 id=98 data-nosnippet>98</a>                div { class: <span class="string">"brand-mark brand-mark-lg"</span>, <span class="string">"T" </span>}
+<a href=#99 id=99 data-nosnippet>99</a>                div {
+<a href=#100 id=100 data-nosnippet>100</a>                    h1 { <span class="string">"Tuner" </span>}
+<a href=#101 id=101 data-nosnippet>101</a>                    p { class: <span class="string">"muted"</span>, <span class="string">"{t(cur_lang, \"loginSubtitle\")}" </span>}
+<a href=#102 id=102 data-nosnippet>102</a>                }
+<a href=#103 id=103 data-nosnippet>103</a>            }
+<a href=#104 id=104 data-nosnippet>104</a>            div { class: <span class="string">"login-card-prefs"</span>,
+<a href=#105 id=105 data-nosnippet>105</a>                button {
+<a href=#106 id=106 data-nosnippet>106</a>                    id: <span class="string">"btn-lang"</span>,
+<a href=#107 id=107 data-nosnippet>107</a>                    class: <span class="string">"ghost-btn lang-btn"</span>,
+<a href=#108 id=108 data-nosnippet>108</a>                    r#type: <span class="string">"button"</span>,
+<a href=#109 id=109 data-nosnippet>109</a>                    title: <span class="string">"{t(cur_lang, \"langToggleTitle\")}"</span>,
+<a href=#110 id=110 data-nosnippet>110</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#111 id=111 data-nosnippet>111</a>                        <span class="kw">let </span>next = lang.peek().toggled();
+<a href=#112 id=112 data-nosnippet>112</a>                        lang.set(next);
+<a href=#113 id=113 data-nosnippet>113</a>                        persist_lang(next);
+<a href=#114 id=114 data-nosnippet>114</a>                    },
+<a href=#115 id=115 data-nosnippet>115</a>                    <span class="string">"{cur_lang.badge()}"
+<a href=#116 id=116 data-nosnippet>116</a>                </span>}
+<a href=#117 id=117 data-nosnippet>117</a>                button {
+<a href=#118 id=118 data-nosnippet>118</a>                    id: <span class="string">"btn-theme"</span>,
+<a href=#119 id=119 data-nosnippet>119</a>                    class: <span class="string">"ghost-icon-btn"</span>,
+<a href=#120 id=120 data-nosnippet>120</a>                    r#type: <span class="string">"button"</span>,
+<a href=#121 id=121 data-nosnippet>121</a>                    <span class="string">"aria-label"</span>: <span class="string">"Theme"</span>,
+<a href=#122 id=122 data-nosnippet>122</a>                    title: <span class="string">"{theme_title}"</span>,
+<a href=#123 id=123 data-nosnippet>123</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#124 id=124 data-nosnippet>124</a>                        <span class="kw">let </span>next = !<span class="kw-2">*</span>is_dark.peek();
+<a href=#125 id=125 data-nosnippet>125</a>                        is_dark.set(next);
+<a href=#126 id=126 data-nosnippet>126</a>                        apply_theme(<span class="kw">if </span>next { <span class="string">"dark" </span>} <span class="kw">else </span>{ <span class="string">"light" </span>});
+<a href=#127 id=127 data-nosnippet>127</a>                    },
+<a href=#128 id=128 data-nosnippet>128</a>                    <span class="string">"{theme_icon}"
+<a href=#129 id=129 data-nosnippet>129</a>                </span>}
+<a href=#130 id=130 data-nosnippet>130</a>            }
+<a href=#131 id=131 data-nosnippet>131</a>        }
+<a href=#132 id=132 data-nosnippet>132</a>    }
+<a href=#133 id=133 data-nosnippet>133</a>}
+<a href=#134 id=134 data-nosnippet>134</a>
+<a href=#135 id=135 data-nosnippet>135</a><span class="doccomment">/// Renders the `/dashboard/login` screen.
+<a href=#136 id=136 data-nosnippet>136</a></span><span class="attr">#[component]
+<a href=#137 id=137 data-nosnippet>137</a></span><span class="kw">pub fn </span>LoginView() -&gt; Element {
+<a href=#138 id=138 data-nosnippet>138</a>    <span class="kw">let </span>lang = use_signal(|| detect_initial_lang(<span class="prelude-val">None</span>));
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">let </span><span class="kw-2">mut </span>pin_val = use_signal(String::new);
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>error_msg = use_signal(String::new);
+<a href=#141 id=141 data-nosnippet>141</a>    <span class="kw">let </span>submitting = use_signal(|| <span class="bool-val">false</span>);
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">let </span>show_no_pin = use_signal(|| <span class="bool-val">false</span>);
+<a href=#143 id=143 data-nosnippet>143</a>
+<a href=#144 id=144 data-nosnippet>144</a>    use_hook(<span class="kw">move </span>|| spawn_login_boot(lang, error_msg, show_no_pin));
+<a href=#145 id=145 data-nosnippet>145</a>
+<a href=#146 id=146 data-nosnippet>146</a>    <span class="kw">let </span>cur_lang = <span class="kw-2">*</span>lang.read();
+<a href=#147 id=147 data-nosnippet>147</a>    <span class="kw">let </span>err_txt = error_msg.read().clone();
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="kw">let </span>err_cls = <span class="kw">if </span>err_txt.is_empty() { <span class="string">"alert alert-danger hidden" </span>} <span class="kw">else </span>{ <span class="string">"alert alert-danger" </span>};
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span>is_busy = <span class="kw-2">*</span>submitting.read();
+<a href=#150 id=150 data-nosnippet>150</a>
+<a href=#151 id=151 data-nosnippet>151</a>    <span class="macro">rsx!</span> {
+<a href=#152 id=152 data-nosnippet>152</a>        div { class: <span class="string">"login-page"</span>,
+<a href=#153 id=153 data-nosnippet>153</a>            main { class: <span class="string">"login-card"</span>, role: <span class="string">"main"</span>,
+<a href=#154 id=154 data-nosnippet>154</a>                LoginTopBar { lang }
+<a href=#155 id=155 data-nosnippet>155</a>                div { id: <span class="string">"login-error"</span>, class: <span class="string">"{err_cls}"</span>, role: <span class="string">"alert"</span>, <span class="string">"{err_txt}" </span>}
+<a href=#156 id=156 data-nosnippet>156</a>                form {
+<a href=#157 id=157 data-nosnippet>157</a>                    id: <span class="string">"pin-login-form"</span>,
+<a href=#158 id=158 data-nosnippet>158</a>                    class: <span class="string">"login-form"</span>,
+<a href=#159 id=159 data-nosnippet>159</a>                    onsubmit: <span class="kw">move </span>|ev| {
+<a href=#160 id=160 data-nosnippet>160</a>                        ev.prevent_default();
+<a href=#161 id=161 data-nosnippet>161</a>                        <span class="kw">let </span>pin = pin_val.read().clone();
+<a href=#162 id=162 data-nosnippet>162</a>                        <span class="kw">if </span>!pin.is_empty() &amp;&amp; !<span class="kw-2">*</span>submitting.peek() {
+<a href=#163 id=163 data-nosnippet>163</a>                            spawn_pin_submit(pin, lang, error_msg, submitting);
+<a href=#164 id=164 data-nosnippet>164</a>                        }
+<a href=#165 id=165 data-nosnippet>165</a>                    },
+<a href=#166 id=166 data-nosnippet>166</a>                    label { r#for: <span class="string">"pin-input"</span>, class: <span class="string">"form-label"</span>, <span class="string">"{t(cur_lang, \"loginPinLabel\")}" </span>}
+<a href=#167 id=167 data-nosnippet>167</a>                    input {
+<a href=#168 id=168 data-nosnippet>168</a>                        id: <span class="string">"pin-input"</span>,
+<a href=#169 id=169 data-nosnippet>169</a>                        r#type: <span class="string">"password"</span>,
+<a href=#170 id=170 data-nosnippet>170</a>                        autocomplete: <span class="string">"current-password"</span>,
+<a href=#171 id=171 data-nosnippet>171</a>                        placeholder: <span class="string">"{t(cur_lang, \"loginPinPh\")}"</span>,
+<a href=#172 id=172 data-nosnippet>172</a>                        required: <span class="bool-val">true</span>,
+<a href=#173 id=173 data-nosnippet>173</a>                        value: <span class="string">"{pin_val}"</span>,
+<a href=#174 id=174 data-nosnippet>174</a>                        oninput: <span class="kw">move </span>|e| pin_val.set(e.value()),
+<a href=#175 id=175 data-nosnippet>175</a>                    }
+<a href=#176 id=176 data-nosnippet>176</a>                    button { id: <span class="string">"login-submit-btn"</span>, r#type: <span class="string">"submit"</span>, class: <span class="string">"btn btn-primary btn-block"</span>, disabled: is_busy, <span class="string">"{t(cur_lang, \"loginSubmitBtn\")}" </span>}
+<a href=#177 id=177 data-nosnippet>177</a>                }
+<a href=#178 id=178 data-nosnippet>178</a>                NoPinHelpBox { lang: cur_lang, visible: <span class="kw-2">*</span>show_no_pin.read() }
+<a href=#179 id=179 data-nosnippet>179</a>            }
+<a href=#180 id=180 data-nosnippet>180</a>        }
+<a href=#181 id=181 data-nosnippet>181</a>    }
+<a href=#182 id=182 data-nosnippet>182</a>}
 </code></pre></div></section></main></body></html>

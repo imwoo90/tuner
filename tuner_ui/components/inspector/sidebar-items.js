@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["INSPECTOR_TABS"],"fn":["InspectorPanel","InspectorTabsNav"],"mod":["browser_tab","cron_tab","engines_tab","preview_tab","security_tab","tree_tab","usage_tab","vault_tab"],"struct":["InspectorTabsNavProps"]};
+window.SIDEBAR_ITEMS = {"constant":["INSPECTOR_TABS"],"fn":["InspectorPanel","InspectorTabsNav","resolve_inspector_scope_badge"],"mod":["browser_tab","cron_tab","engines_tab","preview_tab","security_tab","tree_tab","usage_tab","vault_tab"],"struct":["InspectorTabsNavProps"]};

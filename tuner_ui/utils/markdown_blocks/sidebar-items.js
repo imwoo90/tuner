@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["consume_blockquote_or_list","consume_cot_block","consume_table_block","is_table_divider","parse_code_placeholder","parse_heading","parse_list_bullet","split_table_row"]};
+window.SIDEBAR_ITEMS = {"fn":["callout_meta","consume_blockquote_or_list","consume_cot_block","consume_table_block","is_quote_line","is_table_divider","parse_callout_header","parse_code_placeholder","parse_heading","parse_list_bullet","render_blockquote_or_callout","render_quote_paragraphs","split_table_row"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["LiveTopicCard","collect_unique_active_topics","open_office_session_in_chat","short_model","start_draft_with_part"],"struct":["ActiveTopicEntry","LiveTopicCardProps"]};
+window.SIDEBAR_ITEMS = {"fn":["LiveTopicCard","collect_unique_active_topics","compute_office_counts","open_office_session_in_chat","short_model","start_draft_with_part"],"struct":["ActiveTopicEntry","LiveTopicCardProps"]};

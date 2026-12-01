@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["ProfileDeskMenuRow","ProfileSwitcher","ProfileSwitcherMenu","handle_retire_profile_click"],"struct":["ProfileDeskMenuRowProps","ProfileSwitcherMenuProps","ProfileSwitcherProps"]};
+window.SIDEBAR_ITEMS = {"fn":["ProfileDeskMenuRow","ProfileSwitcher","ProfileSwitcherMenu","handle_retire_profile_click"],"struct":["ProfileDeskMenuRowProps"]};

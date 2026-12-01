@@ -66,94 +66,104 @@
 <a href=#66 id=66 data-nosnippet>66</a>        div { id: <span class="string">"voice-transcript"</span>, class: <span class="string">"voice-transcript"</span>, <span class="string">"aria-live"</span>: <span class="string">"polite"</span>,
 <a href=#67 id=67 data-nosnippet>67</a>            <span class="kw">for </span>(idx, item) <span class="kw">in </span>turns.into_iter().enumerate() {
 <a href=#68 id=68 data-nosnippet>68</a>                <span class="kw">if </span>item.role == <span class="string">"tool" </span>{
-<a href=#69 id=69 data-nosnippet>69</a>                    div { key: <span class="string">"vturn-{idx}"</span>, class: <span class="string">"voice-cap-tool"</span>, <span class="string">"⚡ {item.text}" </span>}
-<a href=#70 id=70 data-nosnippet>70</a>                } <span class="kw">else </span>{
-<a href=#71 id=71 data-nosnippet>71</a>                    {
-<a href=#72 id=72 data-nosnippet>72</a>                        <span class="kw">let </span>is_user = item.role == <span class="string">"user"</span>;
-<a href=#73 id=73 data-nosnippet>73</a>                        <span class="kw">let </span>row_cls = <span class="kw">if </span>is_user {
-<a href=#74 id=74 data-nosnippet>74</a>                            <span class="string">"voice-cap-row voice-cap-user"
-<a href=#75 id=75 data-nosnippet>75</a>                        </span>} <span class="kw">else </span>{
-<a href=#76 id=76 data-nosnippet>76</a>                            <span class="string">"voice-cap-row voice-cap-bot"
-<a href=#77 id=77 data-nosnippet>77</a>                        </span>};
-<a href=#78 id=78 data-nosnippet>78</a>                        <span class="kw">let </span>speaker = <span class="kw">if </span>is_user {
-<a href=#79 id=79 data-nosnippet>79</a>                            <span class="macro">format!</span>(<span class="string">"🗣️ {}"</span>, t(lang, <span class="string">"voiceYouLabel"</span>))
-<a href=#80 id=80 data-nosnippet>80</a>                        } <span class="kw">else </span>{
-<a href=#81 id=81 data-nosnippet>81</a>                            <span class="macro">format!</span>(<span class="string">"🤖 {}"</span>, t(lang, <span class="string">"voiceBotLabel"</span>))
-<a href=#82 id=82 data-nosnippet>82</a>                        };
-<a href=#83 id=83 data-nosnippet>83</a>                        <span class="macro">rsx!</span> {
-<a href=#84 id=84 data-nosnippet>84</a>                            div { key: <span class="string">"vturn-{idx}"</span>, class: <span class="string">"{row_cls}"</span>,
-<a href=#85 id=85 data-nosnippet>85</a>                                span { class: <span class="string">"voice-cap-speaker"</span>, <span class="string">"{speaker}" </span>}
-<a href=#86 id=86 data-nosnippet>86</a>                                div { class: <span class="string">"voice-cap-bubble"</span>, <span class="string">"{item.text.trim()}" </span>}
-<a href=#87 id=87 data-nosnippet>87</a>                            }
-<a href=#88 id=88 data-nosnippet>88</a>                        }
-<a href=#89 id=89 data-nosnippet>89</a>                    }
-<a href=#90 id=90 data-nosnippet>90</a>                }
-<a href=#91 id=91 data-nosnippet>91</a>            }
-<a href=#92 id=92 data-nosnippet>92</a>        }
-<a href=#93 id=93 data-nosnippet>93</a>    }
-<a href=#94 id=94 data-nosnippet>94</a>}
-<a href=#95 id=95 data-nosnippet>95</a>
-<a href=#96 id=96 data-nosnippet>96</a><span class="doccomment">/// Renders `section#voice-bar` inside `#chat-pane`.
-<a href=#97 id=97 data-nosnippet>97</a></span><span class="attr">#[component]
-<a href=#98 id=98 data-nosnippet>98</a></span><span class="kw">pub fn </span>VoiceStage() -&gt; Element {
-<a href=#99 id=99 data-nosnippet>99</a>    <span class="kw">let </span><span class="kw-2">mut </span>state = use_context::&lt;AppState&gt;();
-<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">let </span>lang = <span class="kw-2">*</span>state.lang.read();
-<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>cls = <span class="kw">if </span><span class="kw-2">*</span>state.voice_open.read() { <span class="string">"voice-stage" </span>} <span class="kw">else </span>{ <span class="string">"voice-stage hidden" </span>};
-<a href=#102 id=102 data-nosnippet>102</a>
-<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>st_key = <span class="kw-2">*</span>state.voice.status_key.read();
-<a href=#104 id=104 data-nosnippet>104</a>    <span class="kw">let </span>st_mode = <span class="kw-2">*</span>state.voice.status_mode.read();
-<a href=#105 id=105 data-nosnippet>105</a>    <span class="kw">let </span>muted = <span class="kw-2">*</span>state.voice.muted.read();
-<a href=#106 id=106 data-nosnippet>106</a>    <span class="kw">let </span>mic_mode = state.voice.mic_mode.read().clone();
-<a href=#107 id=107 data-nosnippet>107</a>
-<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">let </span>is_muted_look = st_mode == <span class="string">"muted" </span>|| (mic_mode != <span class="string">"ptt" </span>&amp;&amp; muted);
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span>badge_cls = <span class="kw">if </span>st_mode == <span class="string">"thinking" </span>{
-<a href=#110 id=110 data-nosnippet>110</a>        <span class="string">"pill voice-status-pill pill-warn"
-<a href=#111 id=111 data-nosnippet>111</a>    </span>} <span class="kw">else if </span>is_muted_look {
-<a href=#112 id=112 data-nosnippet>112</a>        <span class="string">"pill voice-status-pill"
-<a href=#113 id=113 data-nosnippet>113</a>    </span>} <span class="kw">else </span>{
-<a href=#114 id=114 data-nosnippet>114</a>        <span class="string">"pill voice-status-pill pill-ok"
-<a href=#115 id=115 data-nosnippet>115</a>    </span>};
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>orb_mode = <span class="kw">if </span>is_muted_look { <span class="string">"muted" </span>} <span class="kw">else </span>{ st_mode };
+<a href=#69 id=69 data-nosnippet>69</a>                    {
+<a href=#70 id=70 data-nosnippet>70</a>                        <span class="kw">let </span>trimmed = item.text.trim_start();
+<a href=#71 id=71 data-nosnippet>71</a>                        <span class="kw">let </span>tool_txt = <span class="kw">if </span>trimmed.starts_with(<span class="string">"⚠️"</span>) || trimmed.starts_with(<span class="string">'⚡'</span>) {
+<a href=#72 id=72 data-nosnippet>72</a>                            trimmed.to_string()
+<a href=#73 id=73 data-nosnippet>73</a>                        } <span class="kw">else </span>{
+<a href=#74 id=74 data-nosnippet>74</a>                            <span class="macro">format!</span>(<span class="string">"⚡ {}"</span>, item.text)
+<a href=#75 id=75 data-nosnippet>75</a>                        };
+<a href=#76 id=76 data-nosnippet>76</a>                        <span class="macro">rsx!</span> {
+<a href=#77 id=77 data-nosnippet>77</a>                            div { key: <span class="string">"vturn-{idx}"</span>, class: <span class="string">"voice-cap-tool"</span>, <span class="string">"{tool_txt}" </span>}
+<a href=#78 id=78 data-nosnippet>78</a>                        }
+<a href=#79 id=79 data-nosnippet>79</a>                    }
+<a href=#80 id=80 data-nosnippet>80</a>                } <span class="kw">else </span>{
+<a href=#81 id=81 data-nosnippet>81</a>                    {
+<a href=#82 id=82 data-nosnippet>82</a>                        <span class="kw">let </span>is_user = item.role == <span class="string">"user"</span>;
+<a href=#83 id=83 data-nosnippet>83</a>                        <span class="kw">let </span>row_cls = <span class="kw">if </span>is_user {
+<a href=#84 id=84 data-nosnippet>84</a>                            <span class="string">"voice-cap-row voice-cap-user"
+<a href=#85 id=85 data-nosnippet>85</a>                        </span>} <span class="kw">else </span>{
+<a href=#86 id=86 data-nosnippet>86</a>                            <span class="string">"voice-cap-row voice-cap-bot"
+<a href=#87 id=87 data-nosnippet>87</a>                        </span>};
+<a href=#88 id=88 data-nosnippet>88</a>                        <span class="kw">let </span>speaker = <span class="kw">if </span>is_user {
+<a href=#89 id=89 data-nosnippet>89</a>                            <span class="macro">format!</span>(<span class="string">"🗣️ {}"</span>, t(lang, <span class="string">"voiceYouLabel"</span>))
+<a href=#90 id=90 data-nosnippet>90</a>                        } <span class="kw">else </span>{
+<a href=#91 id=91 data-nosnippet>91</a>                            <span class="macro">format!</span>(<span class="string">"🤖 {}"</span>, t(lang, <span class="string">"voiceBotLabel"</span>))
+<a href=#92 id=92 data-nosnippet>92</a>                        };
+<a href=#93 id=93 data-nosnippet>93</a>                        <span class="macro">rsx!</span> {
+<a href=#94 id=94 data-nosnippet>94</a>                            div { key: <span class="string">"vturn-{idx}"</span>, class: <span class="string">"{row_cls}"</span>,
+<a href=#95 id=95 data-nosnippet>95</a>                                span { class: <span class="string">"voice-cap-speaker"</span>, <span class="string">"{speaker}" </span>}
+<a href=#96 id=96 data-nosnippet>96</a>                                div { class: <span class="string">"voice-cap-bubble"</span>, <span class="string">"{item.text.trim()}" </span>}
+<a href=#97 id=97 data-nosnippet>97</a>                            }
+<a href=#98 id=98 data-nosnippet>98</a>                        }
+<a href=#99 id=99 data-nosnippet>99</a>                    }
+<a href=#100 id=100 data-nosnippet>100</a>                }
+<a href=#101 id=101 data-nosnippet>101</a>            }
+<a href=#102 id=102 data-nosnippet>102</a>        }
+<a href=#103 id=103 data-nosnippet>103</a>    }
+<a href=#104 id=104 data-nosnippet>104</a>}
+<a href=#105 id=105 data-nosnippet>105</a>
+<a href=#106 id=106 data-nosnippet>106</a><span class="doccomment">/// Renders `section#voice-bar` inside `#chat-pane`.
+<a href=#107 id=107 data-nosnippet>107</a></span><span class="attr">#[component]
+<a href=#108 id=108 data-nosnippet>108</a></span><span class="kw">pub fn </span>VoiceStage() -&gt; Element {
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span><span class="kw-2">mut </span>state = use_context::&lt;AppState&gt;();
+<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">let </span>lang = <span class="kw-2">*</span>state.lang.read();
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">let </span>cls = <span class="kw">if </span><span class="kw-2">*</span>state.voice_open.read() { <span class="string">"voice-stage" </span>} <span class="kw">else </span>{ <span class="string">"voice-stage hidden" </span>};
+<a href=#112 id=112 data-nosnippet>112</a>
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>st_key = <span class="kw-2">*</span>state.voice.status_key.read();
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span>st_mode = <span class="kw-2">*</span>state.voice.status_mode.read();
+<a href=#115 id=115 data-nosnippet>115</a>    <span class="kw">let </span>muted = <span class="kw-2">*</span>state.voice.muted.read();
+<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>mic_mode = state.voice.mic_mode.read().clone();
 <a href=#117 id=117 data-nosnippet>117</a>
-<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span>turns = state.voice.turns.read().clone();
-<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span>body_cls = <span class="kw">if </span>turns.is_empty() {
-<a href=#120 id=120 data-nosnippet>120</a>        <span class="string">"voice-stage-body"
-<a href=#121 id=121 data-nosnippet>121</a>    </span>} <span class="kw">else </span>{
-<a href=#122 id=122 data-nosnippet>122</a>        <span class="string">"voice-stage-body has-turns"
-<a href=#123 id=123 data-nosnippet>123</a>    </span>};
-<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">let </span>subtitle_txt = state.voice.subtitle_override.read().clone().unwrap_or_else(|| {
-<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span>hint_key = <span class="kw">if </span>mic_mode == <span class="string">"ptt" </span>{ <span class="string">"voicePttReadyHint" </span>} <span class="kw">else </span>{ <span class="string">"voiceReadyHint" </span>};
-<a href=#126 id=126 data-nosnippet>126</a>        t(lang, hint_key).to_string()
-<a href=#127 id=127 data-nosnippet>127</a>    });
-<a href=#128 id=128 data-nosnippet>128</a>
-<a href=#129 id=129 data-nosnippet>129</a>    <span class="macro">rsx!</span> {
-<a href=#130 id=130 data-nosnippet>130</a>        section { id: <span class="string">"voice-bar"</span>, class: <span class="string">"{cls}"</span>, role: <span class="string">"region"</span>, <span class="string">"aria-label"</span>: <span class="string">"Voice Desk Stage"</span>,
-<a href=#131 id=131 data-nosnippet>131</a>            VoiceStageHeader { lang, badge_cls, st_key }
-<a href=#132 id=132 data-nosnippet>132</a>            VoiceConfigPanel { lang }
-<a href=#133 id=133 data-nosnippet>133</a>            div { id: <span class="string">"voice-stage-body"</span>, class: <span class="string">"{body_cls}"</span>,
-<a href=#134 id=134 data-nosnippet>134</a>                div { id: <span class="string">"voice-orb-wrap"</span>, class: <span class="string">"voice-orb-wrap"</span>,
-<a href=#135 id=135 data-nosnippet>135</a>                    div {
-<a href=#136 id=136 data-nosnippet>136</a>                        id: <span class="string">"voice-wave"</span>,
-<a href=#137 id=137 data-nosnippet>137</a>                        class: <span class="string">"voice-orb"</span>,
-<a href=#138 id=138 data-nosnippet>138</a>                        <span class="string">"data-mode"</span>: <span class="string">"{orb_mode}"</span>,
-<a href=#139 id=139 data-nosnippet>139</a>                        onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
-<a href=#140 id=140 data-nosnippet>140</a>                            <span class="kw">if </span><span class="kw-2">*</span>state.voice_open.peek() &amp;&amp; bridge_is_playing() {
-<a href=#141 id=141 data-nosnippet>141</a>                                bridge_flush_playback();
-<a href=#142 id=142 data-nosnippet>142</a>                                state.voice.close_open_turns();
-<a href=#143 id=143 data-nosnippet>143</a>                                <span class="kw">let </span>(k, m) = state.voice.idle_state_pair();
-<a href=#144 id=144 data-nosnippet>144</a>                                state.voice.set_status(k, m);
-<a href=#145 id=145 data-nosnippet>145</a>                            }
-<a href=#146 id=146 data-nosnippet>146</a>                        },
-<a href=#147 id=147 data-nosnippet>147</a>                        div { class: <span class="string">"voice-orb-bars"</span>, span {} span {} span {} span {} }
-<a href=#148 id=148 data-nosnippet>148</a>                    }
-<a href=#149 id=149 data-nosnippet>149</a>                    div { id: <span class="string">"voice-subtitle"</span>, class: <span class="string">"voice-stage-hint muted"</span>, <span class="string">"{subtitle_txt}" </span>}
-<a href=#150 id=150 data-nosnippet>150</a>                }
-<a href=#151 id=151 data-nosnippet>151</a>                VoiceTranscriptPane { turns, lang }
-<a href=#152 id=152 data-nosnippet>152</a>            }
-<a href=#153 id=153 data-nosnippet>153</a>            VoiceTopicDeck { lang }
-<a href=#154 id=154 data-nosnippet>154</a>            VoiceDockControls { lang }
-<a href=#155 id=155 data-nosnippet>155</a>            VoicePeekSheet { lang }
-<a href=#156 id=156 data-nosnippet>156</a>        }
-<a href=#157 id=157 data-nosnippet>157</a>    }
-<a href=#158 id=158 data-nosnippet>158</a>}
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span>is_muted_look = st_mode == <span class="string">"muted" </span>|| (mic_mode != <span class="string">"ptt" </span>&amp;&amp; muted);
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span>badge_cls = <span class="kw">if </span>st_mode == <span class="string">"thinking" </span>{
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="string">"pill voice-status-pill pill-warn"
+<a href=#121 id=121 data-nosnippet>121</a>    </span>} <span class="kw">else if </span>is_muted_look {
+<a href=#122 id=122 data-nosnippet>122</a>        <span class="string">"pill voice-status-pill"
+<a href=#123 id=123 data-nosnippet>123</a>    </span>} <span class="kw">else </span>{
+<a href=#124 id=124 data-nosnippet>124</a>        <span class="string">"pill voice-status-pill pill-ok"
+<a href=#125 id=125 data-nosnippet>125</a>    </span>};
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>orb_mode = <span class="kw">if </span>is_muted_look { <span class="string">"muted" </span>} <span class="kw">else </span>{ st_mode };
+<a href=#127 id=127 data-nosnippet>127</a>
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">let </span>turns = state.voice.turns.read().clone();
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>body_cls = <span class="kw">if </span>turns.is_empty() {
+<a href=#130 id=130 data-nosnippet>130</a>        <span class="string">"voice-stage-body"
+<a href=#131 id=131 data-nosnippet>131</a>    </span>} <span class="kw">else </span>{
+<a href=#132 id=132 data-nosnippet>132</a>        <span class="string">"voice-stage-body has-turns"
+<a href=#133 id=133 data-nosnippet>133</a>    </span>};
+<a href=#134 id=134 data-nosnippet>134</a>    <span class="kw">let </span>subtitle_txt = state.voice.subtitle_override.read().clone().unwrap_or_else(|| {
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">let </span>hint_key = <span class="kw">if </span>mic_mode == <span class="string">"ptt" </span>{ <span class="string">"voicePttReadyHint" </span>} <span class="kw">else </span>{ <span class="string">"voiceReadyHint" </span>};
+<a href=#136 id=136 data-nosnippet>136</a>        t(lang, hint_key).to_string()
+<a href=#137 id=137 data-nosnippet>137</a>    });
+<a href=#138 id=138 data-nosnippet>138</a>
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="macro">rsx!</span> {
+<a href=#140 id=140 data-nosnippet>140</a>        section { id: <span class="string">"voice-bar"</span>, class: <span class="string">"{cls}"</span>, role: <span class="string">"region"</span>, <span class="string">"aria-label"</span>: <span class="string">"Voice Desk Stage"</span>,
+<a href=#141 id=141 data-nosnippet>141</a>            VoiceStageHeader { lang, badge_cls, st_key }
+<a href=#142 id=142 data-nosnippet>142</a>            VoiceConfigPanel { lang }
+<a href=#143 id=143 data-nosnippet>143</a>            div { id: <span class="string">"voice-stage-body"</span>, class: <span class="string">"{body_cls}"</span>,
+<a href=#144 id=144 data-nosnippet>144</a>                div { id: <span class="string">"voice-orb-wrap"</span>, class: <span class="string">"voice-orb-wrap"</span>,
+<a href=#145 id=145 data-nosnippet>145</a>                    div {
+<a href=#146 id=146 data-nosnippet>146</a>                        id: <span class="string">"voice-wave"</span>,
+<a href=#147 id=147 data-nosnippet>147</a>                        class: <span class="string">"voice-orb"</span>,
+<a href=#148 id=148 data-nosnippet>148</a>                        <span class="string">"data-mode"</span>: <span class="string">"{orb_mode}"</span>,
+<a href=#149 id=149 data-nosnippet>149</a>                        onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#150 id=150 data-nosnippet>150</a>                            <span class="kw">if </span><span class="kw-2">*</span>state.voice_open.peek() &amp;&amp; bridge_is_playing() {
+<a href=#151 id=151 data-nosnippet>151</a>                                bridge_flush_playback();
+<a href=#152 id=152 data-nosnippet>152</a>                                state.voice.close_open_turns();
+<a href=#153 id=153 data-nosnippet>153</a>                                <span class="kw">let </span>(k, m) = state.voice.idle_state_pair();
+<a href=#154 id=154 data-nosnippet>154</a>                                state.voice.set_status(k, m);
+<a href=#155 id=155 data-nosnippet>155</a>                            }
+<a href=#156 id=156 data-nosnippet>156</a>                        },
+<a href=#157 id=157 data-nosnippet>157</a>                        div { class: <span class="string">"voice-orb-bars"</span>, span {} span {} span {} span {} }
+<a href=#158 id=158 data-nosnippet>158</a>                    }
+<a href=#159 id=159 data-nosnippet>159</a>                    div { id: <span class="string">"voice-subtitle"</span>, class: <span class="string">"voice-stage-hint muted"</span>, <span class="string">"{subtitle_txt}" </span>}
+<a href=#160 id=160 data-nosnippet>160</a>                }
+<a href=#161 id=161 data-nosnippet>161</a>                VoiceTranscriptPane { turns, lang }
+<a href=#162 id=162 data-nosnippet>162</a>            }
+<a href=#163 id=163 data-nosnippet>163</a>            VoiceTopicDeck { lang }
+<a href=#164 id=164 data-nosnippet>164</a>            VoiceDockControls { lang }
+<a href=#165 id=165 data-nosnippet>165</a>            VoicePeekSheet { lang }
+<a href=#166 id=166 data-nosnippet>166</a>        }
+<a href=#167 id=167 data-nosnippet>167</a>    }
+<a href=#168 id=168 data-nosnippet>168</a>}
 </code></pre></div></section></main></body></html>

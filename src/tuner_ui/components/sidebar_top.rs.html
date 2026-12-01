@@ -54,67 +54,63 @@
 <a href=#54 id=54 data-nosnippet>54</a>
 <a href=#55 id=55 data-nosnippet>55</a><span class="doccomment">/// Renders the top control section of `#sidebar`.
 <a href=#56 id=56 data-nosnippet>56</a></span><span class="attr">#[component]
-<a href=#57 id=57 data-nosnippet>57</a></span><span class="kw">pub fn </span>SidebarTopSection(
-<a href=#58 id=58 data-nosnippet>58</a>    profile_menu_open: Signal&lt;bool&gt;,
-<a href=#59 id=59 data-nosnippet>59</a>    web_cnt: usize,
-<a href=#60 id=60 data-nosnippet>60</a>    tg_cnt: usize,
-<a href=#61 id=61 data-nosnippet>61</a>) -&gt; Element {
-<a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">let </span><span class="kw-2">mut </span>state = use_context::&lt;AppState&gt;();
-<a href=#63 id=63 data-nosnippet>63</a>    <span class="kw">let </span>lang = <span class="kw-2">*</span>state.lang.read();
-<a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">let </span>ws_online = <span class="kw-2">*</span>state.ws_online.read();
-<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span>is_tg = <span class="kw-2">*</span>state.transport_tab.read() == <span class="string">"tg"</span>;
-<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">let </span>tg_connected = <span class="kw-2">*</span>state.telegram_connected.read();
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">let </span>is_draft = state.active_session_key.read().is_empty();
-<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">let </span>warm_active = <span class="kw-2">*</span>state.warm_pool_active.read();
-<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">let </span>prof_slug = state.auth_me.read().profile.clone().unwrap_or_else(|| <span class="string">"default"</span>.into());
-<a href=#70 id=70 data-nosnippet>70</a>
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">let </span>ws_cls = <span class="kw">if </span>ws_online { <span class="string">"ws-dot online" </span>} <span class="kw">else </span>{ <span class="string">"ws-dot offline" </span>};
-<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">let </span>ws_title = <span class="kw">if </span>ws_online { t(lang, <span class="string">"wsConnected"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"wsReconnecting"</span>) };
-<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">let </span><span class="kw-2">mut </span>new_btn_cls = String::from(<span class="string">"ghost-btn btn-new-topic"</span>);
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">if </span>is_draft {
-<a href=#75 id=75 data-nosnippet>75</a>        new_btn_cls.push_str(<span class="string">" active"</span>);
-<a href=#76 id=76 data-nosnippet>76</a>    }
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">if </span>is_tg &amp;&amp; !tg_connected {
-<a href=#78 id=78 data-nosnippet>78</a>        new_btn_cls.push_str(<span class="string">" hidden"</span>);
-<a href=#79 id=79 data-nosnippet>79</a>    }
-<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">let </span>new_btn_txt = <span class="kw">if </span>is_tg { t(lang, <span class="string">"newTgTopicBtn"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"newTopicBtn"</span>) };
-<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">let </span>new_btn_title = <span class="kw">if </span>is_tg { t(lang, <span class="string">"newTgTopicTitle"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"newTopicTitle"</span>) };
-<a href=#82 id=82 data-nosnippet>82</a>
-<a href=#83 id=83 data-nosnippet>83</a>    <span class="macro">rsx!</span> {
-<a href=#84 id=84 data-nosnippet>84</a>        div { class: <span class="string">"sidebar-top"</span>,
-<a href=#85 id=85 data-nosnippet>85</a>            div { class: <span class="string">"brand-row"</span>,
-<a href=#86 id=86 data-nosnippet>86</a>                div { class: <span class="string">"brand-title-group"</span>,
-<a href=#87 id=87 data-nosnippet>87</a>                    span { class: <span class="string">"brand-mark"</span>, <span class="string">"T" </span>}
-<a href=#88 id=88 data-nosnippet>88</a>                    span { class: <span class="string">"brand-name"</span>, <span class="string">"Tuner" </span>}
-<a href=#89 id=89 data-nosnippet>89</a>                    span { id: <span class="string">"profile-badge"</span>, class: <span class="string">"profile-tag hidden"</span>, <span class="string">"{prof_slug}" </span>}
-<a href=#90 id=90 data-nosnippet>90</a>                    span { id: <span class="string">"ws-status"</span>, class: <span class="string">"{ws_cls}"</span>, title: <span class="string">"{ws_title}" </span>}
-<a href=#91 id=91 data-nosnippet>91</a>                }
-<a href=#92 id=92 data-nosnippet>92</a>                button {
-<a href=#93 id=93 data-nosnippet>93</a>                    id: <span class="string">"btn-new-topic"</span>,
-<a href=#94 id=94 data-nosnippet>94</a>                    class: <span class="string">"{new_btn_cls}"</span>,
-<a href=#95 id=95 data-nosnippet>95</a>                    r#type: <span class="string">"button"</span>,
-<a href=#96 id=96 data-nosnippet>96</a>                    title: <span class="string">"{new_btn_title}"</span>,
-<a href=#97 id=97 data-nosnippet>97</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
-<a href=#98 id=98 data-nosnippet>98</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
-<a href=#99 id=99 data-nosnippet>99</a>                            open_draft_mode(state).<span class="kw">await</span>;
-<a href=#100 id=100 data-nosnippet>100</a>                        });
-<a href=#101 id=101 data-nosnippet>101</a>                    },
-<a href=#102 id=102 data-nosnippet>102</a>                    <span class="string">"{new_btn_txt}"
-<a href=#103 id=103 data-nosnippet>103</a>                </span>}
-<a href=#104 id=104 data-nosnippet>104</a>            }
-<a href=#105 id=105 data-nosnippet>105</a>            ProfileSwitcher { menu_open: profile_menu_open }
-<a href=#106 id=106 data-nosnippet>106</a>            input {
-<a href=#107 id=107 data-nosnippet>107</a>                id: <span class="string">"session-search"</span>,
-<a href=#108 id=108 data-nosnippet>108</a>                class: <span class="string">"search-input"</span>,
-<a href=#109 id=109 data-nosnippet>109</a>                r#type: <span class="string">"search"</span>,
-<a href=#110 id=110 data-nosnippet>110</a>                placeholder: <span class="string">"{t(lang, \"searchPlaceholder\")}"</span>,
-<a href=#111 id=111 data-nosnippet>111</a>                autocomplete: <span class="string">"off"</span>,
-<a href=#112 id=112 data-nosnippet>112</a>                value: <span class="string">"{state.search_query}"</span>,
-<a href=#113 id=113 data-nosnippet>113</a>                oninput: <span class="kw">move </span>|e| state.search_query.set(e.value()),
-<a href=#114 id=114 data-nosnippet>114</a>            }
-<a href=#115 id=115 data-nosnippet>115</a>            TransportSegTabs { lang, is_tg, web_cnt, tg_cnt }
-<a href=#116 id=116 data-nosnippet>116</a>            span { id: <span class="string">"warm-pool-pill"</span>, class: <span class="string">"hidden"</span>, <span class="string">"{warm_active}" </span>}
-<a href=#117 id=117 data-nosnippet>117</a>        }
-<a href=#118 id=118 data-nosnippet>118</a>    }
-<a href=#119 id=119 data-nosnippet>119</a>}
+<a href=#57 id=57 data-nosnippet>57</a></span><span class="kw">pub fn </span>SidebarTopSection(web_cnt: usize, tg_cnt: usize) -&gt; Element {
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span><span class="kw-2">mut </span>state = use_context::&lt;AppState&gt;();
+<a href=#59 id=59 data-nosnippet>59</a>    <span class="kw">let </span>lang = <span class="kw-2">*</span>state.lang.read();
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="kw">let </span>ws_online = <span class="kw-2">*</span>state.ws_online.read();
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">let </span>is_tg = <span class="kw-2">*</span>state.transport_tab.read() == <span class="string">"tg"</span>;
+<a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">let </span>tg_connected = <span class="kw-2">*</span>state.telegram_connected.read();
+<a href=#63 id=63 data-nosnippet>63</a>    <span class="kw">let </span>is_draft = state.active_session_key.read().is_empty();
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">let </span>warm_active = <span class="kw-2">*</span>state.warm_pool_active.read();
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span>prof_slug = state.auth_me.read().profile.clone().unwrap_or_else(|| <span class="string">"default"</span>.into());
+<a href=#66 id=66 data-nosnippet>66</a>
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">let </span>ws_cls = <span class="kw">if </span>ws_online { <span class="string">"ws-dot online" </span>} <span class="kw">else </span>{ <span class="string">"ws-dot offline" </span>};
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">let </span>ws_title = <span class="kw">if </span>ws_online { t(lang, <span class="string">"wsConnected"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"wsReconnecting"</span>) };
+<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">let </span><span class="kw-2">mut </span>new_btn_cls = String::from(<span class="string">"ghost-btn btn-new-topic"</span>);
+<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">if </span>is_draft {
+<a href=#71 id=71 data-nosnippet>71</a>        new_btn_cls.push_str(<span class="string">" active"</span>);
+<a href=#72 id=72 data-nosnippet>72</a>    }
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">if </span>is_tg &amp;&amp; !tg_connected {
+<a href=#74 id=74 data-nosnippet>74</a>        new_btn_cls.push_str(<span class="string">" hidden"</span>);
+<a href=#75 id=75 data-nosnippet>75</a>    }
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">let </span>new_btn_txt = <span class="kw">if </span>is_tg { t(lang, <span class="string">"newTgTopicBtn"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"newTopicBtn"</span>) };
+<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">let </span>new_btn_title = <span class="kw">if </span>is_tg { t(lang, <span class="string">"newTgTopicTitle"</span>) } <span class="kw">else </span>{ t(lang, <span class="string">"newTopicTitle"</span>) };
+<a href=#78 id=78 data-nosnippet>78</a>
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="macro">rsx!</span> {
+<a href=#80 id=80 data-nosnippet>80</a>        div { class: <span class="string">"sidebar-top"</span>,
+<a href=#81 id=81 data-nosnippet>81</a>            div { class: <span class="string">"brand-row"</span>,
+<a href=#82 id=82 data-nosnippet>82</a>                div { class: <span class="string">"brand-title-group"</span>,
+<a href=#83 id=83 data-nosnippet>83</a>                    span { class: <span class="string">"brand-mark"</span>, <span class="string">"T" </span>}
+<a href=#84 id=84 data-nosnippet>84</a>                    span { class: <span class="string">"brand-name"</span>, <span class="string">"Tuner" </span>}
+<a href=#85 id=85 data-nosnippet>85</a>                    span { id: <span class="string">"profile-badge"</span>, class: <span class="string">"profile-tag hidden"</span>, <span class="string">"{prof_slug}" </span>}
+<a href=#86 id=86 data-nosnippet>86</a>                    span { id: <span class="string">"ws-status"</span>, class: <span class="string">"{ws_cls}"</span>, title: <span class="string">"{ws_title}" </span>}
+<a href=#87 id=87 data-nosnippet>87</a>                }
+<a href=#88 id=88 data-nosnippet>88</a>                button {
+<a href=#89 id=89 data-nosnippet>89</a>                    id: <span class="string">"btn-new-topic"</span>,
+<a href=#90 id=90 data-nosnippet>90</a>                    class: <span class="string">"{new_btn_cls}"</span>,
+<a href=#91 id=91 data-nosnippet>91</a>                    r#type: <span class="string">"button"</span>,
+<a href=#92 id=92 data-nosnippet>92</a>                    title: <span class="string">"{new_btn_title}"</span>,
+<a href=#93 id=93 data-nosnippet>93</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#94 id=94 data-nosnippet>94</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
+<a href=#95 id=95 data-nosnippet>95</a>                            open_draft_mode(state).<span class="kw">await</span>;
+<a href=#96 id=96 data-nosnippet>96</a>                        });
+<a href=#97 id=97 data-nosnippet>97</a>                    },
+<a href=#98 id=98 data-nosnippet>98</a>                    <span class="string">"{new_btn_txt}"
+<a href=#99 id=99 data-nosnippet>99</a>                </span>}
+<a href=#100 id=100 data-nosnippet>100</a>            }
+<a href=#101 id=101 data-nosnippet>101</a>            ProfileSwitcher {}
+<a href=#102 id=102 data-nosnippet>102</a>            input {
+<a href=#103 id=103 data-nosnippet>103</a>                id: <span class="string">"session-search"</span>,
+<a href=#104 id=104 data-nosnippet>104</a>                class: <span class="string">"search-input"</span>,
+<a href=#105 id=105 data-nosnippet>105</a>                r#type: <span class="string">"search"</span>,
+<a href=#106 id=106 data-nosnippet>106</a>                placeholder: <span class="string">"{t(lang, \"searchPlaceholder\")}"</span>,
+<a href=#107 id=107 data-nosnippet>107</a>                autocomplete: <span class="string">"off"</span>,
+<a href=#108 id=108 data-nosnippet>108</a>                value: <span class="string">"{state.search_query}"</span>,
+<a href=#109 id=109 data-nosnippet>109</a>                oninput: <span class="kw">move </span>|e| state.search_query.set(e.value()),
+<a href=#110 id=110 data-nosnippet>110</a>            }
+<a href=#111 id=111 data-nosnippet>111</a>            TransportSegTabs { lang, is_tg, web_cnt, tg_cnt }
+<a href=#112 id=112 data-nosnippet>112</a>            span { id: <span class="string">"warm-pool-pill"</span>, class: <span class="string">"hidden"</span>, <span class="string">"{warm_active}" </span>}
+<a href=#113 id=113 data-nosnippet>113</a>        }
+<a href=#114 id=114 data-nosnippet>114</a>    }
+<a href=#115 id=115 data-nosnippet>115</a>}
 </code></pre></div></section></main></body></html>

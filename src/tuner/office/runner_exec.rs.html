@@ -222,7 +222,7 @@
 <a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">let </span>_fg = <span class="kw">crate</span>::upgrade::begin_foreground_run();
 <a href=#223 id=223 data-nosnippet>223</a>
 <a href=#224 id=224 data-nosnippet>224</a>    <span class="kw">let </span><span class="prelude-val">Ok</span>((spec, rt)) = get_or_init_runtime(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>bot_id).<span class="kw">await else </span>{
-<a href=#225 id=225 data-nosnippet>225</a>        <span class="kw">let _ </span>= complete_wave_member(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sk, <span class="kw-2">&amp;</span>bot_id, <span class="kw-2">&amp;</span>[], <span class="string">""</span>).<span class="kw">await</span>;
+<a href=#225 id=225 data-nosnippet>225</a>        <span class="kw">let _ </span>= complete_wave_member(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sk, <span class="kw-2">&amp;</span>bot_id, <span class="kw-2">&amp;</span>[], <span class="string">""</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
 <a href=#226 id=226 data-nosnippet>226</a>        <span class="kw">return</span>;
 <a href=#227 id=227 data-nosnippet>227</a>    };
 <a href=#228 id=228 data-nosnippet>228</a>    <span class="kw">let </span>all_bots = registry_for(<span class="kw-2">&amp;</span>ctx).bots.read().<span class="kw">await</span>.clone();
@@ -233,7 +233,7 @@
 <a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">let </span>cursor = meta.bot_cursors.get(<span class="kw-2">&amp;</span>bot_id).copied().unwrap_or(<span class="number">0</span>);
 <a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">let </span>(read_end_seq, unseen) = collect_unseen_for_bot(<span class="kw-2">&amp;</span>ctx.tuner_home, <span class="kw-2">&amp;</span>sk, <span class="kw-2">&amp;</span>bot_id, cursor);
 <a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">if </span>unseen.is_empty() {
-<a href=#236 id=236 data-nosnippet>236</a>        <span class="kw">let _ </span>= complete_wave_member(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sk, <span class="kw-2">&amp;</span>bot_id, <span class="kw-2">&amp;</span>[], <span class="string">""</span>).<span class="kw">await</span>;
+<a href=#236 id=236 data-nosnippet>236</a>        <span class="kw">let _ </span>= complete_wave_member(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sk, <span class="kw-2">&amp;</span>bot_id, <span class="kw-2">&amp;</span>[], <span class="string">""</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
 <a href=#237 id=237 data-nosnippet>237</a>        <span class="kw">return</span>;
 <a href=#238 id=238 data-nosnippet>238</a>    }
 <a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">let </span>prompt = format_room_turn_prompt(

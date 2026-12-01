@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["LoginView","NoPinHelpBox","spawn_login_boot","spawn_pin_submit"],"struct":["NoPinHelpBoxProps"]};
+window.SIDEBAR_ITEMS = {"fn":["LoginTopBar","LoginView","NoPinHelpBox","spawn_login_boot","spawn_pin_submit"],"struct":["LoginTopBarProps","NoPinHelpBoxProps"]};

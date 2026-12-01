@@ -129,166 +129,172 @@
 <a href=#129 id=129 data-nosnippet>129</a>    </span><span class="kw">pub </span>draft: Signal&lt;DraftConfig&gt;,
 <a href=#130 id=130 data-nosnippet>130</a>    <span class="doccomment">/// Mobile sidebar open flag.
 <a href=#131 id=131 data-nosnippet>131</a>    </span><span class="kw">pub </span>sidebar_open: Signal&lt;bool&gt;,
-<a href=#132 id=132 data-nosnippet>132</a>    <span class="doccomment">/// Inspector open flag.
-<a href=#133 id=133 data-nosnippet>133</a>    </span><span class="kw">pub </span>inspector_open: Signal&lt;bool&gt;,
-<a href=#134 id=134 data-nosnippet>134</a>    <span class="doccomment">/// Mobile Inspector open flag.
-<a href=#135 id=135 data-nosnippet>135</a>    </span><span class="kw">pub </span>inspector_mobile_open: Signal&lt;bool&gt;,
-<a href=#136 id=136 data-nosnippet>136</a>    <span class="doccomment">/// Active Inspector tab.
-<a href=#137 id=137 data-nosnippet>137</a>    </span><span class="kw">pub </span>inspector_tab: Signal&lt;String&gt;,
-<a href=#138 id=138 data-nosnippet>138</a>    <span class="doccomment">/// Inspector refresh counter.
-<a href=#139 id=139 data-nosnippet>139</a>    </span><span class="kw">pub </span>inspector_refresh_seq: Signal&lt;u64&gt;,
-<a href=#140 id=140 data-nosnippet>140</a>    <span class="doccomment">/// Provider setup / OAuth / Telegram refresh counter.
-<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">pub </span>provider_setup_seq: Signal&lt;u64&gt;,
-<a href=#142 id=142 data-nosnippet>142</a>    <span class="doccomment">/// Preview file path.
-<a href=#143 id=143 data-nosnippet>143</a>    </span><span class="kw">pub </span>preview_path: Signal&lt;String&gt;,
-<a href=#144 id=144 data-nosnippet>144</a>    <span class="doccomment">/// Loaded preview result.
-<a href=#145 id=145 data-nosnippet>145</a>    </span><span class="kw">pub </span>preview_data: Signal&lt;<span class="prelude-ty">Option</span>&lt;<span class="prelude-ty">Result</span>&lt;FilePreviewDto, String&gt;&gt;&gt;,
-<a href=#146 id=146 data-nosnippet>146</a>    <span class="doccomment">/// Active HITL sessions.
-<a href=#147 id=147 data-nosnippet>147</a>    </span><span class="kw">pub </span>hitl_sessions: Signal&lt;Vec&lt;HitlSessionItemDto&gt;&gt;,
-<a href=#148 id=148 data-nosnippet>148</a>    <span class="doccomment">/// Selected HITL browser token.
-<a href=#149 id=149 data-nosnippet>149</a>    </span><span class="kw">pub </span>active_browser_token: Signal&lt;String&gt;,
-<a href=#150 id=150 data-nosnippet>150</a>    <span class="doccomment">/// Completed HITL site notice.
-<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="kw">pub </span>browser_done_site: Signal&lt;<span class="prelude-ty">Option</span>&lt;String&gt;&gt;,
-<a href=#152 id=152 data-nosnippet>152</a>    <span class="doccomment">/// HITL browser launch in-flight flag.
-<a href=#153 id=153 data-nosnippet>153</a>    </span><span class="kw">pub </span>browser_launching: Signal&lt;bool&gt;,
-<a href=#154 id=154 data-nosnippet>154</a>    <span class="doccomment">/// HITL browser launch error banner.
-<a href=#155 id=155 data-nosnippet>155</a>    </span><span class="kw">pub </span>browser_launch_error: Signal&lt;String&gt;,
-<a href=#156 id=156 data-nosnippet>156</a>    <span class="doccomment">/// Office stage open flag.
-<a href=#157 id=157 data-nosnippet>157</a>    </span><span class="kw">pub </span>office_open: Signal&lt;bool&gt;,
-<a href=#158 id=158 data-nosnippet>158</a>    <span class="doccomment">/// Voice stage open flag.
-<a href=#159 id=159 data-nosnippet>159</a>    </span><span class="kw">pub </span>voice_open: Signal&lt;bool&gt;,
-<a href=#160 id=160 data-nosnippet>160</a>    <span class="doccomment">/// Voice Desk Stage reactive state bundle.
-<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="kw">pub </span>voice: VoiceState,
-<a href=#162 id=162 data-nosnippet>162</a>    <span class="doccomment">/// Engine manager open flag.
-<a href=#163 id=163 data-nosnippet>163</a>    </span><span class="kw">pub </span>engine_manager_open: Signal&lt;bool&gt;,
-<a href=#164 id=164 data-nosnippet>164</a>    <span class="doccomment">/// Onboarding needed flag.
-<a href=#165 id=165 data-nosnippet>165</a>    </span><span class="kw">pub </span>needs_onboarding: Signal&lt;bool&gt;,
-<a href=#166 id=166 data-nosnippet>166</a>    <span class="doccomment">/// UI language.
-<a href=#167 id=167 data-nosnippet>167</a>    </span><span class="kw">pub </span>lang: Signal&lt;Lang&gt;,
-<a href=#168 id=168 data-nosnippet>168</a>    <span class="doccomment">/// Dark theme flag.
-<a href=#169 id=169 data-nosnippet>169</a>    </span><span class="kw">pub </span>is_dark: Signal&lt;bool&gt;,
-<a href=#170 id=170 data-nosnippet>170</a>    <span class="doccomment">/// Compact mobile viewport flag.
-<a href=#171 id=171 data-nosnippet>171</a>    </span><span class="kw">pub </span>is_mobile_narrow: Signal&lt;bool&gt;,
-<a href=#172 id=172 data-nosnippet>172</a>}
-<a href=#173 id=173 data-nosnippet>173</a>
-<a href=#174 id=174 data-nosnippet>174</a><span class="kw">fn </span>sig&lt;T: Default + <span class="lifetime">'static</span>&gt;() -&gt; Signal&lt;T&gt; {
-<a href=#175 id=175 data-nosnippet>175</a>    use_signal(T::default)
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="doccomment">/// Profile switcher dropdown open flag.
+<a href=#133 id=133 data-nosnippet>133</a>    </span><span class="kw">pub </span>profile_menu_open: Signal&lt;bool&gt;,
+<a href=#134 id=134 data-nosnippet>134</a>    <span class="doccomment">/// Profile switcher inline creation form flag.
+<a href=#135 id=135 data-nosnippet>135</a>    </span><span class="kw">pub </span>profile_creating: Signal&lt;bool&gt;,
+<a href=#136 id=136 data-nosnippet>136</a>    <span class="doccomment">/// Inspector open flag.
+<a href=#137 id=137 data-nosnippet>137</a>    </span><span class="kw">pub </span>inspector_open: Signal&lt;bool&gt;,
+<a href=#138 id=138 data-nosnippet>138</a>    <span class="doccomment">/// Mobile Inspector open flag.
+<a href=#139 id=139 data-nosnippet>139</a>    </span><span class="kw">pub </span>inspector_mobile_open: Signal&lt;bool&gt;,
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="doccomment">/// Active Inspector tab.
+<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">pub </span>inspector_tab: Signal&lt;String&gt;,
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="doccomment">/// Inspector refresh counter.
+<a href=#143 id=143 data-nosnippet>143</a>    </span><span class="kw">pub </span>inspector_refresh_seq: Signal&lt;u64&gt;,
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="doccomment">/// Provider setup / OAuth / Telegram refresh counter.
+<a href=#145 id=145 data-nosnippet>145</a>    </span><span class="kw">pub </span>provider_setup_seq: Signal&lt;u64&gt;,
+<a href=#146 id=146 data-nosnippet>146</a>    <span class="doccomment">/// Preview file path.
+<a href=#147 id=147 data-nosnippet>147</a>    </span><span class="kw">pub </span>preview_path: Signal&lt;String&gt;,
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="doccomment">/// Loaded preview result.
+<a href=#149 id=149 data-nosnippet>149</a>    </span><span class="kw">pub </span>preview_data: Signal&lt;<span class="prelude-ty">Option</span>&lt;<span class="prelude-ty">Result</span>&lt;FilePreviewDto, String&gt;&gt;&gt;,
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="doccomment">/// Active HITL sessions.
+<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="kw">pub </span>hitl_sessions: Signal&lt;Vec&lt;HitlSessionItemDto&gt;&gt;,
+<a href=#152 id=152 data-nosnippet>152</a>    <span class="doccomment">/// Selected HITL browser token.
+<a href=#153 id=153 data-nosnippet>153</a>    </span><span class="kw">pub </span>active_browser_token: Signal&lt;String&gt;,
+<a href=#154 id=154 data-nosnippet>154</a>    <span class="doccomment">/// Completed HITL site notice.
+<a href=#155 id=155 data-nosnippet>155</a>    </span><span class="kw">pub </span>browser_done_site: Signal&lt;<span class="prelude-ty">Option</span>&lt;String&gt;&gt;,
+<a href=#156 id=156 data-nosnippet>156</a>    <span class="doccomment">/// HITL browser launch in-flight flag.
+<a href=#157 id=157 data-nosnippet>157</a>    </span><span class="kw">pub </span>browser_launching: Signal&lt;bool&gt;,
+<a href=#158 id=158 data-nosnippet>158</a>    <span class="doccomment">/// HITL browser launch error banner.
+<a href=#159 id=159 data-nosnippet>159</a>    </span><span class="kw">pub </span>browser_launch_error: Signal&lt;String&gt;,
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="doccomment">/// Office stage open flag.
+<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="kw">pub </span>office_open: Signal&lt;bool&gt;,
+<a href=#162 id=162 data-nosnippet>162</a>    <span class="doccomment">/// Voice stage open flag.
+<a href=#163 id=163 data-nosnippet>163</a>    </span><span class="kw">pub </span>voice_open: Signal&lt;bool&gt;,
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="doccomment">/// Voice Desk Stage reactive state bundle.
+<a href=#165 id=165 data-nosnippet>165</a>    </span><span class="kw">pub </span>voice: VoiceState,
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="doccomment">/// Engine manager open flag.
+<a href=#167 id=167 data-nosnippet>167</a>    </span><span class="kw">pub </span>engine_manager_open: Signal&lt;bool&gt;,
+<a href=#168 id=168 data-nosnippet>168</a>    <span class="doccomment">/// Onboarding needed flag.
+<a href=#169 id=169 data-nosnippet>169</a>    </span><span class="kw">pub </span>needs_onboarding: Signal&lt;bool&gt;,
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="doccomment">/// UI language.
+<a href=#171 id=171 data-nosnippet>171</a>    </span><span class="kw">pub </span>lang: Signal&lt;Lang&gt;,
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="doccomment">/// Dark theme flag.
+<a href=#173 id=173 data-nosnippet>173</a>    </span><span class="kw">pub </span>is_dark: Signal&lt;bool&gt;,
+<a href=#174 id=174 data-nosnippet>174</a>    <span class="doccomment">/// Compact mobile viewport flag.
+<a href=#175 id=175 data-nosnippet>175</a>    </span><span class="kw">pub </span>is_mobile_narrow: Signal&lt;bool&gt;,
 <a href=#176 id=176 data-nosnippet>176</a>}
 <a href=#177 id=177 data-nosnippet>177</a>
-<a href=#178 id=178 data-nosnippet>178</a><span class="kw">fn </span>s_str(val: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str) -&gt; Signal&lt;String&gt; {
-<a href=#179 id=179 data-nosnippet>179</a>    use_signal(<span class="kw">move </span>|| val.to_string())
+<a href=#178 id=178 data-nosnippet>178</a><span class="kw">fn </span>sig&lt;T: Default + <span class="lifetime">'static</span>&gt;() -&gt; Signal&lt;T&gt; {
+<a href=#179 id=179 data-nosnippet>179</a>    use_signal(T::default)
 <a href=#180 id=180 data-nosnippet>180</a>}
 <a href=#181 id=181 data-nosnippet>181</a>
-<a href=#182 id=182 data-nosnippet>182</a><span class="kw">impl </span>AppState {
-<a href=#183 id=183 data-nosnippet>183</a>    <span class="doccomment">/// Initializes all reactive signals with Draft-first defaults.
-<a href=#184 id=184 data-nosnippet>184</a>    </span><span class="kw">pub fn </span>use_init() -&gt; <span class="self">Self </span>{
-<a href=#185 id=185 data-nosnippet>185</a>        <span class="self">Self </span>{
-<a href=#186 id=186 data-nosnippet>186</a>            auth_me: sig(),
-<a href=#187 id=187 data-nosnippet>187</a>            csrf_token: sig(),
-<a href=#188 id=188 data-nosnippet>188</a>            ws_online: sig(),
-<a href=#189 id=189 data-nosnippet>189</a>            active_profile: s_str(<span class="string">"default"</span>),
-<a href=#190 id=190 data-nosnippet>190</a>            office_state: sig(),
-<a href=#191 id=191 data-nosnippet>191</a>            transport_tab: s_str(<span class="string">"web"</span>),
-<a href=#192 id=192 data-nosnippet>192</a>            telegram_connected: use_signal(|| <span class="bool-val">true</span>),
-<a href=#193 id=193 data-nosnippet>193</a>            telegram_bot_username: sig(),
-<a href=#194 id=194 data-nosnippet>194</a>            sessions: sig(),
-<a href=#195 id=195 data-nosnippet>195</a>            warm_pool_active: sig(),
-<a href=#196 id=196 data-nosnippet>196</a>            active_session_key: sig(),
-<a href=#197 id=197 data-nosnippet>197</a>            show_archived: sig(),
-<a href=#198 id=198 data-nosnippet>198</a>            search_query: sig(),
-<a href=#199 id=199 data-nosnippet>199</a>            renaming_key: sig(),
-<a href=#200 id=200 data-nosnippet>200</a>            confirming_delete_key: sig(),
-<a href=#201 id=201 data-nosnippet>201</a>            prune_toast: sig(),
-<a href=#202 id=202 data-nosnippet>202</a>            messages: sig(),
-<a href=#203 id=203 data-nosnippet>203</a>            live_stream_text: sig(),
-<a href=#204 id=204 data-nosnippet>204</a>            live_bot_streams: sig(),
-<a href=#205 id=205 data-nosnippet>205</a>            ask_state: sig(),
-<a href=#206 id=206 data-nosnippet>206</a>            pending_attachments: sig(),
-<a href=#207 id=207 data-nosnippet>207</a>            composer_text: sig(),
-<a href=#208 id=208 data-nosnippet>208</a>            models_by_provider: sig(),
-<a href=#209 id=209 data-nosnippet>209</a>            slash_commands: sig(),
-<a href=#210 id=210 data-nosnippet>210</a>            ready_providers: sig(),
-<a href=#211 id=211 data-nosnippet>211</a>            draft: sig(),
-<a href=#212 id=212 data-nosnippet>212</a>            sidebar_open: sig(),
-<a href=#213 id=213 data-nosnippet>213</a>            inspector_open: sig(),
-<a href=#214 id=214 data-nosnippet>214</a>            inspector_mobile_open: sig(),
-<a href=#215 id=215 data-nosnippet>215</a>            inspector_tab: s_str(<span class="string">"preview"</span>),
-<a href=#216 id=216 data-nosnippet>216</a>            inspector_refresh_seq: sig(),
-<a href=#217 id=217 data-nosnippet>217</a>            provider_setup_seq: sig(),
-<a href=#218 id=218 data-nosnippet>218</a>            preview_path: sig(),
-<a href=#219 id=219 data-nosnippet>219</a>            preview_data: sig(),
-<a href=#220 id=220 data-nosnippet>220</a>            hitl_sessions: sig(),
-<a href=#221 id=221 data-nosnippet>221</a>            active_browser_token: sig(),
-<a href=#222 id=222 data-nosnippet>222</a>            browser_done_site: sig(),
-<a href=#223 id=223 data-nosnippet>223</a>            browser_launching: sig(),
-<a href=#224 id=224 data-nosnippet>224</a>            browser_launch_error: sig(),
-<a href=#225 id=225 data-nosnippet>225</a>            office_open: sig(),
-<a href=#226 id=226 data-nosnippet>226</a>            voice_open: sig(),
-<a href=#227 id=227 data-nosnippet>227</a>            voice: VoiceState::use_init(),
-<a href=#228 id=228 data-nosnippet>228</a>            engine_manager_open: sig(),
-<a href=#229 id=229 data-nosnippet>229</a>            needs_onboarding: sig(),
-<a href=#230 id=230 data-nosnippet>230</a>            lang: use_signal(|| detect_initial_lang(<span class="prelude-val">None</span>)),
-<a href=#231 id=231 data-nosnippet>231</a>            is_dark: use_signal(effective_is_dark_theme),
-<a href=#232 id=232 data-nosnippet>232</a>            is_mobile_narrow: use_signal(is_compact_mobile_viewport),
-<a href=#233 id=233 data-nosnippet>233</a>        }
-<a href=#234 id=234 data-nosnippet>234</a>    }
-<a href=#235 id=235 data-nosnippet>235</a>
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="doccomment">/// Returns the currently selected [`SessionSummaryDto`] if not in Draft mode.
-<a href=#237 id=237 data-nosnippet>237</a>    </span><span class="kw">pub fn </span>active_session(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;SessionSummaryDto&gt; {
-<a href=#238 id=238 data-nosnippet>238</a>        <span class="kw">let </span>key = <span class="self">self</span>.active_session_key.read();
-<a href=#239 id=239 data-nosnippet>239</a>        <span class="kw">if </span>key.is_empty() {
-<a href=#240 id=240 data-nosnippet>240</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<a href=#241 id=241 data-nosnippet>241</a>        }
-<a href=#242 id=242 data-nosnippet>242</a>        <span class="self">self</span>.sessions.read().iter().find(|s| s.session_key == <span class="kw-2">*</span>key).cloned()
-<a href=#243 id=243 data-nosnippet>243</a>    }
-<a href=#244 id=244 data-nosnippet>244</a>
-<a href=#245 id=245 data-nosnippet>245</a>    <span class="doccomment">/// Returns the active session's provider or Draft provider.
-<a href=#246 id=246 data-nosnippet>246</a>    </span><span class="kw">pub fn </span>effective_provider(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
-<a href=#247 id=247 data-nosnippet>247</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; !s.provider.is_empty() {
-<a href=#248 id=248 data-nosnippet>248</a>            <span class="kw">return </span>s.provider;
-<a href=#249 id=249 data-nosnippet>249</a>        }
-<a href=#250 id=250 data-nosnippet>250</a>        <span class="kw">let </span>d = <span class="self">self</span>.draft.read().provider.clone();
-<a href=#251 id=251 data-nosnippet>251</a>        <span class="kw">if </span>d.is_empty() { <span class="string">"antigravity"</span>.to_string() } <span class="kw">else </span>{ d }
-<a href=#252 id=252 data-nosnippet>252</a>    }
-<a href=#253 id=253 data-nosnippet>253</a>
-<a href=#254 id=254 data-nosnippet>254</a>    <span class="doccomment">/// Returns all known [`OfficeBotSpec`] entries from the latest office state.
-<a href=#255 id=255 data-nosnippet>255</a>    </span><span class="kw">pub fn </span>office_bots(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec&lt;OfficeBotSpec&gt; {
-<a href=#256 id=256 data-nosnippet>256</a>        <span class="self">self</span>.office_state.read().desks.iter().map(|d| d.bot.clone()).collect()
-<a href=#257 id=257 data-nosnippet>257</a>    }
-<a href=#258 id=258 data-nosnippet>258</a>
-<a href=#259 id=259 data-nosnippet>259</a>    <span class="doccomment">/// Finds a specific [`OfficeBotSpec`] by slug ID.
-<a href=#260 id=260 data-nosnippet>260</a>    </span><span class="kw">pub fn </span>find_bot(<span class="kw-2">&amp;</span><span class="self">self</span>, bot_id: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;OfficeBotSpec&gt; {
-<a href=#261 id=261 data-nosnippet>261</a>        <span class="self">self</span>.office_state.read().desks.iter().find(|d| d.bot.id == bot_id).map(|d| d.bot.clone())
-<a href=#262 id=262 data-nosnippet>262</a>    }
-<a href=#263 id=263 data-nosnippet>263</a>
-<a href=#264 id=264 data-nosnippet>264</a>    <span class="doccomment">/// Resolves the owner bot ID for new Web draft sessions.
-<a href=#265 id=265 data-nosnippet>265</a>    </span><span class="kw">pub fn </span>draft_owner_bot_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
-<a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">let </span>f = <span class="self">self</span>.active_profile.read().clone();
-<a href=#267 id=267 data-nosnippet>267</a>        <span class="kw">if </span>f.is_empty() || f == <span class="string">"all" </span>|| f == <span class="string">"bot_only" </span>{ <span class="string">"default"</span>.to_string() } <span class="kw">else </span>{ f }
+<a href=#182 id=182 data-nosnippet>182</a><span class="kw">fn </span>s_str(val: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str) -&gt; Signal&lt;String&gt; {
+<a href=#183 id=183 data-nosnippet>183</a>    use_signal(<span class="kw">move </span>|| val.to_string())
+<a href=#184 id=184 data-nosnippet>184</a>}
+<a href=#185 id=185 data-nosnippet>185</a>
+<a href=#186 id=186 data-nosnippet>186</a><span class="kw">impl </span>AppState {
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="doccomment">/// Initializes all reactive signals with Draft-first defaults.
+<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">pub fn </span>use_init() -&gt; <span class="self">Self </span>{
+<a href=#189 id=189 data-nosnippet>189</a>        <span class="self">Self </span>{
+<a href=#190 id=190 data-nosnippet>190</a>            auth_me: sig(),
+<a href=#191 id=191 data-nosnippet>191</a>            csrf_token: sig(),
+<a href=#192 id=192 data-nosnippet>192</a>            ws_online: sig(),
+<a href=#193 id=193 data-nosnippet>193</a>            active_profile: s_str(<span class="string">"default"</span>),
+<a href=#194 id=194 data-nosnippet>194</a>            office_state: sig(),
+<a href=#195 id=195 data-nosnippet>195</a>            transport_tab: s_str(<span class="string">"web"</span>),
+<a href=#196 id=196 data-nosnippet>196</a>            telegram_connected: use_signal(|| <span class="bool-val">true</span>),
+<a href=#197 id=197 data-nosnippet>197</a>            telegram_bot_username: sig(),
+<a href=#198 id=198 data-nosnippet>198</a>            sessions: sig(),
+<a href=#199 id=199 data-nosnippet>199</a>            warm_pool_active: sig(),
+<a href=#200 id=200 data-nosnippet>200</a>            active_session_key: sig(),
+<a href=#201 id=201 data-nosnippet>201</a>            show_archived: sig(),
+<a href=#202 id=202 data-nosnippet>202</a>            search_query: sig(),
+<a href=#203 id=203 data-nosnippet>203</a>            renaming_key: sig(),
+<a href=#204 id=204 data-nosnippet>204</a>            confirming_delete_key: sig(),
+<a href=#205 id=205 data-nosnippet>205</a>            prune_toast: sig(),
+<a href=#206 id=206 data-nosnippet>206</a>            messages: sig(),
+<a href=#207 id=207 data-nosnippet>207</a>            live_stream_text: sig(),
+<a href=#208 id=208 data-nosnippet>208</a>            live_bot_streams: sig(),
+<a href=#209 id=209 data-nosnippet>209</a>            ask_state: sig(),
+<a href=#210 id=210 data-nosnippet>210</a>            pending_attachments: sig(),
+<a href=#211 id=211 data-nosnippet>211</a>            composer_text: sig(),
+<a href=#212 id=212 data-nosnippet>212</a>            models_by_provider: sig(),
+<a href=#213 id=213 data-nosnippet>213</a>            slash_commands: sig(),
+<a href=#214 id=214 data-nosnippet>214</a>            ready_providers: sig(),
+<a href=#215 id=215 data-nosnippet>215</a>            draft: sig(),
+<a href=#216 id=216 data-nosnippet>216</a>            sidebar_open: sig(),
+<a href=#217 id=217 data-nosnippet>217</a>            profile_menu_open: sig(),
+<a href=#218 id=218 data-nosnippet>218</a>            profile_creating: sig(),
+<a href=#219 id=219 data-nosnippet>219</a>            inspector_open: sig(),
+<a href=#220 id=220 data-nosnippet>220</a>            inspector_mobile_open: sig(),
+<a href=#221 id=221 data-nosnippet>221</a>            inspector_tab: s_str(<span class="string">"preview"</span>),
+<a href=#222 id=222 data-nosnippet>222</a>            inspector_refresh_seq: sig(),
+<a href=#223 id=223 data-nosnippet>223</a>            provider_setup_seq: sig(),
+<a href=#224 id=224 data-nosnippet>224</a>            preview_path: sig(),
+<a href=#225 id=225 data-nosnippet>225</a>            preview_data: sig(),
+<a href=#226 id=226 data-nosnippet>226</a>            hitl_sessions: sig(),
+<a href=#227 id=227 data-nosnippet>227</a>            active_browser_token: sig(),
+<a href=#228 id=228 data-nosnippet>228</a>            browser_done_site: sig(),
+<a href=#229 id=229 data-nosnippet>229</a>            browser_launching: sig(),
+<a href=#230 id=230 data-nosnippet>230</a>            browser_launch_error: sig(),
+<a href=#231 id=231 data-nosnippet>231</a>            office_open: sig(),
+<a href=#232 id=232 data-nosnippet>232</a>            voice_open: sig(),
+<a href=#233 id=233 data-nosnippet>233</a>            voice: VoiceState::use_init(),
+<a href=#234 id=234 data-nosnippet>234</a>            engine_manager_open: sig(),
+<a href=#235 id=235 data-nosnippet>235</a>            needs_onboarding: sig(),
+<a href=#236 id=236 data-nosnippet>236</a>            lang: use_signal(|| detect_initial_lang(<span class="prelude-val">None</span>)),
+<a href=#237 id=237 data-nosnippet>237</a>            is_dark: use_signal(effective_is_dark_theme),
+<a href=#238 id=238 data-nosnippet>238</a>            is_mobile_narrow: use_signal(is_compact_mobile_viewport),
+<a href=#239 id=239 data-nosnippet>239</a>        }
+<a href=#240 id=240 data-nosnippet>240</a>    }
+<a href=#241 id=241 data-nosnippet>241</a>
+<a href=#242 id=242 data-nosnippet>242</a>    <span class="doccomment">/// Returns the currently selected [`SessionSummaryDto`] if not in Draft mode.
+<a href=#243 id=243 data-nosnippet>243</a>    </span><span class="kw">pub fn </span>active_session(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;SessionSummaryDto&gt; {
+<a href=#244 id=244 data-nosnippet>244</a>        <span class="kw">let </span>key = <span class="self">self</span>.active_session_key.read();
+<a href=#245 id=245 data-nosnippet>245</a>        <span class="kw">if </span>key.is_empty() {
+<a href=#246 id=246 data-nosnippet>246</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#247 id=247 data-nosnippet>247</a>        }
+<a href=#248 id=248 data-nosnippet>248</a>        <span class="self">self</span>.sessions.read().iter().find(|s| s.session_key == <span class="kw-2">*</span>key).cloned()
+<a href=#249 id=249 data-nosnippet>249</a>    }
+<a href=#250 id=250 data-nosnippet>250</a>
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="doccomment">/// Returns the active session's provider or Draft provider.
+<a href=#252 id=252 data-nosnippet>252</a>    </span><span class="kw">pub fn </span>effective_provider(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
+<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; !s.provider.is_empty() {
+<a href=#254 id=254 data-nosnippet>254</a>            <span class="kw">return </span>s.provider;
+<a href=#255 id=255 data-nosnippet>255</a>        }
+<a href=#256 id=256 data-nosnippet>256</a>        <span class="kw">let </span>d = <span class="self">self</span>.draft.read().provider.clone();
+<a href=#257 id=257 data-nosnippet>257</a>        <span class="kw">if </span>d.is_empty() { <span class="string">"antigravity"</span>.to_string() } <span class="kw">else </span>{ d }
+<a href=#258 id=258 data-nosnippet>258</a>    }
+<a href=#259 id=259 data-nosnippet>259</a>
+<a href=#260 id=260 data-nosnippet>260</a>    <span class="doccomment">/// Returns all known [`OfficeBotSpec`] entries from the latest office state.
+<a href=#261 id=261 data-nosnippet>261</a>    </span><span class="kw">pub fn </span>office_bots(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Vec&lt;OfficeBotSpec&gt; {
+<a href=#262 id=262 data-nosnippet>262</a>        <span class="self">self</span>.office_state.read().desks.iter().map(|d| d.bot.clone()).collect()
+<a href=#263 id=263 data-nosnippet>263</a>    }
+<a href=#264 id=264 data-nosnippet>264</a>
+<a href=#265 id=265 data-nosnippet>265</a>    <span class="doccomment">/// Finds a specific [`OfficeBotSpec`] by slug ID.
+<a href=#266 id=266 data-nosnippet>266</a>    </span><span class="kw">pub fn </span>find_bot(<span class="kw-2">&amp;</span><span class="self">self</span>, bot_id: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;OfficeBotSpec&gt; {
+<a href=#267 id=267 data-nosnippet>267</a>        <span class="self">self</span>.office_state.read().desks.iter().find(|d| d.bot.id == bot_id).map(|d| d.bot.clone())
 <a href=#268 id=268 data-nosnippet>268</a>    }
 <a href=#269 id=269 data-nosnippet>269</a>
-<a href=#270 id=270 data-nosnippet>270</a>    <span class="doccomment">/// Resolves the isolated profile ID used by Inspector Vault/Browser/Cron tabs.
-<a href=#271 id=271 data-nosnippet>271</a>    </span><span class="kw">pub fn </span>inspector_profile_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
+<a href=#270 id=270 data-nosnippet>270</a>    <span class="doccomment">/// Resolves the owner bot ID for new Web draft sessions.
+<a href=#271 id=271 data-nosnippet>271</a>    </span><span class="kw">pub fn </span>draft_owner_bot_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
 <a href=#272 id=272 data-nosnippet>272</a>        <span class="kw">let </span>f = <span class="self">self</span>.active_profile.read().clone();
-<a href=#273 id=273 data-nosnippet>273</a>        <span class="kw">if </span>!f.is_empty() &amp;&amp; f != <span class="string">"all" </span>{
-<a href=#274 id=274 data-nosnippet>274</a>            <span class="kw">return </span>f;
-<a href=#275 id=275 data-nosnippet>275</a>        }
-<a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; !s.owner_bot_id.is_empty() {
-<a href=#277 id=277 data-nosnippet>277</a>            <span class="kw">return </span>s.owner_bot_id;
-<a href=#278 id=278 data-nosnippet>278</a>        }
-<a href=#279 id=279 data-nosnippet>279</a>        <span class="string">"default"</span>.to_string()
-<a href=#280 id=280 data-nosnippet>280</a>    }
-<a href=#281 id=281 data-nosnippet>281</a>
-<a href=#282 id=282 data-nosnippet>282</a>    <span class="doccomment">/// Finds the preferred Telegram `chat_id` when auto-creating a Telegram topic from Draft mode.
-<a href=#283 id=283 data-nosnippet>283</a>    </span><span class="kw">pub fn </span>preferred_tg_chat_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;i64&gt; {
-<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; s.transport == <span class="string">"tg" </span>&amp;&amp; s.chat_id != <span class="number">0 </span>{
-<a href=#285 id=285 data-nosnippet>285</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(s.chat_id);
-<a href=#286 id=286 data-nosnippet>286</a>        }
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="self">self</span>.sessions
-<a href=#288 id=288 data-nosnippet>288</a>            .read()
-<a href=#289 id=289 data-nosnippet>289</a>            .iter()
-<a href=#290 id=290 data-nosnippet>290</a>            .find(|s| s.transport == <span class="string">"tg" </span>&amp;&amp; s.chat_id != <span class="number">0 </span>&amp;&amp; s.topic_id.is_some())
-<a href=#291 id=291 data-nosnippet>291</a>            .map(|s| s.chat_id)
-<a href=#292 id=292 data-nosnippet>292</a>    }
-<a href=#293 id=293 data-nosnippet>293</a>}
+<a href=#273 id=273 data-nosnippet>273</a>        <span class="kw">if </span>f.is_empty() || f == <span class="string">"all" </span>|| f == <span class="string">"bot_only" </span>{ <span class="string">"default"</span>.to_string() } <span class="kw">else </span>{ f }
+<a href=#274 id=274 data-nosnippet>274</a>    }
+<a href=#275 id=275 data-nosnippet>275</a>
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="doccomment">/// Resolves the isolated profile ID used by Inspector Vault/Browser/Cron tabs.
+<a href=#277 id=277 data-nosnippet>277</a>    </span><span class="kw">pub fn </span>inspector_profile_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; String {
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>f = <span class="self">self</span>.active_profile.read().clone();
+<a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">if </span>!f.is_empty() &amp;&amp; f != <span class="string">"all" </span>{
+<a href=#280 id=280 data-nosnippet>280</a>            <span class="kw">return </span>f;
+<a href=#281 id=281 data-nosnippet>281</a>        }
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; !s.owner_bot_id.is_empty() {
+<a href=#283 id=283 data-nosnippet>283</a>            <span class="kw">return </span>s.owner_bot_id;
+<a href=#284 id=284 data-nosnippet>284</a>        }
+<a href=#285 id=285 data-nosnippet>285</a>        <span class="string">"default"</span>.to_string()
+<a href=#286 id=286 data-nosnippet>286</a>    }
+<a href=#287 id=287 data-nosnippet>287</a>
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="doccomment">/// Finds the preferred Telegram `chat_id` when auto-creating a Telegram topic from Draft mode.
+<a href=#289 id=289 data-nosnippet>289</a>    </span><span class="kw">pub fn </span>preferred_tg_chat_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;i64&gt; {
+<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = <span class="self">self</span>.active_session() &amp;&amp; s.transport == <span class="string">"tg" </span>&amp;&amp; s.chat_id != <span class="number">0 </span>{
+<a href=#291 id=291 data-nosnippet>291</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(s.chat_id);
+<a href=#292 id=292 data-nosnippet>292</a>        }
+<a href=#293 id=293 data-nosnippet>293</a>        <span class="self">self</span>.sessions
+<a href=#294 id=294 data-nosnippet>294</a>            .read()
+<a href=#295 id=295 data-nosnippet>295</a>            .iter()
+<a href=#296 id=296 data-nosnippet>296</a>            .find(|s| s.transport == <span class="string">"tg" </span>&amp;&amp; s.chat_id != <span class="number">0 </span>&amp;&amp; s.topic_id.is_some())
+<a href=#297 id=297 data-nosnippet>297</a>            .map(|s| s.chat_id)
+<a href=#298 id=298 data-nosnippet>298</a>    }
+<a href=#299 id=299 data-nosnippet>299</a>}
 </code></pre></div></section></main></body></html>

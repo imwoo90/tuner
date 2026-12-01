@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["SessionRowActions","SessionRowItem","format_session_label","handle_delete_session_click"],"struct":["SessionRowActionsProps","SessionRowItemProps"]};
+window.SIDEBAR_ITEMS = {"fn":["SessionRowActions","SessionRowItem","format_session_label","handle_delete_session_click","participant_avatars","spawn_flag_patch"],"struct":["SessionRowActionsProps","SessionRowItemProps"]};
