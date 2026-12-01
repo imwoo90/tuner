@@ -15,14 +15,10 @@ Edit only when the user asks for behavior changes.
 
 ### Model and Provider
 
-- `provider`: `antigravity`
-- `model`: default model id
-    - `gemini-4-hydrogen` (effort: `high` | `xhigh` | `medium` | `low`) - Fast, state-of-the-art agentic model (recommended default)
-    - `gemini-pro-orchestrator` (effortless) - Hybrid Carbon planner + Hydrogen High executor for complex reasoning & orchestration
-    - `gemini-pro-orchestrator-argon` (effortless) - Hybrid Argon planner + Hydrogen High executor
-    - `gemini-4-carbon` / `gemini-4-argon` (effort: `high` | `medium` | `low`) - Direct frontier reasoning models
-    - `claude-opus-5-5` / `claude-sonnet-5-5`
-- `effort`: reasoning effort level (`low`, `medium`, `high`, `xhigh`) for compatible models
+- `provider`: default CLI engine (`antigravity`, `claude`, or `codex`)
+- `model`: default model ID for the selected provider. Never rely on memorized model lists—run `agy models` (or `python3 tools/cron_tools/cron_models.py` from the workspace) to verify live supported IDs before writing a new model slug:
+    - Antigravity examples: `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `claude-opus-5-5`, `claude-sonnet-5-5`
+- `effort`: reasoning effort level (`low`, `medium`, `high`, `xhigh`, `max`) for compatible models
 - `permission_mode`: CLI permission behavior (`bypassPermissions` or standard)
 
 ### Time and Scheduling

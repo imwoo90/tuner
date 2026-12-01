@@ -116,11 +116,23 @@ pub async fn load_sessions(mut state: AppState) {
     state.sessions.set(data.sessions);
 }
 
+thread_local! {
+    static OFFICE_REQ_SEQ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 /// Refreshes `/dashboard/api/office/state` and reconciles `active_profile` if retired.
 pub async fn refresh_office_state(mut state: AppState) {
+    let my_seq = OFFICE_REQ_SEQ.with(|c| {
+        let next = c.get().wrapping_add(1);
+        c.set(next);
+        next
+    });
     let Ok(snap) = api_get_json::<OfficeStateSnapshot>("/dashboard/api/office/state").await else {
         return;
     };
+    if OFFICE_REQ_SEQ.with(|c| c.get()) != my_seq {
+        return;
+    }
     let cur_prof = state.active_profile.peek().clone();
     if cur_prof != "all"
         && !snap.desks.is_empty()

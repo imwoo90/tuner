@@ -197,17 +197,7 @@ impl WebTransport {
     }
 
     async fn resolve_target_key(&self, envelope: &Envelope, is_broadcast: bool) -> Option<SessionKey> {
-        let has_bot = self.ctx.bot.read().await.is_some();
-        if envelope.transport == "web" {
-            if envelope.chat_id != 0 {
-                let tg_key = SessionKey::telegram(envelope.chat_id, envelope.topic_id);
-                if self.ctx.sessions.get_active(&tg_key).await.ok().flatten().is_some() {
-                    return Some(tg_key);
-                }
-            }
-            return Some(self.pick_fallback_web_key(envelope.topic_id).await);
-        }
-        if is_broadcast && has_bot {
+        if envelope.transport != "web" && is_broadcast && self.ctx.bot.read().await.is_some() {
             return None;
         }
         if envelope.chat_id != 0 {
@@ -288,7 +278,9 @@ impl Transport for WebTransport {
 
 fn attach_auth_routes(r: Router) -> Router {
     r.route("/dashboard", get(assets_http::handle_dashboard_page))
+        .route("/dashboard/", get(assets_http::handle_dashboard_page))
         .route("/dashboard/login", get(assets_http::handle_login_page))
+        .route("/dashboard/login/", get(assets_http::handle_login_page))
         .route("/dashboard/magic/:token", get(auth_http::handle_magic_exchange))
         .route("/dashboard/manifest.webmanifest", get(assets_http::handle_manifest))
         .route("/dashboard/sw.js", get(assets_http::handle_sw))

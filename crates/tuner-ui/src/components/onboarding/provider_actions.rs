@@ -87,7 +87,7 @@ pub(crate) fn spawn_install(
 pub(crate) fn spawn_login_start(
     mut state: AppState,
     prov: String,
-    web_in_web: bool,
+    (web_in_web, from_inspector): (bool, bool),
     mut busy_sig: Signal<bool>,
     mut err_sig: Signal<String>,
     reload_seq: Signal<u64>,
@@ -102,6 +102,10 @@ pub(crate) fn spawn_login_start(
             Ok(res) if res.ok() => {
                 if let Some(d) = res.json::<ProviderLoginStartResponse>() {
                     if web_in_web {
+                        if from_inspector {
+                            state.office_open.set(false);
+                            state.engine_manager_open.set(true);
+                        }
                         if let Some(hs) = d.hitl_session {
                             let tok = hs.token.clone();
                             state.hitl_sessions.set(vec![hs]);

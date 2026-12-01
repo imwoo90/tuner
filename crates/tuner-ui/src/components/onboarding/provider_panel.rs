@@ -121,6 +121,23 @@ fn PanelTopHeader(
     rsx! {}
 }
 
+#[component]
+fn PanelLoadingFallback(mode: ProviderPanelMode, wrap_id: &'static str, lang: Lang) -> Element {
+    if mode == ProviderPanelMode::InspectorTab {
+        return rsx! {
+            div { class: "inspector-loading", role: "status", "aria-live": "polite",
+                span { class: "loading-spinner", "aria-hidden": "true" }
+                span { "{t(lang, \"loadingEngines\")}" }
+            }
+        };
+    }
+    rsx! {
+        div { id: "{wrap_id}", class: "onboarding-wrap",
+            div { class: "inspector-loading", span { class: "loading-spinner" } }
+        }
+    }
+}
+
 /// Shared provider setup panel mounted inside Wizard, Engine Manager, and Inspector `engines` tab.
 #[component]
 pub fn ProviderCardsPanel(mode: ProviderPanelMode) -> Element {
@@ -134,6 +151,7 @@ pub fn ProviderCardsPanel(mode: ProviderPanelMode) -> Element {
 
     let is_wizard = mode == ProviderPanelMode::Wizard;
     let is_manager = mode == ProviderPanelMode::Manager;
+    let is_inspector = mode == ProviderPanelMode::InspectorTab;
 
     use_effect(move || {
         let _ = *state.provider_setup_seq.read();
@@ -162,19 +180,7 @@ pub fn ProviderCardsPanel(mode: ProviderPanelMode) -> Element {
     };
 
     let Some(data) = status_sig.read().clone() else {
-        if mode == ProviderPanelMode::InspectorTab {
-            return rsx! {
-                div { class: "inspector-loading", role: "status", "aria-live": "polite",
-                    span { class: "loading-spinner", "aria-hidden": "true" }
-                    span { "{t(lang, \"loadingEngines\")}" }
-                }
-            };
-        }
-        return rsx! {
-            div { id: "{wrap_id}", class: "onboarding-wrap",
-                div { class: "inspector-loading", span { class: "loading-spinner" } }
-            }
-        };
+        return rsx! { PanelLoadingFallback { mode, wrap_id, lang } };
     };
 
     let wrap_cls = if mode == ProviderPanelMode::InspectorTab { "engines-wrap" } else { "onboarding-wrap" };
@@ -195,13 +201,14 @@ pub fn ProviderCardsPanel(mode: ProviderPanelMode) -> Element {
                     key: "pcard-{p.id}",
                     prov: p,
                     show_use_btn: is_manager,
+                    from_inspector: is_inspector,
                     lang,
                     err_sig,
                     reload_seq,
                 }
             }
             if !is_wizard || data.any_ready {
-                GeminiApiCard { gem: data.gemini_api, lang, err_sig, reload_seq }
+                GeminiApiCard { gem: data.gemini_api, from_inspector: is_inspector, lang, err_sig, reload_seq }
             }
             if !is_wizard {
                 if let Some(tg) = tg_sig.read().clone() {

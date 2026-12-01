@@ -127,7 +127,21 @@ fn show_slash_help(state: AppState) {
     append_local_notice(state, md);
 }
 
-async fn apply_slash_provider(mut state: AppState, args: &str) {
+/// Opens Center `#engine-manager-card` while enforcing mutual exclusion with Office and Inspector `engines`.
+pub fn open_engine_manager(mut state: AppState) {
+    state.office_open.set(false);
+    state.engine_manager_open.set(true);
+    if *state.inspector_tab.peek() == "engines" {
+        if state.hitl_sessions.peek().is_empty() {
+            state.inspector_open.set(false);
+            state.inspector_mobile_open.set(false);
+        } else {
+            state.inspector_tab.set("browser".to_string());
+        }
+    }
+}
+
+async fn apply_slash_provider(state: AppState, args: &str) {
     let low = args.to_ascii_lowercase();
     let norm = match low.as_str() {
         "agy" | "antigravity" => Some("antigravity"),
@@ -138,12 +152,12 @@ async fn apply_slash_provider(mut state: AppState, args: &str) {
     if let Some(target) = norm {
         let ready = state.ready_providers.peek().clone();
         if !ready.is_empty() && !ready.contains(&target.to_string()) {
-            state.engine_manager_open.set(true);
+            open_engine_manager(state);
         } else {
             update_composer_config(state, Some(target.to_string()), None, None).await;
         }
     } else {
-        state.engine_manager_open.set(true);
+        open_engine_manager(state);
     }
 }
 

@@ -13,8 +13,8 @@
 
 use crate::i18n::{Lang, t};
 use crate::utils::markdown_blocks::{
-    consume_blockquote_or_list, consume_cot_block, consume_table_block, is_table_divider,
-    parse_code_placeholder, parse_heading, parse_list_bullet,
+    consume_blockquote_or_list, consume_cot_block, consume_table_block, is_quote_line,
+    is_table_divider, parse_code_placeholder, parse_heading, parse_list_bullet,
 };
 use crate::utils::markdown_inline::render_inline_with_tokens;
 use crate::utils::url::{base64_encode_utf8, decode_uri_component};
@@ -98,7 +98,7 @@ fn consume_paragraph(lines: &[&str], i: &mut usize, inline_tokens: &mut Vec<Stri
         if cur_t.is_empty()
             || parse_code_placeholder(cur_t).is_some()
             || parse_heading(cur_t).is_some()
-            || cur_t.starts_with("> ")
+            || is_quote_line(cur_t)
             || cur_t.starts_with(">!")
             || parse_list_bullet(cur_t).is_some()
         {
@@ -181,5 +181,46 @@ mod tests {
         assert!(html.contains("class=\"file-chip\" data-file-path=\"/tmp/sample.md\""));
         assert!(html.contains("copy-code-btn code-copy-btn"));
         assert!(!html.contains("<script>"));
+    }
+
+    #[test]
+    fn renders_all_five_gfm_callouts_and_bare_quote_continuity() {
+        let md = "\
+> [!NOTE]
+> First note paragraph
+>
+> Second note paragraph
+
+> [!tip] Quick inline tip
+
+> [!IMPORTANT]
+> Must-know detail
+
+> [!WARNING] Custom Warning Header
+> Watch out for <img onerror=1>
+
+> [!caution]
+> Destructive step
+
+> Plain quote para 1
+>
+> Plain quote para 2
+
+>! Hidden reasoning line";
+        let html = render_markdown(md);
+        for kind in ["note", "tip", "important", "warning", "caution"] {
+            assert!(
+                html.contains(&format!("class=\"gfm-callout gfm-callout-{kind}\"")),
+                "missing callout class for {kind}"
+            );
+        }
+        assert_eq!(html.matches("class=\"gfm-callout ").count(), 5);
+        assert!(html.contains("<svg class=\"gfm-callout-icon\" width=\"13\" height=\"13\""));
+        assert!(html.contains("<p>First note paragraph</p><p>Second note paragraph</p>"));
+        assert!(html.contains("<span>Custom Warning Header</span>"));
+        assert!(html.contains("&lt;img onerror=1&gt;"));
+        assert_eq!(html.matches("<blockquote>").count(), 1);
+        assert!(html.contains("<blockquote><p>Plain quote para 1</p><p>Plain quote para 2</p></blockquote>"));
+        assert!(html.contains("<details class=\"cot-block\">"));
     }
 }

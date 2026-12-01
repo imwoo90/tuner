@@ -42,15 +42,15 @@ CHANGES:
   --description "<text>"     Update metadata description
   --schedule "<cron-expr>"   Update execution schedule
   --timezone "<iana>"        Set per-job timezone override (e.g. 'Asia/Seoul')
-  --provider "<name>"        Set provider override ('antigravity')
-  --model "<model-id>"       Set model override (e.g. 'gemini-4-hydrogen', 'gemini-pro-orchestrator')
+  --provider "<name>"        Set provider override ('antigravity', 'claude', 'codex')
+  --model "<model-id>"       Set model override (run cron_models.py for live IDs, e.g. 'gemini-4-neon')
   --effort <lvl>             Set thinking effort level (minimal, low, medium, high, xhigh, max)
   --cli-parameters "<json>"  Set extra CLI flags as JSON array
   --quiet-start <hour>       Start of quiet hours (0-23, job won't run during this time)
   --quiet-end <hour>         End of quiet hours (0-23, exclusive)
   --chat-id <id>             Redirect delivery to this chat ID
   --topic-id <id>            Redirect delivery to this forum topic (thread) ID
-  --transport tg             Delivery transport: 'tg' (Telegram)
+  --transport <tg|web>       Delivery transport: 'tg' (Telegram) or 'web' (Web Dashboard)
   --clear-topic-id           Route to the chat's main thread instead of a topic
   --silent-on-success        Suppress the push on success (errors still delivered)
   --no-silent-on-success     Always deliver results, even on success (default)
@@ -89,12 +89,12 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--timezone", help="IANA timezone for this job (e.g. 'Asia/Seoul')")
     parser.add_argument(
         "--provider",
-        choices=["antigravity"],
+        choices=["antigravity", "claude", "codex"],
         help="Provider override for this job.",
     )
     parser.add_argument(
         "--model",
-        help="Model override for this job (e.g. 'gemini-4-hydrogen', 'gemini-pro-orchestrator').",
+        help="Model override for this job (run cron_models.py for live IDs, e.g. 'gemini-4-neon', 'gemini-4-hydrogen').",
     )
     parser.add_argument(
         "--effort",
@@ -132,8 +132,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--transport",
-        choices=["tg"],
-        help="Delivery transport: 'tg' (Telegram).",
+        choices=["tg", "web"],
+        help="Delivery transport: 'tg' (Telegram) or 'web' (Web Dashboard).",
     )
     parser.add_argument(
         "--clear-topic-id",

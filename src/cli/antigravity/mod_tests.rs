@@ -311,3 +311,38 @@ fn test_clamp_invalid_effort_and_format_pty_model_target() {
     );
 }
 
+#[test]
+fn test_neon_xhigh_orchestrator_neon_and_retired_model_auto_healing() {
+    let (n1, ne1) = AntigravityCli::resolve_cli_model_effort(Some("neon"), None);
+    assert_eq!(n1.as_deref(), Some("gemini-4-neon"));
+    assert_eq!(ne1.as_deref(), Some("high"));
+
+    let (n2, ne2) = AntigravityCli::resolve_cli_model_effort(Some("gemini-4-neon"), Some("xhigh"));
+    assert_eq!(n2.as_deref(), Some("gemini-4-neon"));
+    assert_eq!(ne2.as_deref(), Some("xhigh"));
+
+    let (on, one) = AntigravityCli::resolve_cli_model_effort(
+        Some("gemini-pro-orchestrator-neon"),
+        Some("high"),
+    );
+    assert_eq!(on.as_deref(), Some("gemini-pro-orchestrator-neon"));
+    assert_eq!(one, None);
+
+    let live_v1520 = model_spec::fallback_models();
+    let (healed_flash, eff_flash) = model_spec::resolve_cli_model_effort_with_catalog(
+        Some("gemini-3.8-flash"),
+        None,
+        Some(&live_v1520),
+    );
+    assert_eq!(healed_flash.as_deref(), Some("gemini-4-hydrogen"));
+    assert_eq!(eff_flash.as_deref(), Some("high"));
+
+    let (healed_argon, eff_argon) = model_spec::resolve_cli_model_effort_with_catalog(
+        Some("gemini-4-argon-high"),
+        None,
+        Some(&live_v1520),
+    );
+    assert_eq!(healed_argon.as_deref(), Some("gemini-4-carbon"));
+    assert_eq!(eff_argon.as_deref(), Some("high"));
+}
+

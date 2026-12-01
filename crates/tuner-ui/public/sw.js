@@ -27,7 +27,9 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/dashboard/api/") ||
     url.pathname.startsWith("/dashboard/magic/") ||
     url.pathname === "/dashboard" ||
-    url.pathname === "/dashboard/login"
+    url.pathname === "/dashboard/" ||
+    url.pathname === "/dashboard/login" ||
+    url.pathname === "/dashboard/login/"
   ) {
     return;
   }

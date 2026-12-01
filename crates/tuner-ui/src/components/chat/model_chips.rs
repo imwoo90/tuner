@@ -12,7 +12,7 @@
 
 use crate::i18n::{Lang, t, t_vars};
 use crate::state::AppState;
-use crate::state::chat_actions::update_composer_config;
+use crate::state::chat_actions::{open_engine_manager, update_composer_config};
 use dioxus::prelude::*;
 use dioxus::web::WebEventExt;
 use wasm_bindgen::JsCast;
@@ -22,7 +22,7 @@ const ALL_PROVIDERS: &[&str] = &["antigravity", "claude", "codex"];
 /// Ready-only `#sel-provider` dropdown with `__manage_engines__` trigger.
 #[component]
 pub fn ProviderSelectChip(lang: Lang, prov: String) -> Element {
-    let mut state = use_context::<AppState>();
+    let state = use_context::<AppState>();
     let narrow = *state.is_mobile_narrow.read();
     let ready = state.ready_providers.read().clone();
     let unready: Vec<&str> = ALL_PROVIDERS
@@ -54,7 +54,7 @@ pub fn ProviderSelectChip(lang: Lang, prov: String) -> Element {
                     {
                         sel.set_value(&prov_fallback);
                     }
-                    state.engine_manager_open.set(true);
+                    open_engine_manager(state);
                     return;
                 }
                 wasm_bindgen_futures::spawn_local(async move {

@@ -1769,7 +1769,7 @@ async fn test_disk_ui_wasm_etag_hotswap_traversal_and_headless_no_ui() {
     std::fs::write(&wasm_path, b"\0asm\x01\0\0\0v1").unwrap();
     filetime::set_file_mtime(&wasm_path, filetime::FileTime::from_unix_time(1_700_000_001, 100)).unwrap();
 
-    // Single-entry WASM SPA: /dashboard/login falls back to index.html when login.html is absent
+    // Single-entry WASM SPA: /dashboard/login and trailing-slash /dashboard/, /dashboard/login/ serve SPA (never 404)
     let login_spa = app
         .clone()
         .oneshot(Request::builder().uri("/dashboard/login").body(Body::empty()).unwrap())
@@ -1778,6 +1778,40 @@ async fn test_disk_ui_wasm_etag_hotswap_traversal_and_headless_no_ui() {
     assert_eq!(login_spa.status(), StatusCode::OK);
     let login_txt = String::from_utf8(to_bytes(login_spa.into_body(), 65536).await.unwrap().to_vec()).unwrap();
     assert!(login_txt.contains("SPA-V1"));
+
+    let login_slash = app
+        .clone()
+        .oneshot(Request::builder().uri("/dashboard/login/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(login_slash.status(), StatusCode::OK);
+    let login_slash_txt =
+        String::from_utf8(to_bytes(login_slash.into_body(), 65536).await.unwrap().to_vec()).unwrap();
+    assert!(login_slash_txt.contains("SPA-V1"));
+
+    let dash_slash_unauth = app
+        .clone()
+        .oneshot(Request::builder().uri("/dashboard/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(dash_slash_unauth.status(), StatusCode::SEE_OTHER);
+    assert_eq!(dash_slash_unauth.headers().get(header::LOCATION).unwrap(), "/dashboard/login");
+
+    let dash_slash_auth = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/dashboard/")
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(dash_slash_auth.status(), StatusCode::OK);
+    let dash_slash_txt =
+        String::from_utf8(to_bytes(dash_slash_auth.into_body(), 65536).await.unwrap().to_vec()).unwrap();
+    assert!(dash_slash_txt.contains("SPA-V1"));
 
     // 2. Nested .wasm asset serves application/wasm + ETag + 304 Not Modified + live hot-swap 200 OK
     let w1 = app

@@ -66,7 +66,17 @@ fn VoiceTranscriptPane(turns: Vec<VoiceTurnItem>, lang: Lang) -> Element {
         div { id: "voice-transcript", class: "voice-transcript", "aria-live": "polite",
             for (idx, item) in turns.into_iter().enumerate() {
                 if item.role == "tool" {
-                    div { key: "vturn-{idx}", class: "voice-cap-tool", "⚡ {item.text}" }
+                    {
+                        let trimmed = item.text.trim_start();
+                        let tool_txt = if trimmed.starts_with("⚠️") || trimmed.starts_with('⚡') {
+                            trimmed.to_string()
+                        } else {
+                            format!("⚡ {}", item.text)
+                        };
+                        rsx! {
+                            div { key: "vturn-{idx}", class: "voice-cap-tool", "{tool_txt}" }
+                        }
+                    }
                 } else {
                     {
                         let is_user = item.role == "user";

@@ -1,46 +1,17 @@
 # Cron Tasks
 
-This directory contains isolated task folders used by scheduled jobs.
-For cron tool commands (add/edit/remove/list), see `tools/cron_tools/RULES.md`.
+This directory contains isolated task workspaces executed by scheduled jobs.
+For cron lifecycle commands (`add` / `edit` / `remove` / `list` / `models`), always read and follow `tools/cron_tools/RULES.md`.
 
-## MANDATORY WORKFLOW: Creating Cron Jobs
+## Model Selection & Creation Rules
 
-**CRITICAL: When creating a new cron job, you MUST ALWAYS ask the user these questions:**
+1. **Never hardcode or guess model IDs**: Model catalogs evolve across CLI updates.
+2. **Inherit by default**: Prefer the active conversation's current model/effort (or omit `--model` / `--effort` so the job inherits the profile's default `config.json`).
+3. **Persona-aware UX**: Follow `.agents/rules/constraints.md`. Do not dump raw internal model slugs on non-technical users; only query and present live model IDs via `python3 tools/cron_tools/cron_models.py` when the user wants to select a specific model.
+4. **CLI Parameters**: Only pass `--cli-parameters '<json-array>'` if explicitly requested by the user.
 
-1. **Which model?** (`--model <name>`)
-   - Options:
-     - `gemini-4-hydrogen` (effort: `high` | `xhigh` | `medium` | `low`) - Fast, state-of-the-art agentic model (recommended)
-     - `gemini-pro-orchestrator` (effortless) - Hybrid Carbon planner + Hydrogen High executor for complex reasoning & orchestration
-     - `gemini-4-carbon` / `gemini-4-argon` (effort: `high` | `medium` | `low`) - Direct frontier reasoning models
-     - `claude-opus-5-5` - Claude frontier reasoning model
-     - `claude-sonnet-5-5` - Claude reasoning model
-   - Default if user doesn't specify: Use global config model
+## Rules for Task Maintenance
 
-**YOU MUST present these options to the user and wait for their answers BEFORE calling cron_add.py!**
-
-**Advanced: CLI Parameters**
-If the user explicitly requests additional CLI flags, use `--cli-parameters '<json-array>'`.
-DO NOT suggest this proactively - only use if the user asks for it.
-
-**Example conversation flow:**
-
-User: "Create a cron job to check weather every 3 minutes"
-
-You: "I'll create a cron job to check weather every 3 minutes. Let me configure the execution:
-
-**Model**: Which Antigravity model should execute this task?
-   - `gemini-4-hydrogen` (effort: `high` - recommended)
-   - `gemini-pro-orchestrator` (effortless - hybrid Carbon/Hydrogen)
-   - `gemini-4-carbon` / `gemini-4-argon` (effort: `high`)
-   - `claude-opus-5-5`
-   - `claude-sonnet-5-5`
-
-Please specify your choice, or I'll use the global config default."
-
-[Wait for user response, then call cron_add.py with appropriate flags]
-
-## Rules for Task Execution
-
-1. Avoid modifying directories directly under `cron_tasks/` except via cron tools.
-2. Read the `TASK_DESCRIPTION.md` file in the task's subdirectory to understand what the task does.
-3. If changing the code or behavior of an existing cron task, edit `cron_tasks/<task-name>/TASK_DESCRIPTION.md` to keep documentation accurate.
+1. Do not create or delete directories under `cron_tasks/` manually; use `tools/cron_tools/cron_add.py` and `cron_remove.py`.
+2. Read `cron_tasks/<task-name>/TASK_DESCRIPTION.md` to inspect a job's assignment.
+3. When updating an existing cron job's behavior, keep `cron_tasks/<task-name>/TASK_DESCRIPTION.md` synchronized.

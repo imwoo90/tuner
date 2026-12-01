@@ -126,6 +126,20 @@ pub fn is_compact_mobile_viewport() -> bool {
         .is_some_and(|w| w <= 640.0)
 }
 
+/// Returns `true` when viewport width is `<= 1023px` (slide-over sidebar/inspector drawer layout).
+pub fn is_drawer_mobile_viewport() -> bool {
+    let Some(win) = web_sys::window() else {
+        return false;
+    };
+    if let Ok(Some(mq)) = win.match_media("(max-width: 1023px)") {
+        return mq.matches();
+    }
+    win.inner_width()
+        .ok()
+        .and_then(|v| v.as_f64())
+        .is_some_and(|w| w <= 1023.0)
+}
+
 /// Copies UTF-8 text to the system clipboard via `navigator.clipboard.writeText`.
 pub fn copy_text_to_clipboard(text: &str) {
     if let Some(win) = web_sys::window() {

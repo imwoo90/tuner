@@ -153,6 +153,18 @@ const PANELS_EN: &[(&str, &str)] = &[
     ("geminiBrowserBtn", "🌐 Get Free Key (Built-in Browser)"),
     ("geminiManualSummary", "🔑 Enter or Update GEMINI_API_KEY Manually"),
     ("geminiKeyPh", "AIzaSy... (Google AI Studio API Key)"),
+    ("inspectorScopeGlobal", "Global"),
+    ("inspectorScopeSession", "Session · Global"),
+    ("confirmDeleteWebBtn", "Confirm"),
+    ("deleteWebTopicTitle", "Delete web chat (click again to confirm)"),
+    ("archiveBannerTitle", "📦 Archive · {transport} ({count})"),
+    ("emptyArchivedWeb", "No archived web chats. Click ✓ on any resolved chat to archive it."),
+    ("emptyArchivedTg", "No archived Telegram topics. Click ✓ on any resolved topic to archive it."),
+    ("officeTitleDesktop", "🏢 Live Office Board"),
+    ("officeTitleMobile", "🏢 Office"),
+    ("officeSummaryMobile", "{parts} · {topics}"),
+    ("officeBackMobile", "💬 Chat"),
+    ("officeAddProfilePill", "+ New Profile"),
 ];
 
 /// Looks up an Inspector/Onboarding English string by `key`.

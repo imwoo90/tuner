@@ -107,6 +107,36 @@ pub async fn update_desk_preview(ctx: &Arc<WebAppCtx>, sk: &str, bot_id: &str, d
     }
 }
 
+fn finish_seat_and_links(
+    live: &mut OfficeLiveState,
+    sk: &str,
+    bot_id: &str,
+    snippet: &str,
+    now_ms: i64,
+    keep_async_seat: bool,
+) {
+    if keep_async_seat {
+        live.desk_runs
+            .entry(bot_id.to_string())
+            .or_default()
+            .insert(sk.to_string(), "⏳ Waiting for background task...".to_string());
+    } else if let Some(runs) = live.desk_runs.get_mut(bot_id) {
+        runs.remove(sk);
+        if runs.is_empty() {
+            live.desk_runs.remove(bot_id);
+        }
+    }
+    for link in &mut live.links {
+        if link.session_key == sk && link.to_bot == bot_id {
+            link.in_flight = false;
+            link.updated_at_ms = now_ms;
+            if !snippet.is_empty() {
+                link.preview = snippet.to_string();
+            }
+        }
+    }
+}
+
 /// Finishes `bot_id`'s turn in `sk`, queuing `followup_mentions` until all wave siblings finish.
 pub async fn complete_wave_member(
     ctx: &Arc<WebAppCtx>,
@@ -114,6 +144,7 @@ pub async fn complete_wave_member(
     bot_id: &str,
     followup_mentions: &[String],
     reply_preview: &str,
+    keep_async_seat: bool,
 ) -> Option<Vec<(String, String)>> {
     let reg = registry_for(ctx);
     let now_ms = Utc::now().timestamp_millis();
@@ -121,21 +152,7 @@ pub async fn complete_wave_member(
     let (mut ready_next, mut settled) = (None, false);
     {
         let mut live = reg.live.lock().await;
-        if let Some(runs) = live.desk_runs.get_mut(bot_id) {
-            runs.remove(sk);
-            if runs.is_empty() {
-                live.desk_runs.remove(bot_id);
-            }
-        }
-        for link in &mut live.links {
-            if link.session_key == sk && link.to_bot == bot_id {
-                link.in_flight = false;
-                link.updated_at_ms = now_ms;
-                if !snippet.is_empty() {
-                    link.preview = snippet.clone();
-                }
-            }
-        }
+        finish_seat_and_links(&mut live, sk, bot_id, &snippet, now_ms, keep_async_seat);
         if let Some(wave) = live.waves.get_mut(sk) {
             wave.in_flight.remove(bot_id);
             for tgt in followup_mentions {

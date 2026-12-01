@@ -129,6 +129,10 @@ pub struct AppState {
     pub draft: Signal<DraftConfig>,
     /// Mobile sidebar open flag.
     pub sidebar_open: Signal<bool>,
+    /// Profile switcher dropdown open flag.
+    pub profile_menu_open: Signal<bool>,
+    /// Profile switcher inline creation form flag.
+    pub profile_creating: Signal<bool>,
     /// Inspector open flag.
     pub inspector_open: Signal<bool>,
     /// Mobile Inspector open flag.
@@ -210,6 +214,8 @@ impl AppState {
             ready_providers: sig(),
             draft: sig(),
             sidebar_open: sig(),
+            profile_menu_open: sig(),
+            profile_creating: sig(),
             inspector_open: sig(),
             inspector_mobile_open: sig(),
             inspector_tab: s_str("preview"),

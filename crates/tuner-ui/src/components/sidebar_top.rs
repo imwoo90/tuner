@@ -54,11 +54,7 @@ fn TransportSegTabs(lang: Lang, is_tg: bool, web_cnt: usize, tg_cnt: usize) -> E
 
 /// Renders the top control section of `#sidebar`.
 #[component]
-pub fn SidebarTopSection(
-    profile_menu_open: Signal<bool>,
-    web_cnt: usize,
-    tg_cnt: usize,
-) -> Element {
+pub fn SidebarTopSection(web_cnt: usize, tg_cnt: usize) -> Element {
     let mut state = use_context::<AppState>();
     let lang = *state.lang.read();
     let ws_online = *state.ws_online.read();
@@ -102,7 +98,7 @@ pub fn SidebarTopSection(
                     "{new_btn_txt}"
                 }
             }
-            ProfileSwitcher { menu_open: profile_menu_open }
+            ProfileSwitcher {}
             input {
                 id: "session-search",
                 class: "search-input",

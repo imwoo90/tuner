@@ -44,13 +44,35 @@ use dioxus::prelude::*;
 const INSPECTOR_TABS: &[(&str, &str)] = &[
     ("preview", "tabPreview"),
     ("browser", "tabBrowser"),
-    ("engines", "tabEngines"),
+    ("tree", "tabTree"),
     ("usage", "tabUsage"),
     ("cron", "tabCron"),
     ("vault", "tabVault"),
+    ("engines", "tabEngines"),
     ("security", "tabSecurity"),
-    ("tree", "tabTree"),
 ];
+
+fn resolve_inspector_scope_badge(state: &AppState, lang: Lang, active_tab: &str) -> (String, &'static str) {
+    match active_tab {
+        "engines" | "security" => (
+            t(lang, "inspectorScopeGlobal").to_string(),
+            "inspector-scope-badge global",
+        ),
+        "tree" | "usage" => (
+            t(lang, "inspectorScopeSession").to_string(),
+            "inspector-scope-badge global",
+        ),
+        _ => {
+            let prof_id = state.inspector_profile_id();
+            let avatar = state
+                .find_bot(&prof_id)
+                .map(|b| b.avatar)
+                .filter(|a| !a.is_empty())
+                .unwrap_or_else(|| if prof_id == "default" { "🤖".into() } else { "🗂️".into() });
+            (format!("{avatar} @{prof_id}"), "inspector-scope-badge")
+        }
+    }
+}
 
 #[component]
 fn InspectorTabsNav(lang: Lang, active_tab: String, has_hitl: bool) -> Element {
@@ -66,13 +88,16 @@ fn InspectorTabsNav(lang: Lang, active_tab: String, has_hitl: bool) -> Element {
                     "data-tab": "{tab_id}",
                     r#type: "button",
                     onclick: move |_| {
+                        if tab_id == "engines" {
+                            state.engine_manager_open.set(false);
+                        }
                         state.inspector_tab.set(tab_id.to_string());
                         state.inspector_open.set(true);
                         notify_inspector_refresh(state);
                     },
                     if tab_id == "browser" {
                         span { "{t(lang, i18n_key)}" }
-                        span { id: "tab-browser-dot", class: "{dot_cls}", style: "margin-left:5px;" }
+                        span { id: "tab-browser-dot", class: "{dot_cls}" }
                     } else {
                         "{t(lang, i18n_key)}"
                     }
@@ -91,6 +116,7 @@ pub fn InspectorPanel() -> Element {
     let mob_open = *state.inspector_mobile_open.read();
     let active_tab = state.inspector_tab.read().clone();
     let has_hitl = !state.hitl_sessions.read().is_empty();
+    let (scope_txt, scope_cls) = resolve_inspector_scope_badge(&state, lang, &active_tab);
 
     let mut cls = String::from("inspector");
     if !is_open {
@@ -106,7 +132,10 @@ pub fn InspectorPanel() -> Element {
     rsx! {
         aside { id: "inspector", class: "{cls}", "aria-label": "Inspector",
             div { class: "inspector-header",
-                strong { "{t(lang, \"toolsPanel\")}" }
+                div { class: "inspector-hdr-left",
+                    strong { "{t(lang, \"toolsPanel\")}" }
+                    span { id: "inspector-scope-badge", class: "{scope_cls}", "{scope_txt}" }
+                }
                 button {
                     id: "btn-close-inspector",
                     class: "ghost-icon-btn",

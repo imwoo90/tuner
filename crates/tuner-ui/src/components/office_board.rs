@@ -18,13 +18,14 @@ use crate::components::office_cards::{
 use crate::i18n::{Lang, t, t_vars};
 use crate::state::AppState;
 use crate::state::actions::refresh_office_state;
+use crate::utils::dom::{focus_by_id, is_drawer_mobile_viewport};
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 use tuner_proto::office::{ActiveCommLink, DeskStatusView};
 
 #[component]
 fn OfficeRosterBar(desks: Vec<DeskStatusView>, lang: Lang) -> Element {
-    let state = use_context::<AppState>();
+    let mut state = use_context::<AppState>();
     rsx! {
         section { class: "office-roster-bar",
             div { class: "office-roster-chips",
@@ -66,6 +67,26 @@ fn OfficeRosterBar(desks: Vec<DeskStatusView>, lang: Lang) -> Element {
                             }
                         }
                     }
+                }
+                button {
+                    id: "btn-office-add-profile",
+                    r#type: "button",
+                    class: "office-add-part-pill",
+                    title: "{t(lang, \"profileSwitcherTitle\")}",
+                    onclick: move |ev| {
+                        ev.stop_propagation();
+                        if is_drawer_mobile_viewport() {
+                            state.sidebar_open.set(true);
+                            state.inspector_mobile_open.set(false);
+                        }
+                        state.profile_menu_open.set(true);
+                        state.profile_creating.set(true);
+                        wasm_bindgen_futures::spawn_local(async move {
+                            TimeoutFuture::new(30).await;
+                            focus_by_id("inp-new-profile-name");
+                        });
+                    },
+                    "{t(lang, \"officeAddProfilePill\")}"
                 }
             }
             div { class: "office-roster-hint muted", "{t(lang, \"officeCollabHint\")}" }
@@ -148,7 +169,7 @@ fn OfficeActiveTopicsSection(active_topics: Vec<crate::components::office_cards:
 /// Renders the `#office-stage` Virtual Office Control Board.
 #[component]
 pub fn OfficeStage() -> Element {
-    let mut state = use_context::<AppState>();
+    let state = use_context::<AppState>();
     let lang = *state.lang.read();
     let is_open = *state.office_open.read();
     let snap = state.office_state.read().clone();
@@ -158,20 +179,13 @@ pub fn OfficeStage() -> Element {
             wasm_bindgen_futures::spawn_local(async move {
                 while *state.office_open.peek() {
                     refresh_office_state(state).await;
-                    TimeoutFuture::new(2_000).await;
+                    TimeoutFuture::new(800).await;
                 }
             });
         }
     });
 
     let active_topics = collect_unique_active_topics(&snap.desks);
-    let parts_str = snap.desks.len().to_string();
-    let topics_str = active_topics.len().to_string();
-    let summary_txt = t_vars(
-        lang,
-        "officeSummaryStatus",
-        &[("parts", &parts_str), ("topics", &topics_str)],
-    );
     let stage_cls = if is_open { "office-stage" } else { "office-stage hidden" };
 
     rsx! {
@@ -180,22 +194,6 @@ pub fn OfficeStage() -> Element {
             class: "{stage_cls}",
             role: "region",
             "aria-label": "Virtual Office Stage",
-            header { class: "office-stage-header",
-                div { class: "office-stage-title-wrap",
-                    span { "🏢" }
-                    strong { "{t(lang, \"officeStageTitle\")}" }
-                    span { id: "office-summary-pill", class: "pill", "{summary_txt}" }
-                }
-                div { class: "office-stage-actions",
-                    button {
-                        id: "btn-office-close",
-                        class: "ghost-btn",
-                        r#type: "button",
-                        onclick: move |_| state.office_open.set(false),
-                        "{t(lang, \"officeBackChatBtn\")}"
-                    }
-                }
-            }
             div { id: "office-floor-wrap", class: "office-floor-wrap",
                 svg { id: "office-comm-svg", class: "office-comm-svg", "aria-hidden": "true" }
                 div { id: "office-link-pills", class: "office-link-pills" }

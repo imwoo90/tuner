@@ -55,7 +55,13 @@ impl RulesSelector {
     /// Purges legacy rule files and deprecated directories from managed profile folders.
     pub fn cleanup_stale_files(&self) -> Result<usize, String> {
         let mut total_removed = 0;
-        for filename in &["CLAUDE.md", "GEMINI.md"] {
+        for filename in &[
+            "CLAUDE.md",
+            "GEMINI.md",
+            "RULES-antigravity.md",
+            "RULES-claude.md",
+            "RULES-codex.md",
+        ] {
             total_removed += self.remove_files_by_name(filename)?;
         }
 

@@ -16,8 +16,23 @@ use crate::state::AppState;
 use crate::state::actions::{load_sessions, notify_inspector_refresh, select_session};
 use crate::utils::dom::focus_by_id;
 use dioxus::prelude::*;
-use std::collections::HashMap;
-use tuner_proto::office::{DeskStatusView, OfficeBotSpec, TopicSeatView};
+use std::collections::{HashMap, HashSet};
+use tuner_proto::office::{DeskStatusView, OfficeBotSpec, OfficeStateSnapshot, TopicSeatView};
+
+/// Computes `(profile_count, unique_active_topics, unique_attention_topics)` from an office snapshot.
+pub fn compute_office_counts(snap: &OfficeStateSnapshot) -> (usize, usize, usize) {
+    let mut seen = HashSet::new();
+    let mut attn = HashSet::new();
+    for desk in &snap.desks {
+        for seat in &desk.seats {
+            seen.insert(seat.session_key.as_str());
+            if seat.needs_attention {
+                attn.insert(seat.session_key.as_str());
+            }
+        }
+    }
+    (snap.desks.len(), seen.len(), attn.len())
+}
 
 /// Aggregated active or attention-awaiting topic rendered inside `.live-topics-grid`.
 #[derive(Clone, Debug, PartialEq, Eq)]

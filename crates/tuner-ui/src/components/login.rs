@@ -13,7 +13,7 @@
 
 use crate::api::http::{api_fetch, api_mutate_json};
 use crate::i18n::{Lang, detect_initial_lang, persist_lang, t, t_vars};
-use crate::utils::dom::{query_param, replace_location};
+use crate::utils::dom::{apply_theme, effective_is_dark_theme, query_param, replace_location};
 use dioxus::prelude::*;
 use tuner_proto::dto::AuthMeResponse;
 
@@ -84,10 +84,58 @@ fn NoPinHelpBox(lang: Lang, visible: bool) -> Element {
     }
 }
 
+#[component]
+fn LoginTopBar(mut lang: Signal<Lang>) -> Element {
+    let mut is_dark = use_signal(effective_is_dark_theme);
+    let cur_lang = *lang.read();
+    let cur_dark = *is_dark.read();
+    let theme_icon = if cur_dark { "☀" } else { "☾" };
+    let theme_title = if cur_dark { t(cur_lang, "switchToLight") } else { t(cur_lang, "switchToDark") };
+
+    rsx! {
+        div { class: "card-row",
+            div { class: "login-brand",
+                div { class: "brand-mark brand-mark-lg", "T" }
+                div {
+                    h1 { "Tuner" }
+                    p { class: "muted", "{t(cur_lang, \"loginSubtitle\")}" }
+                }
+            }
+            div { class: "login-card-prefs",
+                button {
+                    id: "btn-lang",
+                    class: "ghost-btn lang-btn",
+                    r#type: "button",
+                    title: "{t(cur_lang, \"langToggleTitle\")}",
+                    onclick: move |_| {
+                        let next = lang.peek().toggled();
+                        lang.set(next);
+                        persist_lang(next);
+                    },
+                    "{cur_lang.badge()}"
+                }
+                button {
+                    id: "btn-theme",
+                    class: "ghost-icon-btn",
+                    r#type: "button",
+                    "aria-label": "Theme",
+                    title: "{theme_title}",
+                    onclick: move |_| {
+                        let next = !*is_dark.peek();
+                        is_dark.set(next);
+                        apply_theme(if next { "dark" } else { "light" });
+                    },
+                    "{theme_icon}"
+                }
+            }
+        }
+    }
+}
+
 /// Renders the `/dashboard/login` screen.
 #[component]
 pub fn LoginView() -> Element {
-    let mut lang = use_signal(|| detect_initial_lang(None));
+    let lang = use_signal(|| detect_initial_lang(None));
     let mut pin_val = use_signal(String::new);
     let error_msg = use_signal(String::new);
     let submitting = use_signal(|| false);
@@ -103,27 +151,7 @@ pub fn LoginView() -> Element {
     rsx! {
         div { class: "login-page",
             main { class: "login-card", role: "main",
-                div { class: "card-row",
-                    div { class: "login-brand",
-                        div { class: "brand-mark brand-mark-lg", "T" }
-                        div {
-                            h1 { "Tuner" }
-                            p { class: "muted", "{t(cur_lang, \"loginSubtitle\")}" }
-                        }
-                    }
-                    button {
-                        id: "btn-lang",
-                        class: "ghost-btn lang-btn",
-                        r#type: "button",
-                        title: "{t(cur_lang, \"langToggleTitle\")}",
-                        onclick: move |_| {
-                            let next = lang.peek().toggled();
-                            lang.set(next);
-                            persist_lang(next);
-                        },
-                        "{cur_lang.badge()}"
-                    }
-                }
+                LoginTopBar { lang }
                 div { id: "login-error", class: "{err_cls}", role: "alert", "{err_txt}" }
                 form {
                     id: "pin-login-form",

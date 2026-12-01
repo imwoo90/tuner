@@ -80,9 +80,8 @@ fn extract_dropped_files(ev: &DragEvent) -> Vec<web_sys::File> {
 /// Root `/dashboard` SPA workspace component.
 #[component]
 pub fn AppShell() -> Element {
-    let state = AppState::use_init();
+    let mut state = AppState::use_init();
     use_context_provider(|| state);
-    let mut profile_menu_open = use_signal(|| false);
     let mut drag_active = use_signal(|| false);
 
     use_hook(move || {
@@ -115,8 +114,9 @@ pub fn AppShell() -> Element {
             id: "app-shell",
             class: "app-shell",
             onclick: move |ev| {
-                if *profile_menu_open.peek() {
-                    profile_menu_open.set(false);
+                if *state.profile_menu_open.peek() {
+                    state.profile_menu_open.set(false);
+                    state.profile_creating.set(false);
                 }
                 let web_ev = ev.as_web_event();
                 let raw_mouse: &web_sys::MouseEvent = web_ev.unchecked_ref();
@@ -128,7 +128,7 @@ pub fn AppShell() -> Element {
                 onclick: move |_| close_mobile_drawers(state),
             }
             div { class: "workspace-grid",
-                Sidebar { profile_menu_open }
+                Sidebar {}
                 main {
                     id: "chat-pane",
                     class: "{chat_pane_cls}",

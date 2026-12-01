@@ -25,6 +25,7 @@ fn ProviderActionRow(
     authenticated: bool,
     installing: bool,
     show_use_btn: bool,
+    from_inspector: bool,
     lang: Lang,
     err_sig: Signal<String>,
     reload_seq: Signal<u64>,
@@ -64,7 +65,7 @@ fn ProviderActionRow(
                     "data-prov": "{pid}",
                     r#type: "button",
                     disabled: *login_busy.read(),
-                    onclick: move |_| spawn_login_start(state, p2.clone(), true, login_busy, err_sig, reload_seq),
+                    onclick: move |_| spawn_login_start(state, p2.clone(), (true, from_inspector), login_busy, err_sig, reload_seq),
                     "{t(lang, \"provWebInWebLoginBtn\")}"
                 }
                 button {
@@ -72,7 +73,7 @@ fn ProviderActionRow(
                     "data-prov": "{pid}",
                     r#type: "button",
                     disabled: *login_busy.read(),
-                    onclick: move |_| spawn_login_start(state, p3.clone(), false, login_busy, err_sig, reload_seq),
+                    onclick: move |_| spawn_login_start(state, p3.clone(), (false, from_inspector), login_busy, err_sig, reload_seq),
                     "{t(lang, \"provExtLoginBtn\")}"
                 }
             }
@@ -95,7 +96,7 @@ fn ProviderActionRow(
                     "data-prov": "{pid}",
                     r#type: "button",
                     disabled: *login_busy.read(),
-                    onclick: move |_| spawn_login_start(state, p5.clone(), true, login_busy, err_sig, reload_seq),
+                    onclick: move |_| spawn_login_start(state, p5.clone(), (true, from_inspector), login_busy, err_sig, reload_seq),
                     "{t(lang, \"provReloginBtn\")}"
                 }
             }
@@ -146,6 +147,7 @@ fn ProviderApiKeyDetails(
 pub fn SingleProviderCard(
     prov: ProviderCardDto,
     show_use_btn: bool,
+    from_inspector: bool,
     lang: Lang,
     err_sig: Signal<String>,
     reload_seq: Signal<u64>,
@@ -184,6 +186,7 @@ pub fn SingleProviderCard(
                 authenticated: prov.authenticated,
                 installing,
                 show_use_btn,
+                from_inspector,
                 lang,
                 err_sig,
                 reload_seq,

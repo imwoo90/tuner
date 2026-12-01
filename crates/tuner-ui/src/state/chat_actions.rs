@@ -19,7 +19,7 @@ use crate::state::AppState;
 use crate::state::actions::{
     load_sessions, notify_inspector_refresh, refresh_hitl_status, select_session,
 };
-pub use crate::state::slash_ops::{run_builtin_slash, update_composer_config};
+pub use crate::state::slash_ops::{open_engine_manager, run_builtin_slash, update_composer_config};
 use crate::utils::dom::{
     apply_theme, now_epoch_ms, post_lang_to_hitl_iframe, scroll_chat_to_bottom,
     sync_textarea_height,
@@ -28,8 +28,11 @@ use crate::utils::url::derive_auto_topic_title;
 use dioxus::prelude::*;
 use tuner_proto::dto::{ChatMessageDto, SessionSummaryDto};
 
-/// Opens a specific Inspector tab (`usage`, `cron`, `vault`, `browser`, `security`, `tree`).
+/// Opens a specific Inspector tab (`usage`, `cron`, `vault`, `browser`, `security`, `tree`, `engines`).
 pub fn open_inspector_tab(mut state: AppState, tab: &str) {
+    if tab == "engines" {
+        state.engine_manager_open.set(false);
+    }
     state.inspector_tab.set(tab.to_string());
     state.inspector_open.set(true);
     state.inspector_mobile_open.set(true);
@@ -114,19 +117,10 @@ pub fn append_local_notice(mut state: AppState, markdown: String) {
         .as_string()
         .unwrap_or_default();
     state.messages.write().push(ChatMessageDto {
-        seq: None,
-        session_id: None,
-        timestamp: ts,
-        sender: "bot".to_string(),
-        bot_id: None,
-        bot_name: None,
-        bot_avatar: None,
-        text: markdown,
-        is_success: true,
-        error: None,
-        mentioned_bots: Vec::new(),
-        mentions_owner: false,
-        files: Vec::new(),
+        seq: None, session_id: None, timestamp: ts, sender: "bot".into(),
+        bot_id: None, bot_name: None, bot_avatar: None, text: markdown,
+        is_success: true, error: None, mentioned_bots: Vec::new(),
+        mentions_owner: false, files: Vec::new(),
     });
     scroll_chat_to_bottom();
 }

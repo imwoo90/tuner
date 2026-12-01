@@ -153,6 +153,18 @@ const PANELS_KO: &[(&str, &str)] = &[
     ("geminiBrowserBtn", "🌐 내장 브라우저에서 무료 키 원클릭 발급"),
     ("geminiManualSummary", "🔑 직접 GEMINI_API_KEY 입력 · 변경"),
     ("geminiKeyPh", "AIzaSy... (Google AI Studio API Key)"),
+    ("inspectorScopeGlobal", "전역"),
+    ("inspectorScopeSession", "세션 · 전역"),
+    ("confirmDeleteWebBtn", "삭제 확인"),
+    ("deleteWebTopicTitle", "웹 대화 기록 삭제 (한 번 더 누르면 삭제)"),
+    ("archiveBannerTitle", "📦 보관함 · {transport} ({count})"),
+    ("emptyArchivedWeb", "보관된 웹 대화가 없습니다. 완료된 대화의 ✓ 버튼을 눌러 보관함으로 정리하세요."),
+    ("emptyArchivedTg", "보관된 텔레그램 토픽이 없습니다. 완료된 토픽의 ✓ 버튼을 눌러 보관함으로 정리하세요."),
+    ("officeTitleDesktop", "🏢 실시간 오피스 현황"),
+    ("officeTitleMobile", "🏢 오피스"),
+    ("officeSummaryMobile", "{parts} · {topics}건"),
+    ("officeBackMobile", "💬 대화"),
+    ("officeAddProfilePill", "+ 새 프로필"),
 ];
 
 /// Looks up an Inspector/Onboarding Korean string by `key`.

@@ -58,6 +58,7 @@ fn GeminiManualKeyDetails(
 #[component]
 pub fn GeminiApiCard(
     gem: GeminiApiStatusDto,
+    from_inspector: bool,
     lang: Lang,
     mut err_sig: Signal<String>,
     reload_seq: Signal<u64>,
@@ -96,6 +97,10 @@ pub fn GeminiApiCard(
                         wasm_bindgen_futures::spawn_local(async move {
                             match api_fetch("/dashboard/api/providers/gemini/browser", "POST", &csrf, None).await {
                                 Ok(res) if res.ok() => {
+                                    if from_inspector {
+                                        state.office_open.set(false);
+                                        state.engine_manager_open.set(true);
+                                    }
                                     if let Some(d) = res.json::<GeminiBrowserStartResponse>()
                                         && let Some(hs) = d.hitl_session
                                     {

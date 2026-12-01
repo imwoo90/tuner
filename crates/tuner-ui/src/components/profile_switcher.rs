@@ -110,12 +110,13 @@ fn ProfileDeskMenuRow(
 }
 
 #[component]
-fn ProfileSwitcherMenu(mut menu_open: Signal<bool>) -> Element {
+fn ProfileSwitcherMenu() -> Element {
     let state = use_context::<AppState>();
+    let mut menu_open = state.profile_menu_open;
+    let mut creating = state.profile_creating;
     let lang = *state.lang.read();
     let active_prof = state.active_profile.read().clone();
     let desks = state.office_state.read().desks.clone();
-    let mut creating = use_signal(|| false);
     let mut confirm_retire_id = use_signal(String::new);
 
     let menu_cls = if *menu_open.read() { "profile-switcher-menu" } else { "profile-switcher-menu hidden" };
@@ -174,8 +175,10 @@ fn ProfileSwitcherMenu(mut menu_open: Signal<bool>) -> Element {
 
 /// Top-left Multi-Profile Switcher widget inside `#sidebar`.
 #[component]
-pub fn ProfileSwitcher(menu_open: Signal<bool>) -> Element {
+pub fn ProfileSwitcher() -> Element {
     let state = use_context::<AppState>();
+    let mut menu_open = state.profile_menu_open;
+    let mut creating = state.profile_creating;
     let lang = *state.lang.read();
     let active_prof = state.active_profile.read().clone();
     let desks = state.office_state.read().desks.clone();
@@ -204,8 +207,11 @@ pub fn ProfileSwitcher(menu_open: Signal<bool>) -> Element {
                 title: "{t(lang, \"profileSwitcherTitle\")}",
                 onclick: move |ev| {
                     ev.stop_propagation();
-                    let cur = *menu_open.peek();
-                    menu_open.set(!cur);
+                    let next = !*menu_open.peek();
+                    menu_open.set(next);
+                    if !next {
+                        creating.set(false);
+                    }
                 },
                 span { id: "profile-switcher-label", class: "profile-switcher-label",
                     span { "{avatar}" }
@@ -214,7 +220,7 @@ pub fn ProfileSwitcher(menu_open: Signal<bool>) -> Element {
                 }
                 span { class: "profile-switcher-caret", "▾" }
             }
-            ProfileSwitcherMenu { menu_open }
+            ProfileSwitcherMenu {}
         }
     }
 }

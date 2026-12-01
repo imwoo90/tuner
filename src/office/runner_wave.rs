@@ -92,10 +92,9 @@ pub(crate) async fn finish_bot_turn(
             timestamp: entry.timestamp,
         })
         .await;
-    let next_wave = complete_wave_member(&ctx, &sk, &spec.id, &parsed.bots, &reply_txt).await;
-    if !is_err && has_pending_bg_task_for_bot(rt, &sid) {
-        set_async_desk_seat(&ctx, &sk, &spec.id, Some("⏳ Waiting for background task...")).await;
-    }
+    let pending_bg = !is_err && has_pending_bg_task_for_bot(rt, &sid);
+    let next_wave =
+        complete_wave_member(&ctx, &sk, &spec.id, &parsed.bots, &reply_txt, pending_bg).await;
     advance_or_halt_wave(ctx, key, next_wave).await;
 }
 

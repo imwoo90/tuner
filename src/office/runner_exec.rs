@@ -222,7 +222,7 @@ pub(crate) async fn execute_single_bot_turn(
     let _fg = crate::upgrade::begin_foreground_run();
 
     let Ok((spec, rt)) = get_or_init_runtime(&ctx, &bot_id).await else {
-        let _ = complete_wave_member(&ctx, &sk, &bot_id, &[], "").await;
+        let _ = complete_wave_member(&ctx, &sk, &bot_id, &[], "", false).await;
         return;
     };
     let all_bots = registry_for(&ctx).bots.read().await.clone();
@@ -233,7 +233,7 @@ pub(crate) async fn execute_single_bot_turn(
     let cursor = meta.bot_cursors.get(&bot_id).copied().unwrap_or(0);
     let (read_end_seq, unseen) = collect_unseen_for_bot(&ctx.tuner_home, &sk, &bot_id, cursor);
     if unseen.is_empty() {
-        let _ = complete_wave_member(&ctx, &sk, &bot_id, &[], "").await;
+        let _ = complete_wave_member(&ctx, &sk, &bot_id, &[], "", false).await;
         return;
     }
     let prompt = format_room_turn_prompt(

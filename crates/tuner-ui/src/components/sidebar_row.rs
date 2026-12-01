@@ -35,7 +35,7 @@ pub fn format_session_label(s: &SessionSummaryDto, lang: Lang) -> String {
 }
 
 fn handle_delete_session_click(mut state: AppState, sk: String, is_tg: bool) {
-    if is_tg && *state.confirming_delete_key.peek() != sk {
+    if *state.confirming_delete_key.peek() != sk {
         state.confirming_delete_key.set(sk.clone());
         wasm_bindgen_futures::spawn_local(async move {
             TimeoutFuture::new(3_500).await;
@@ -50,61 +50,72 @@ fn handle_delete_session_click(mut state: AppState, sk: String, is_tg: bool) {
     });
 }
 
+fn spawn_flag_patch(state: AppState, sk: String, field: &'static str, val: bool) {
+    wasm_bindgen_futures::spawn_local(async move {
+        patch_session_meta(state, &sk, serde_json::json!({ field: val })).await;
+    });
+}
+
 #[component]
 fn SessionRowActions(session: SessionSummaryDto, is_confirming_del: bool) -> Element {
     let mut state = use_context::<AppState>();
     let lang = *state.lang.read();
+    let is_tg = session.transport == "tg";
     let pin_cls = if session.pinned { "session-act-btn session-pin-btn pinned" } else { "session-act-btn session-pin-btn" };
     let pin_title = if session.pinned { t(lang, "unpinTopicTitle") } else { t(lang, "pinTopicTitle") };
     let arch_title = if session.archived { t(lang, "unarchiveTopicTitle") } else { t(lang, "archiveTopicTitle") };
     let arch_icon = if session.archived { "↩" } else { "✓" };
     let del_cls = if is_confirming_del { "session-del-btn confirm-del" } else { "session-del-btn" };
-    let del_title = if session.transport == "tg" { t(lang, "deleteTgTopicTitle") } else { t(lang, "deleteTopicTitle") };
-    let del_txt = if is_confirming_del { t(lang, "confirmDeleteTgBtn") } else { "×" };
+    let del_title = if is_tg { t(lang, "deleteTgTopicTitle") } else { t(lang, "deleteWebTopicTitle") };
+    let del_txt = if is_confirming_del {
+        if is_tg { t(lang, "confirmDeleteTgBtn") } else { t(lang, "confirmDeleteWebBtn") }
+    } else {
+        "×"
+    };
 
     let (sk_pin, cur_pinned) = (session.session_key.clone(), session.pinned);
     let (sk_arch, cur_archived) = (session.session_key.clone(), session.archived);
     let sk_ren = session.session_key.clone();
-    let (sk_del, is_tg) = (session.session_key, session.transport == "tg");
+    let sk_del = session.session_key;
 
     rsx! {
         div { class: "session-actions",
-            button {
-                r#type: "button",
-                class: "{pin_cls}",
-                title: "{pin_title}",
-                onclick: move |ev| {
-                    ev.stop_propagation();
-                    let sk = sk_pin.clone();
-                    wasm_bindgen_futures::spawn_local(async move {
-                        patch_session_meta(state, &sk, serde_json::json!({ "pinned": !cur_pinned })).await;
-                    });
-                },
-                "📌"
-            }
-            button {
-                r#type: "button",
-                class: "session-act-btn session-archive-btn",
-                title: "{arch_title}",
-                onclick: move |ev| {
-                    ev.stop_propagation();
-                    let sk = sk_arch.clone();
-                    wasm_bindgen_futures::spawn_local(async move {
-                        patch_session_meta(state, &sk, serde_json::json!({ "archived": !cur_archived })).await;
-                    });
-                },
-                "{arch_icon}"
-            }
-            button {
-                r#type: "button",
-                class: "session-act-btn session-rename-btn",
-                title: "{t(lang, \"renameTopicTitle\")}",
-                onclick: move |ev| {
-                    ev.stop_propagation();
-                    state.confirming_delete_key.set(String::new());
-                    state.renaming_key.set(sk_ren.clone());
-                },
-                "✎"
+            if !is_confirming_del {
+                if !cur_archived {
+                    button {
+                        r#type: "button",
+                        class: "{pin_cls}",
+                        title: "{pin_title}",
+                        onclick: move |ev| {
+                            ev.stop_propagation();
+                            spawn_flag_patch(state, sk_pin.clone(), "pinned", !cur_pinned);
+                        },
+                        "📌"
+                    }
+                }
+                button {
+                    r#type: "button",
+                    class: "session-act-btn session-archive-btn",
+                    title: "{arch_title}",
+                    onclick: move |ev| {
+                        ev.stop_propagation();
+                        spawn_flag_patch(state, sk_arch.clone(), "archived", !cur_archived);
+                    },
+                    "{arch_icon}"
+                }
+                if !cur_archived {
+                    button {
+                        r#type: "button",
+                        class: "session-act-btn session-rename-btn",
+                        title: "{t(lang, \"renameTopicTitle\")}",
+                        onclick: move |ev| {
+                            ev.stop_propagation();
+                            state.confirming_delete_key.set(String::new());
+                            state.renaming_key.set(sk_ren.clone());
+                        },
+                        "✎"
+                    }
+                }
             }
             button {
                 r#type: "button",
@@ -120,30 +131,8 @@ fn SessionRowActions(session: SessionSummaryDto, is_confirming_del: bool) -> Ele
     }
 }
 
-/// Renders a single session row inside `#session-list`.
-#[component]
-pub fn SessionRowItem(session: SessionSummaryDto) -> Element {
-    let mut state = use_context::<AppState>();
-    let lang = *state.lang.read();
-    let is_active = session.session_key == *state.active_session_key.read();
-    let is_renaming = *state.renaming_key.read() == session.session_key;
-    let is_confirming_del = session.transport == "tg" && *state.confirming_delete_key.read() == session.session_key;
-
-    let label = format_session_label(&session, lang);
-    let row_cls = if is_active { "session-row active" } else { "session-row" };
-
-    if is_renaming {
-        return rsx! {
-            RenameInputRow {
-                row_cls,
-                session_key: session.session_key,
-                orig_name: session.topic_name.unwrap_or_default(),
-                initial: label,
-            }
-        };
-    }
-
-    let avatars: String = session
+fn participant_avatars(state: &AppState, session: &SessionSummaryDto) -> String {
+    session
         .participants
         .iter()
         .filter(|p| p.as_str() != "owner")
@@ -155,7 +144,41 @@ pub fn SessionRowItem(session: SessionSummaryDto) -> Element {
                 .filter(|a| !a.is_empty())
                 .unwrap_or_else(|| if bid == "default" { "🤖".into() } else { "🧑‍💻".into() })
         })
-        .collect();
+        .collect()
+}
+
+/// Renders a single session row inside `#session-list`.
+#[component]
+pub fn SessionRowItem(session: SessionSummaryDto) -> Element {
+    let mut state = use_context::<AppState>();
+    let lang = *state.lang.read();
+    let is_active = session.session_key == *state.active_session_key.read();
+    let is_renaming = *state.renaming_key.read() == session.session_key;
+    let is_confirming_del = *state.confirming_delete_key.read() == session.session_key;
+
+    let label = format_session_label(&session, lang);
+    let rename_row_cls = if is_active { "session-row active" } else { "session-row" };
+
+    if is_renaming {
+        return rsx! {
+            RenameInputRow {
+                row_cls: rename_row_cls,
+                session_key: session.session_key,
+                orig_name: session.topic_name.unwrap_or_default(),
+                initial: label,
+            }
+        };
+    }
+
+    let mut row_cls = String::from(rename_row_cls);
+    if is_confirming_del {
+        row_cls.push_str(" confirming");
+    }
+    if session.archived {
+        row_cls.push_str(" archived");
+    }
+
+    let avatars = participant_avatars(&state, &session);
     let short_model = format_short_model(&session.model).to_string();
     let sess_select = session.clone();
     let sk_attr = session.session_key.clone();

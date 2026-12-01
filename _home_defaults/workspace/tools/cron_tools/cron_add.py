@@ -54,9 +54,10 @@ OPTIONAL:
                   If omitted, uses user_timezone from config.json.
                   If config has no user_timezone either, falls back to UTC.
 
-EXECUTION OVERRIDES (optional, override global config for this specific job):
-  --provider          CLI provider: 'antigravity' (defaults to global config)
-  --model             Model name (e.g. 'gemini-4-hydrogen', 'gemini-pro-orchestrator', 'claude-opus-5-5')
+EXECUTION OVERRIDES (optional, override profile/global config for this specific job):
+  --provider          CLI provider: 'antigravity', 'claude', or 'codex' (defaults to config)
+  --model             Model ID (omit to inherit profile default; run cron_models.py for live IDs,
+                      e.g. 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-pro-orchestrator')
   --effort            Thinking effort level: 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'
   --cli-parameters    Additional CLI flags as JSON array
 
@@ -144,13 +145,13 @@ def main() -> None:
     )
     parser.add_argument(
         "--provider",
-        choices=["antigravity"],
-        help="CLI provider for this job (defaults to antigravity).",
+        choices=["antigravity", "claude", "codex"],
+        help="CLI provider for this job (defaults to profile/global config).",
     )
     parser.add_argument(
         "--model",
-        help="Model name for this job (e.g. 'gemini-4-hydrogen', 'gemini-pro-orchestrator', 'claude-opus-5-5'). "
-        "If omitted, uses global config.",
+        help="Model ID for this job (e.g. 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-pro-orchestrator'). "
+        "Omit to inherit profile config; run cron_models.py to inspect live models.",
     )
     parser.add_argument(
         "--effort",
