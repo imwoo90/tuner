@@ -5,12 +5,12 @@ resolver = "2"
 
 [package]
 name = "tuner"
-version = "0.3.6"
+version = "0.3.7"
 edition = "2024"
 license = "Apache-2.0"
 
 [package.metadata.antigravity]
-verified_version = "1.5.20"
+verified_version = "1.5.23"
 
 [dependencies]
 tuner-proto = { path = "crates/tuner-proto" }

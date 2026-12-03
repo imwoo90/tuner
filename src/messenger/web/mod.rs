@@ -36,7 +36,7 @@
 //! - [`turn_stream`] (`turn_stream.rs`): Live `StreamEvent` pump.
 //! - [`voice_briefing`] (`voice_briefing.rs`): Batch-synthesized voice briefings.
 //! - [`voice_models`] (`voice_models.rs`): Spoken model/provider resolver.
-//! - [`voice_protocol`] (`voice_protocol.rs`): `gemini-3.8-live` codec.
+//! - [`voice_protocol`] (`voice_protocol.rs`): `gemini-4-live` codec.
 //! - [`voice_schema`] (`voice_schema.rs`): Voice tool schemas.
 //! - [`voice_tools`] (`voice_tools.rs`): Voice secretary tools.
 //! - [`voice_ws`] (`voice_ws.rs`): `/dashboard/api/voice/ws` bridge.

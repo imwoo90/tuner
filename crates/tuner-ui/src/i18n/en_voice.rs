@@ -1,7 +1,7 @@
 //! # English Voice Desk Dictionary (`i18n/en_voice.rs`)
 //!
 //! ## Overview
-//! English translations for the full-pane `gemini-3.8-live` Voice Desk Stage and audio settings.
+//! English translations for the full-pane `gemini-4-live` Voice Desk Stage and audio settings.
 //!
 //! ## Submodules
 //! None (leaf module).
@@ -13,11 +13,11 @@ use crate::i18n::scan_table;
 
 const VOICE_EN: &[(&str, &str)] = &[
     ("voiceBtn", "Voice"),
-    ("voiceBtnTitle", "Real-time Front-Desk Voice Secretary (gemini-3.8-live)"),
+    ("voiceBtnTitle", "Real-time Front-Desk Voice Secretary (gemini-4-live)"),
     ("voiceStageTitle", "Woo-Tuner Voice Desk"),
     ("voiceConnecting", "Connecting…"),
     ("voiceReconnecting", "Reconnecting…"),
-    ("voiceConnectingHint", "Connecting to Voice Desk Secretary (gemini-3.8-live)…"),
+    ("voiceConnectingHint", "Connecting to Voice Desk Secretary (gemini-4-live)…"),
     ("voiceListening", "Listening"),
     ("voiceSpeaking", "Speaking"),
     ("voiceThinking", "Working"),

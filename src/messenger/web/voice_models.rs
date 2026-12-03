@@ -45,15 +45,17 @@ fn map_spoken_model_token(raw: &str) -> String {
     if s.contains("하이드로젠") || s.contains("hydrogen") {
         return "gemini-4-hydrogen".to_string();
     }
-    if s.contains("네온") || s.contains("neon") {
-        return "gemini-4-neon".to_string();
-    }
     if s.contains("오케스트레이터") || s.contains("orchestrator") {
-        return if s.contains("아르곤") || s.contains("argon") {
+        return if s.contains("네온") || s.contains("neon") {
+            "gemini-pro-orchestrator-neon".to_string()
+        } else if s.contains("아르곤") || s.contains("argon") {
             "gemini-pro-orchestrator-argon".to_string()
         } else {
             "gemini-pro-orchestrator".to_string()
         };
+    }
+    if s.contains("네온") || s.contains("neon") {
+        return "gemini-4-neon".to_string();
     }
     if s.contains("아르곤") || s.contains("argon") {
         return "gemini-4-argon".to_string();

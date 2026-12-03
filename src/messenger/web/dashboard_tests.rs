@@ -1502,7 +1502,7 @@ async fn test_voice_desk_assistant_ws_bridge_tools_barge_in_and_resumption() {
         let mut ws1 = tokio_tungstenite::accept_async(tcp1).await.unwrap();
         let setup1: serde_json::Value =
             serde_json::from_str(&ws1.next().await.unwrap().unwrap().into_text().unwrap()).unwrap();
-        assert_eq!(setup1["setup"]["model"], "models/gemini-3.8-live");
+        assert_eq!(setup1["setup"]["model"], "models/gemini-4-live");
         assert_eq!(setup1["setup"]["generationConfig"]["speechConfig"]["languageCode"], "ko-KR");
         assert_eq!(
             setup1["setup"]["realtimeInputConfig"]["automaticActivityDetection"]["startOfSpeechSensitivity"],
@@ -1659,6 +1659,18 @@ async fn test_voice_spoken_model_resolution_and_parallel_batch_briefing() {
     .unwrap();
     assert_eq!(p2, "claude");
     assert!(m2.contains("sonnet"));
+
+    let (p3, m3, _) = super::voice_models::resolve_spoken_model_spec(
+        &ctx,
+        "antigravity",
+        None,
+        Some("오케스트레이터 네온"),
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(p3, "antigravity");
+    assert_eq!(m3, "gemini-pro-orchestrator-neon");
 
     // 2. configure_topic updates an existing topic's provider/model/effort cleanly
     let s_init = ctx

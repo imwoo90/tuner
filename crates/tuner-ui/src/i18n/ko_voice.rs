@@ -1,7 +1,7 @@
 //! # Korean Voice Desk Dictionary (`i18n/ko_voice.rs`)
 //!
 //! ## Overview
-//! Korean translations for the full-pane `gemini-3.8-live` Voice Desk Stage and audio settings.
+//! Korean translations for the full-pane `gemini-4-live` Voice Desk Stage and audio settings.
 //!
 //! ## Submodules
 //! None (leaf module).
@@ -13,11 +13,11 @@ use crate::i18n::scan_table;
 
 const VOICE_KO: &[(&str, &str)] = &[
     ("voiceBtn", "음성 비서"),
-    ("voiceBtnTitle", "실시간 양방향 총괄 음성 비서 (gemini-3.8-live)"),
+    ("voiceBtnTitle", "실시간 양방향 총괄 음성 비서 (gemini-4-live)"),
     ("voiceStageTitle", "우튜너 음성 데스크"),
     ("voiceConnecting", "연결 중…"),
     ("voiceReconnecting", "재연결 중…"),
-    ("voiceConnectingHint", "총괄 음성 비서(gemini-3.8-live) 연결 중…"),
+    ("voiceConnectingHint", "총괄 음성 비서(gemini-4-live) 연결 중…"),
     ("voiceListening", "듣는 중"),
     ("voiceSpeaking", "응답 중"),
     ("voiceThinking", "처리 중"),

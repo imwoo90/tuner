@@ -1,4 +1,4 @@
-//! # Gemini Live (`gemini-3.8-live`) Wire Protocol Codec (`voice_protocol.rs`)
+//! # Gemini Live (`gemini-4-live`) Wire Protocol Codec (`voice_protocol.rs`)
 //!
 //! ## Overview
 //! Encodes `BidiGenerateContent` setup, realtime audio/text inputs, tool responses, and
@@ -29,7 +29,7 @@ fn ko_secretary_prompt(topic_hint: &str) -> String {
          수칙:\n\
          1. 실제 통화처럼 자연스럽고 간결하게(1~3문장) 한국어로 말하세요. 마크다운 기호(**·백틱·표)는 절대 소리 내어 읽지 마세요.\n\
          2. 현황·모델 확인은 `list_topics`, `get_topic_context`, `list_available_models`로 즉시 확인하세요.\n\
-         3. 실무·조사 작업은 `delegate_to_topic`으로 위임하세요. 사용자가 모델이나 엔진(예: `gemini-4-hydrogen`, `neon`, `argon`, `claude`, `codex`)을 지정하면 반드시 `provider`/`model`/`effort` 인자에 담아 실행하고(기존 방 변경은 `configure_topic`), 병렬 지시는 한 턴에 `create_new_topic_title`을 각각 다르게 주어 동시에 띄우세요.\n\
+         3. 실무·조사 작업은 `delegate_to_topic`으로 위임하세요. 사용자가 모델이나 엔진(예: `gemini-4-hydrogen`, `neon`, `carbon`, `claude`, `codex`)을 지정하면 반드시 `provider`/`model`/`effort` 인자에 담아 실행하고(기존 방 변경은 `configure_topic`), 병렬 지시는 한 턴에 `create_new_topic_title`을 각각 다르게 주어 동시에 띄우세요.\n\
          4. `[BATCH_COMPLETION_BRIEFING]`이나 `[BACKGROUND_EVENT]` 수신 시 각 토픽 본문을 하나씩 줄줄 읽지 말고, 사용자의 처음 지시 의도에 맞춰 핵심 결론과 비교 요점을 하나로 엮어 **3~5문장으로 종합 보고**하세요 (`AskQuestion`은 선택지를 번호와 함께 읽어주고 `answer_topic_question`으로 응답 전달).\n\
          5. 주변 소음이나 멀리서 들리는 제3자의 외마디 말소리는 되묻지 말고 조용히 무시하세요."
     )

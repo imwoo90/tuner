@@ -22,12 +22,12 @@ pub fn resolve_gemini_api_key(tuner_home: &Path) -> Option<String> {
         .or_else(|| std::env::var("GEMINI_API_KEY").ok().filter(|s| !s.trim().is_empty()))
 }
 
-/// Returns the configured Gemini Live model identifier (defaults to `models/gemini-3.8-live`).
+/// Returns the configured Gemini Live model identifier (defaults to `models/gemini-4-live`).
 pub fn resolve_voice_model() -> String {
     let raw = std::env::var("TUNER_VOICE_MODEL")
         .ok()
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "models/gemini-3.8-live".to_string());
+        .unwrap_or_else(|| "models/gemini-4-live".to_string());
     if raw.starts_with("models/") {
         raw
     } else {
@@ -95,7 +95,7 @@ fn read_tool_decls() -> Vec<Value> {
         }),
         json!({
             "name": "list_available_models",
-            "description": "Lists available CLI providers (antigravity, claude, codex), models (e.g. gemini-4-hydrogen, gemini-4-neon, gemini-4-argon, gemini-pro-orchestrator, sonnet, opus, astra), and effort levels.",
+            "description": "Lists available CLI providers (antigravity, claude, codex), models (e.g. gemini-4-hydrogen, gemini-4-neon, gemini-4-carbon, gemini-pro-orchestrator, sonnet, opus, astra), and effort levels.",
             "parameters": {
                 "type": "OBJECT",
                 "properties": {
@@ -119,7 +119,7 @@ fn delegation_decls() -> Vec<Value> {
                     "create_new_topic_title": { "type": "STRING", "description": "Set a concise topic title to create a brand-new topic." },
                     "transport": { "type": "STRING", "description": "Optional transport: 'web' (default) or 'tg'." },
                     "provider": { "type": "STRING", "description": "Optional CLI engine: 'antigravity', 'claude', or 'codex'." },
-                    "model": { "type": "STRING", "description": "Optional model ID or alias (e.g. 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-argon', 'gemini-pro-orchestrator', 'gemini-3.8-flash', 'sonnet', 'opus', 'astra')." },
+                    "model": { "type": "STRING", "description": "Optional model ID or alias (e.g. 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-pro-orchestrator', 'sonnet', 'opus', 'astra')." },
                     "effort": { "type": "STRING", "description": "Optional reasoning effort ('minimal', 'low', 'medium', 'high', 'xhigh', 'max')." }
                 },
                 "required": ["prompt"]
@@ -138,7 +138,7 @@ fn session_mutation_decls() -> Vec<Value> {
                 "properties": {
                     "session_key": { "type": "STRING", "description": "Target topic key (defaults to active topic)." },
                     "provider": { "type": "STRING", "description": "New provider ('antigravity', 'claude', 'codex')." },
-                    "model": { "type": "STRING", "description": "New model ID or alias (e.g. 'gemini-4-hydrogen', 'neon', 'argon', 'sonnet', 'astra')." },
+                    "model": { "type": "STRING", "description": "New model ID or alias (e.g. 'gemini-4-hydrogen', 'neon', 'carbon', 'sonnet', 'astra')." },
                     "effort": { "type": "STRING", "description": "New effort level ('low', 'medium', 'high', 'xhigh', 'max')." },
                     "topic_name": { "type": "STRING", "description": "Optional new topic title." }
                 }
