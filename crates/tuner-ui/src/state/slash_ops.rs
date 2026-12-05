@@ -40,6 +40,7 @@ async fn update_draft_config(
     }
     if let Some(m) = model {
         let prov = state.draft.peek().provider.clone();
+        let me = state.auth_me.peek().clone();
         let effs = state
             .models_by_provider
             .peek()
@@ -52,7 +53,7 @@ async fn update_draft_config(
         if effs.is_empty() {
             d.effort.clear();
         } else if !effs.contains(&d.effort) {
-            d.effort = effs[0].clone();
+            d.effort = crate::state::boot::preferred_effort_for_model(&me, &prov, &d.model, &effs);
         }
     }
     if let Some(ef) = effort {

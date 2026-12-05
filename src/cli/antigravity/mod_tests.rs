@@ -315,7 +315,7 @@ fn test_clamp_invalid_effort_and_format_pty_model_target() {
 fn test_neon_xhigh_orchestrator_neon_and_retired_model_auto_healing() {
     let (n1, ne1) = AntigravityCli::resolve_cli_model_effort(Some("neon"), None);
     assert_eq!(n1.as_deref(), Some("gemini-4-neon"));
-    assert_eq!(ne1.as_deref(), Some("high"));
+    assert_eq!(ne1.as_deref(), Some("medium"));
 
     let (n2, ne2) = AntigravityCli::resolve_cli_model_effort(Some("gemini-4-neon"), Some("xhigh"));
     assert_eq!(n2.as_deref(), Some("gemini-4-neon"));

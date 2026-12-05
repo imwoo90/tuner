@@ -295,7 +295,7 @@ mod tests {
         let mut s = SessionData::new(1, "tg".into(), None, "claude".into(), "claude-fable-5".into());
         s.effort = Some("max".into());
         s.apply_provider_switch("antigravity");
-        assert_eq!(s.model, "gemini-4-hydrogen");
+        assert_eq!(s.model, "gemini-4-neon");
         assert_eq!(s.effort.as_deref(), Some("xhigh"));
 
         s.model = "o3".into();

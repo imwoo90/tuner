@@ -121,7 +121,7 @@ pub async fn handle_create_office_room(
     );
     let owner_spec = bots.iter().find(|b| b.id == owner_bot_id).cloned();
     let prov = owner_spec.as_ref().map(|b| b.provider.as_str()).unwrap_or("antigravity");
-    let model = owner_spec.as_ref().map(|b| b.model.as_str()).unwrap_or("gemini-4-hydrogen");
+    let model = owner_spec.as_ref().map(|b| b.model.as_str()).unwrap_or("gemini-4-neon");
     let eff = owner_spec.as_ref().and_then(|b| b.effort.as_deref());
     let title = payload.topic_name.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
 
@@ -181,7 +181,7 @@ async fn resolve_or_create_discuss_room(
     let title = payload.title.clone().or_else(|| Some(format!("Office · {}", parts.join(" × "))));
     let sess = ctx
         .sessions
-        .create_web_session(title, "antigravity", "gemini-4-hydrogen", None)
+        .create_web_session(title, "antigravity", "gemini-4-neon", Some("medium"))
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
     let sk = sess.session_key().storage_key();

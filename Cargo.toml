@@ -5,7 +5,7 @@ resolver = "2"
 
 [package]
 name = "tuner"
-version = "0.3.7"
+version = "0.3.8"
 edition = "2024"
 license = "Apache-2.0"
 

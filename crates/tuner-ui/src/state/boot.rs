@@ -90,11 +90,40 @@ fn handle_window_postmessage(mut state: AppState, ev: web_sys::MessageEvent) {
     }
 }
 
-fn apply_auth_me_state(mut state: AppState, me: AuthMeResponse) -> String {
-    let csrf = me.csrf_token.clone().unwrap_or_default();
-    let lang = detect_initial_lang(Some(&me.language));
-    persist_lang(lang);
-    let ready = me.ready_providers.clone();
+/// Picks the best default reasoning effort for `(provider, model)` given `AuthMeResponse` and supported `efforts`.
+pub fn preferred_effort_for_model(
+    me: &AuthMeResponse,
+    provider: &str,
+    model: &str,
+    efforts: &[String],
+) -> String {
+    if efforts.is_empty() {
+        return String::new();
+    }
+    let same_prov = me.default_provider.as_deref() == Some(provider);
+    let same_model = me
+        .default_model
+        .as_deref()
+        .is_none_or(|m| m.is_empty() || m == model);
+    if same_prov
+        && same_model
+        && let Some(ce) = me.default_effort.as_ref().filter(|e| efforts.contains(e))
+    {
+        return ce.clone();
+    }
+    if provider == "antigravity"
+        && model == "gemini-4-neon"
+        && efforts.iter().any(|e| e == "medium")
+    {
+        return "medium".to_string();
+    }
+    efforts[0].clone()
+}
+
+/// Resets `state.draft` to the authenticated profile's configured `(provider, model, effort)`.
+pub fn reset_draft_to_defaults(mut state: AppState) -> String {
+    let me = state.auth_me.peek().clone();
+    let ready = state.ready_providers.peek().clone();
     let def_prov = me
         .default_provider
         .clone()
@@ -106,11 +135,29 @@ fn apply_auth_me_state(mut state: AppState, me: AuthMeResponse) -> String {
     } else {
         def_prov
     };
-    let def_model = if Some(&chosen_prov) == me.default_provider.as_ref() {
+    let matches_def = Some(&chosen_prov) == me.default_provider.as_ref();
+    let def_model = if matches_def {
         me.default_model.clone().unwrap_or_default()
     } else {
         String::new()
     };
+    let def_effort = if matches_def {
+        me.default_effort.clone().unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let mut d = state.draft.write();
+    d.provider = chosen_prov.clone();
+    d.model = def_model;
+    d.effort = def_effort;
+    chosen_prov
+}
+
+fn apply_auth_me_state(mut state: AppState, me: AuthMeResponse) -> String {
+    let csrf = me.csrf_token.clone().unwrap_or_default();
+    let lang = detect_initial_lang(Some(&me.language));
+    persist_lang(lang);
+    let ready = me.ready_providers.clone();
     state.csrf_token.set(csrf);
     state.lang.set(lang);
     state.telegram_connected.set(me.telegram_connected);
@@ -119,11 +166,9 @@ fn apply_auth_me_state(mut state: AppState, me: AuthMeResponse) -> String {
         .set(me.bot_username.clone().unwrap_or_default());
     state.ready_providers.set(ready);
     state.needs_onboarding.set(me.needs_onboarding);
-    state.draft.write().provider = chosen_prov.clone();
-    state.draft.write().model = def_model;
     state.auth_me.set(me);
     state.active_session_key.set(String::new());
-    chosen_prov
+    reset_draft_to_defaults(state)
 }
 
 /// Runs the one-time Dashboard startup sequence on mount.

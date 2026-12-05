@@ -176,7 +176,10 @@ fn default_effort_for_canonical(canonical: &str, supported: &[String]) -> Option
     if supported.is_empty() {
         return None;
     }
-    ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "hydrogen", "neon"]
+    if canonical.contains("neon") {
+        return clamp_to_supported("medium", supported);
+    }
+    ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "hydrogen"]
         .iter()
         .any(|k| canonical.contains(k))
         .then(|| clamp_to_supported("high", supported))

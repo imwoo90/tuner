@@ -241,6 +241,7 @@ pub async fn handle_auth_me(
             "bot_username": bot_username,
             "default_provider": def_prov,
             "default_model": ctx.config.model,
+            "default_effort": ctx.config.effort,
             "needs_onboarding": !any_ready,
             "ready_providers": ready_providers
         }))

@@ -145,6 +145,7 @@ async fn login_via_magic(app: &Router, ctx: &Arc<WebAppCtx>) -> (String, String)
     assert_eq!(me.status(), StatusCode::OK);
     let me_json = body_json(me).await;
     assert!(me_json["ready_providers"].is_array());
+    assert!(me_json.get("default_effort").is_some());
     let csrf = me_json["csrf_token"].as_str().unwrap().to_string();
     (sid_kv, csrf)
 }

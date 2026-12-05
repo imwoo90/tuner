@@ -3,6 +3,6 @@
   "allowed_user_ids": [],
   "allowed_group_ids": [],
   "language": "en",
-  "model": "gemini-4-hydrogen",
-  "effort": "high"
+  "model": "gemini-4-neon",
+  "effort": "medium"
 }

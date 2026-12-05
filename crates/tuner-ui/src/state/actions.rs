@@ -78,12 +78,19 @@ fn sync_draft_defaults_from_catalog(mut state: AppState, provider: &str) {
     if models.is_empty() {
         return;
     }
+    let me = state.auth_me.peek().clone();
     let mut draft = state.draft.write();
     if draft.provider != provider {
         return;
     }
     if draft.model.is_empty() || !models.iter().any(|m| m.model == draft.model) {
-        draft.model = models[0].model.clone();
+        draft.model = me
+            .default_model
+            .as_ref()
+            .filter(|_| me.default_provider.as_deref() == Some(provider))
+            .filter(|dm| models.iter().any(|m| &m.model == *dm))
+            .cloned()
+            .unwrap_or_else(|| models[0].model.clone());
     }
     let efforts = models
         .iter()
@@ -93,7 +100,12 @@ fn sync_draft_defaults_from_catalog(mut state: AppState, provider: &str) {
     if efforts.is_empty() {
         draft.effort.clear();
     } else if draft.effort.is_empty() || !efforts.contains(&draft.effort) {
-        draft.effort = efforts[0].clone();
+        draft.effort = crate::state::boot::preferred_effort_for_model(
+            &me,
+            provider,
+            &draft.model,
+            &efforts,
+        );
     }
 }
 
@@ -222,7 +234,7 @@ pub async fn select_session(mut state: AppState, target: Option<SessionSummaryDt
         state.active_session_key.set(String::new());
         state.pending_attachments.set(Vec::new());
         notify_voice_topic(&state, "");
-        let prov = state.draft.peek().provider.clone();
+        let prov = crate::state::boot::reset_draft_to_defaults(state);
         ensure_models_loaded(state, &prov).await;
         return;
     };

@@ -52,6 +52,9 @@ pub struct AuthMeResponse {
     /// Default model ID.
     #[serde(default)]
     pub default_model: Option<String>,
+    /// Default reasoning effort level.
+    #[serde(default)]
+    pub default_effort: Option<String>,
     /// First-run onboarding needed flag.
     #[serde(default)]
     pub needs_onboarding: bool,
