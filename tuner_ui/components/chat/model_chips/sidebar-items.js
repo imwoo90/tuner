@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["ALL_PROVIDERS"],"fn":["ModelAndEffortChips","ProviderSelectChip"],"struct":["ModelAndEffortChipsProps","ProviderSelectChipProps"]};
+window.SIDEBAR_ITEMS = {"constant":["ALL_PROVIDERS"],"fn":["EffortSelectChip","ModelAndEffortChips","ProviderSelectChip","sync_select_dom_value"],"struct":["EffortSelectChipProps","ModelAndEffortChipsProps","ProviderSelectChipProps"]};

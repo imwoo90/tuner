@@ -121,7 +121,7 @@
 <a href=#121 id=121 data-nosnippet>121</a>    );
 <a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">let </span>owner_spec = bots.iter().find(|b| b.id == owner_bot_id).cloned();
 <a href=#123 id=123 data-nosnippet>123</a>    <span class="kw">let </span>prov = owner_spec.as_ref().map(|b| b.provider.as_str()).unwrap_or(<span class="string">"antigravity"</span>);
-<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">let </span>model = owner_spec.as_ref().map(|b| b.model.as_str()).unwrap_or(<span class="string">"gemini-4-hydrogen"</span>);
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">let </span>model = owner_spec.as_ref().map(|b| b.model.as_str()).unwrap_or(<span class="string">"gemini-4-neon"</span>);
 <a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">let </span>eff = owner_spec.as_ref().and_then(|b| b.effort.as_deref());
 <a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">let </span>title = payload.topic_name.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
 <a href=#127 id=127 data-nosnippet>127</a>
@@ -181,7 +181,7 @@
 <a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">let </span>title = payload.title.clone().or_else(|| <span class="prelude-val">Some</span>(<span class="macro">format!</span>(<span class="string">"Office · {}"</span>, parts.join(<span class="string">" × "</span>))));
 <a href=#182 id=182 data-nosnippet>182</a>    <span class="kw">let </span>sess = ctx
 <a href=#183 id=183 data-nosnippet>183</a>        .sessions
-<a href=#184 id=184 data-nosnippet>184</a>        .create_web_session(title, <span class="string">"antigravity"</span>, <span class="string">"gemini-4-hydrogen"</span>, <span class="prelude-val">None</span>)
+<a href=#184 id=184 data-nosnippet>184</a>        .create_web_session(title, <span class="string">"antigravity"</span>, <span class="string">"gemini-4-neon"</span>, <span class="prelude-val">Some</span>(<span class="string">"medium"</span>))
 <a href=#185 id=185 data-nosnippet>185</a>        .<span class="kw">await
 <a href=#186 id=186 data-nosnippet>186</a>        </span>.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))<span class="question-mark">?</span>;
 <a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">let </span>sk = sess.session_key().storage_key();
