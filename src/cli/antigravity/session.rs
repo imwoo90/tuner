@@ -30,6 +30,10 @@ pub struct AskState {
     pub current_bitmap: String,
     /// Waiting for write in.
     pub waiting_for_write_in: bool,
+    /// True when `agy` stalled in `Waiting...` without rendering the interactive choice picker,
+    /// requiring Esc cancellation plus structured answer injection upon final question completion.
+    #[serde(default)]
+    pub agy_fallback: bool,
 }
 
 #[derive(Default)]

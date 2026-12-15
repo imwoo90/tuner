@@ -11,7 +11,7 @@ use super::api_ask::AskAnswerPayload;
 use super::WebAppCtx;
 use crate::cli::antigravity::session::AskState;
 use crate::messenger::telegram::ask_helpers::find_write_in_index;
-use crate::messenger::telegram::ask_process::clear_previous_write_in_if_any;
+use crate::cli::antigravity::ask_fallback::{clear_previous_write_in_if_any, resolve_agy_step_pty_mode};
 use crate::messenger::telegram::multi_select::get_bitmap_for_question;
 use crate::session::data::SessionData;
 
@@ -88,7 +88,7 @@ async fn apply_single_or_writein(
     let ans = if let Some(&idx) = payload.selected_indices.first() {
         let label = q.options.get(idx).cloned().ok_or("Option index out of bounds")?;
         if is_agy {
-            clear_previous_write_in_if_any(sid, &ctx.cli, state, true).await;
+            clear_previous_write_in_if_any(sid, &ctx.cli.sessions, state, true).await;
             let _ = ctx.cli.sessions.write_to_session(sid, &format!("{}", idx + 1)).await;
         }
         label
@@ -102,7 +102,7 @@ async fn apply_single_or_writein(
             });
         if let Some(idx) = matched_idx {
             if is_agy {
-                clear_previous_write_in_if_any(sid, &ctx.cli, state, true).await;
+                clear_previous_write_in_if_any(sid, &ctx.cli.sessions, state, true).await;
                 let _ = ctx.cli.sessions.write_to_session(sid, &format!("{}", idx + 1)).await;
             }
             q.options[idx].clone()
@@ -148,7 +148,7 @@ async fn apply_ask_skip(
     state: &mut AskState,
 ) -> Result<String, &'static str> {
     if is_agy {
-        clear_previous_write_in_if_any(sid, &ctx.cli, state, true).await;
+        clear_previous_write_in_if_any(sid, &ctx.cli.sessions, state, true).await;
         let _ = ctx.cli.sessions.write_to_session(sid, "\x1B").await;
     }
     if state.current_index < state.answers.len() {
@@ -169,49 +169,13 @@ async fn apply_ask_submit(
     let (ks, opts) = build_multi_keystrokes_from_indices(&q.options, selected_indices, prev);
     let joined = if opts.is_empty() { "None".to_string() } else { opts.join(", ") };
     if is_agy {
-        clear_previous_write_in_if_any(sid, &ctx.cli, state, true).await;
+        clear_previous_write_in_if_any(sid, &ctx.cli.sessions, state, true).await;
         let _ = ctx.cli.sessions.write_to_session(sid, &ks).await;
     }
     if state.current_index < state.answers.len() {
         state.answers[state.current_index] = joined.clone();
     }
     Ok(joined)
-}
-
-async fn is_ask_tui_prompt_rendered(
-    ctx: &WebAppCtx,
-    sid: &str,
-    q_idx: usize,
-    q_total: usize,
-) -> bool {
-    let slice = {
-        let holders = ctx.cli.sessions.holders.lock().await;
-        let Some(h) = holders.get(sid) else {
-            return true;
-        };
-        let off = h.turn_start_offset;
-        let raw = h.output.lock().await;
-        let start = off.min(raw.len()).max(raw.len().saturating_sub(65_536));
-        raw[start..].to_vec()
-    };
-    let clean = crate::cli::antigravity::pty_spawner::strip_ansi(&String::from_utf8_lossy(&slice));
-    let marker = format!("Question {}/{}:", q_idx + 1, q_total);
-    clean.contains(&marker)
-        || (q_idx == 0 && clean.contains("Question") && (clean.contains("esc Skip") || clean.contains("Navigate ·")))
-}
-
-async fn wait_for_agy_ask_tui_ready(ctx: &WebAppCtx, sid: &str, q_idx: usize, q_total: usize) {
-    if cfg!(test) || sid.starts_with("mock-") || !ctx.cli.sessions.is_active(sid).await {
-        return;
-    }
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(4500);
-    while std::time::Instant::now() < deadline {
-        if is_ask_tui_prompt_rendered(ctx, sid, q_idx, q_total).await {
-            tokio::time::sleep(std::time::Duration::from_millis(120)).await;
-            return;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(60)).await;
-    }
 }
 
 pub(crate) async fn apply_ask_step_input(
@@ -222,17 +186,15 @@ pub(crate) async fn apply_ask_step_input(
     payload: &AskAnswerPayload,
 ) -> Result<String, &'static str> {
     let q = state.questions.get(state.current_index).cloned().ok_or("Invalid question index")?;
-    let is_agy = SessionData::effective_provider(&sess.provider, &ctx.config.provider) == "antigravity";
-    if is_agy {
-        wait_for_agy_ask_tui_ready(ctx, sid, state.current_index, state.questions.len()).await;
-    }
+    let eff = SessionData::effective_provider(&sess.provider, &ctx.config.provider);
+    let (_, send_native_pty) = resolve_agy_step_pty_mode(&ctx.cli.sessions, eff, sid, state).await;
     let res = match payload.action.as_str() {
-        "prev" => apply_ask_prev(ctx, is_agy, sid, state).await,
-        "skip" => apply_ask_skip(ctx, is_agy, sid, state).await,
-        "submit" => apply_ask_submit(ctx, is_agy, sid, state, &q, &payload.selected_indices).await,
-        _ => apply_single_or_writein(ctx, is_agy, sid, state, &q, payload).await,
+        "prev" => apply_ask_prev(ctx, send_native_pty, sid, state).await,
+        "skip" => apply_ask_skip(ctx, send_native_pty, sid, state).await,
+        "submit" => apply_ask_submit(ctx, send_native_pty, sid, state, &q, &payload.selected_indices).await,
+        _ => apply_single_or_writein(ctx, send_native_pty, sid, state, &q, payload).await,
     };
-    if is_agy && !cfg!(test) && res.is_ok() {
+    if send_native_pty && !cfg!(test) && res.is_ok() {
         tokio::time::sleep(std::time::Duration::from_millis(150)).await;
     }
     res

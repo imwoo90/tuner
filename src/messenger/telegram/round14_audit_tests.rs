@@ -215,6 +215,7 @@ for raw in sys.stdin:
                     answers: vec![String::new()],
                     current_bitmap: String::new(),
                     waiting_for_write_in: false,
+                    agy_fallback: false,
                 },
             )
             .await;
@@ -865,6 +866,7 @@ for line in sys.stdin:
                 answers: vec![String::new()],
                 current_bitmap: String::new(),
                 waiting_for_write_in: false,
+                agy_fallback: false,
             },
         ).await;
         let cron_mgr = CronManager::new(temp.path().join("cron_jobs.json"));

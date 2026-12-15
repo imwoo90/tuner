@@ -45,7 +45,7 @@ pub(crate) async fn register_and_verify_ask_state(
     let bmp = if ask[0].is_multi_select { "0".repeat(ask[0].options.len()) } else { String::new() };
     let n = ask.len();
     cli.sessions.set_ask_state(&sess_id, AskState {
-        msg_id, questions: ask, current_index: 0, answers: vec![String::new(); n], current_bitmap: bmp, waiting_for_write_in: false,
+        msg_id, questions: ask, current_index: 0, answers: vec![String::new(); n], current_bitmap: bmp, waiting_for_write_in: false, agy_fallback: false,
     }).await;
     if is_stale_ask_session(sessions, config, session_data, prov, &sess_id).await {
         cancel_abandoned_provider_ask(cli, prov, chat_id.0, session_data.topic_id, &sess_id).await;

@@ -125,6 +125,7 @@ pub async fn web_obs_ask(
                 answers: vec![String::new(); n],
                 current_bitmap: bmp,
                 waiting_for_write_in: false,
+                agy_fallback: false,
             },
         )
         .await;

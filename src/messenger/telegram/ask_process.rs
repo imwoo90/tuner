@@ -13,28 +13,8 @@ use crate::config::CliConfig;
 use crate::cli::{AskQuestionData, antigravity::{AntigravityCli, session::AskState}};
 use crate::session::{data::SessionData, manager::SessionManager};
 use super::multi_select::{build_multi_select_keyboard, build_single_select_keyboard};
-use super::ask_helpers::find_write_in_index;
+use crate::cli::antigravity::ask_fallback::{clear_previous_write_in_if_any, resolve_agy_step_pty_mode};
 use super::ask_callbacks::{spawn_cli_stream_in_background, submit_peer_ask_answers_if_needed};
-
-pub(crate) async fn clear_previous_write_in_if_any(
-    sid: &str,
-    cli: &AntigravityCli,
-    state: &AskState,
-    should_clear: bool,
-) {
-    let prev = state.answers.get(state.current_index).cloned().unwrap_or_default();
-    let Some(q) = state.questions.get(state.current_index).filter(|q| should_clear && !prev.is_empty() && !q.options.contains(&prev)) else {
-        return;
-    };
-    let w_idx = find_write_in_index(&q.options);
-    if w_idx <= q.options.len() {
-        let bs = "\x7F".repeat(prev.chars().count());
-        for s in [format!("{}", w_idx + 1), format!("{}\r", bs), "\x1B[D".to_string()] {
-            let _ = cli.sessions.write_to_session(sid, &s).await;
-            tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
-        }
-    }
-}
 
 pub(crate) async fn advance_ask_index_or_finish(
     bot: &Bot,
@@ -65,6 +45,24 @@ pub(crate) async fn advance_ask_index_or_finish(
     }
 }
 
+pub(crate) async fn send_agy_ask_key(
+    cli: &AntigravityCli,
+    sess: &SessionData,
+    config: &CliConfig,
+    sid: &str,
+    state: &mut AskState,
+    clear_write_in: bool,
+    keys: &str,
+) -> bool {
+    let eff = SessionData::effective_provider(&sess.provider, &config.provider);
+    let (is_agy, send_native) = resolve_agy_step_pty_mode(&cli.sessions, eff, sid, state).await;
+    if send_native {
+        clear_previous_write_in_if_any(sid, &cli.sessions, state, clear_write_in).await;
+        let _ = cli.sessions.write_to_session(sid, keys).await;
+    }
+    is_agy
+}
+
 pub(crate) async fn process_answer(
     bot: &Bot,
     msg: &Message,
@@ -84,17 +82,18 @@ pub(crate) async fn process_answer(
             &config.working_dir, sid, (sess.topic_id, sess.topic_name.as_deref()),
             "user", Some(msg.id.0), &format!("Selected Option: {}", chosen), (true, None),
         );
-        clear_previous_write_in_if_any(sid, cli, &state, true).await;
-        let _ = cli.sessions.write_to_session(sid, &format!("{}", idx + 1)).await;
+        let key = format!("{}", idx + 1);
+        let is_agy = send_agy_ask_key(cli, &sess, config, sid, &mut state, true, &key).await;
         if state.current_index < state.answers.len() {
             state.answers[state.current_index] = chosen;
         }
         let turn_guard = cli.begin_topic_turn(msg.chat.id.0, sess.topic_id.or_else(|| super::get_topic_id(msg)));
         if !advance_ask_index_or_finish(bot, msg.chat.id, msg.id, sid, cli, &mut state).await? {
             submit_peer_ask_answers_if_needed(msg.chat.id.0, &sess, config, &state.answers).await;
+            let fallback_ask = (is_agy && state.agy_fallback).then_some(state);
             super::ask_helpers::update_telegram_ask_ui(bot, msg, idx, data).await;
             spawn_cli_stream_in_background(
-                bot, msg, sid.to_string(), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard,
+                bot, msg, (sid.to_string(), fallback_ask), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard,
             );
         }
     }
@@ -118,20 +117,20 @@ pub(crate) async fn process_submit(
             "user", Some(msg.id.0), &format!("Submitted Multi-select: [{}]", opts.join(", ")), (true, None),
         );
         let has_wi = opts.iter().any(|o| o.to_lowercase().contains("write-in") || o.contains("직접 입력"));
-        clear_previous_write_in_if_any(sid, cli, &state, !has_wi).await;
-        let _ = cli.sessions.write_to_session(sid, ks).await;
+        let is_agy = send_agy_ask_key(cli, &sess, config, sid, &mut state, !has_wi, ks).await;
         if state.current_index < state.answers.len() {
             state.answers[state.current_index] = opts.join(", ");
         }
         let turn_guard = cli.begin_topic_turn(msg.chat.id.0, sess.topic_id.or_else(|| super::get_topic_id(msg)));
         if !advance_ask_index_or_finish(bot, msg.chat.id, msg.id, sid, cli, &mut state).await? {
             submit_peer_ask_answers_if_needed(msg.chat.id.0, &sess, config, &state.answers).await;
+            let fallback_ask = (is_agy && state.agy_fallback).then_some(state);
             let ch = if opts.is_empty() { "None".to_string() } else { opts.join(", ") };
             let txt = format!("{}\n\n(Selected: **{}**)", msg.text().unwrap_or(""), ch);
             let html = super::formatting::markdown_to_telegram_html(&txt);
             let _ = bot.edit_message_text(msg.chat.id, msg.id, html).parse_mode(ParseMode::Html).await;
             spawn_cli_stream_in_background(
-                bot, msg, sid.to_string(), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard,
+                bot, msg, (sid.to_string(), fallback_ask), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard,
             );
         }
     }

@@ -19,7 +19,8 @@
 //! - [`trust`] (`trust.rs`): Automatic workspace trust registration and dynamic model discovery.
 //! - [`model_spec`] (`model_spec.rs`): Model alias normalization, effortless orchestrator rules, and `--effort` clamping.
 //! - [`pty_sync`] (`pty_sync.rs`): Per-session PTY prompt initialization lock, applied `/model` tracking, and turn guards.
-//! - [`pty_model_sync`] (`pty_model_sync.rs`): Warm PTY `/model` injection and background-descendant-safe default resets.
+//! - [`pty_model_sync`] (`pty_model_sync.rs`): Warm PTY `/model` target synchronization and background-descendant-safe default resets.
+//! - [`ask_fallback`] (`ask_fallback.rs`): Native `AskQuestion` TUI modal probe and Esc+prompt fallback recovery.
 //! - [`error_parser`] (`error_parser.rs`): User-friendly classification of CLI quota and runtime errors.
 //!
 //! ## Search Tags
@@ -75,6 +76,12 @@ pub mod model_spec;
 pub mod pty_sync;
 /// Warm PTY `/model` target synchronization and background-descendant-safe default resets.
 pub mod pty_model_sync;
+/// Native `AskQuestion` TUI modal probe and Esc+prompt fallback recovery for `agy`.
+pub mod ask_fallback;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+/// Unit tests for `ask_fallback` TUI probing and prompt formatting.
+pub mod ask_fallback_tests;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 pub mod trust_tests;

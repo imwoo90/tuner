@@ -563,6 +563,7 @@ async fn test_sessions_models_history_upload_ask_and_reset() {
                 answers: vec![String::new()],
                 current_bitmap: String::new(),
                 waiting_for_write_in: false,
+                agy_fallback: false,
             },
         )
         .await;
@@ -979,6 +980,7 @@ async fn test_round2_open_ask_chat_routing_and_directive_guard() {
                 answers: vec![String::new(), String::new()],
                 current_bitmap: String::new(),
                 waiting_for_write_in: false,
+                agy_fallback: false,
             },
         )
         .await;

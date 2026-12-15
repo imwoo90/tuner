@@ -197,7 +197,10 @@ pub(crate) async fn answer_open_ask_under_lock(
     if !cfg!(test) {
         let _fg = crate::upgrade::begin_foreground_run();
         let _tg = ctx.cli.begin_topic_turn(sess.chat_id, sess.topic_id);
-        stream_web_turn(ctx, sess, sid, "").await;
+        let resume_prompt = crate::cli::antigravity::ask_fallback::resolve_agy_ask_resume_prompt(
+            &ctx.cli.sessions, &prov, sid, Some(&state),
+        ).await;
+        stream_web_turn(ctx, sess, sid, &resume_prompt).await;
     } else {
         emit_session_updated(ctx, sess, false, false).await;
     }
@@ -224,7 +227,10 @@ async fn finish_ask_and_resume(
             if SessionData::effective_provider(&active.provider, &ctx_bg.config.provider) == prov
                 && active.get_session_id(&prov) == sid_bg
             {
-                stream_web_turn(&ctx_bg, &active, &sid_bg, "").await;
+                let resume_prompt = crate::cli::antigravity::ask_fallback::resolve_agy_ask_resume_prompt(
+                    &ctx_bg.cli.sessions, &prov, &sid_bg, Some(&state),
+                ).await;
+                stream_web_turn(&ctx_bg, &active, &sid_bg, &resume_prompt).await;
             }
         });
     }

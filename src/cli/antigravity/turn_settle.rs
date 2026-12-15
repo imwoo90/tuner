@@ -135,8 +135,12 @@ pub(crate) fn has_unsettled_turn_on_disk(path: &Path) -> Option<u64> {
     let val: serde_json::Value = serde_json::from_str(last).ok()?;
     let etype = val.get("type").and_then(|s| s.as_str());
     let source = val.get("source").and_then(|s| s.as_str());
+    let status = val.get("status").and_then(|s| s.as_str());
     let unsettled = matches!(etype, Some("SYSTEM_MESSAGE" | "USER_INPUT"))
-        || (source == Some("MODEL") && !is_completion_entry(last) && !is_thinking_only_entry(last));
+        || (source == Some("MODEL")
+            && status != Some("CANCELED")
+            && !is_completion_entry(last)
+            && !is_thinking_only_entry(last));
     unsettled.then_some(slice.1)
 }
 

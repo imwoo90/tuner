@@ -14,6 +14,7 @@ use crate::session::data::SessionData;
 use crate::config::CliConfig;
 use crate::cli::antigravity::session::AskState;
 use std::sync::Arc;
+use super::ask_callbacks::{spawn_cli_stream_in_background, submit_peer_ask_answers_if_needed};
 use super::multi_select::{build_multi_select_keyboard, build_single_select_keyboard};
 
 pub(crate) fn find_write_in_index(options: &[String]) -> usize {
@@ -76,31 +77,11 @@ async fn send_write_in_input(
     ip
 }
 
-async fn send_predefined_input_with_clear(
-    sid: &str,
-    ip: &str,
-    w_idx: usize,
-    prev_text: &str,
-    options_len: usize,
-    cli: &AntigravityCli,
-) {
-    if !prev_text.is_empty() && w_idx <= options_len {
-        let _ = cli.sessions.write_to_session(sid, &format!("{}", w_idx + 1)).await;
-        tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
-        let backspaces = "\x7F".repeat(prev_text.chars().count());
-        let _ = cli.sessions.write_to_session(sid, &format!("{}\r", backspaces)).await;
-        tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
-        let _ = cli.sessions.write_to_session(sid, "\x1B[D").await;
-        tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
-    }
-    let _ = cli.sessions.write_to_session(sid, ip).await;
-}
-
 async fn determine_and_send_input(
     sid: &str,
     current_text: &str,
     cli: &AntigravityCli,
-    state: &crate::cli::antigravity::session::AskState,
+    state: &AskState,
 ) -> (String, bool) {
     let mut ip = String::new();
     let mut is_write_in = false;
@@ -114,7 +95,8 @@ async fn determine_and_send_input(
         if is_write_in {
             ip = send_write_in_input(sid, current_text, w_idx, &prev_text, q.is_multi_select, cli).await;
         } else {
-            send_predefined_input_with_clear(sid, &ip, w_idx, &prev_text, q.options.len(), cli).await;
+            crate::cli::antigravity::ask_fallback::clear_previous_write_in_if_any(sid, &cli.sessions, state, true).await;
+            let _ = cli.sessions.write_to_session(sid, &ip).await;
         }
     }
     (ip, is_write_in)
@@ -164,11 +146,12 @@ async fn advance_ask_state(
     } else {
         let turn_guard = cli.begin_topic_turn(cid, sess.topic_id.or_else(|| super::get_topic_id(msg)));
         let summary = state.answers.last().cloned().unwrap_or_default();
-        super::ask_callbacks::submit_peer_ask_answers_if_needed(cid, &sess, config, &state.answers).await;
+        let fallback_ask = (SessionData::effective_provider(&sess.provider, &config.provider) == "antigravity" && state.agy_fallback).then(|| state.clone());
+        submit_peer_ask_answers_if_needed(cid, &sess, config, &state.answers).await;
         cli.sessions.set_ask_state(sid, state).await;
         cli.sessions.set_ask_active(sid, false).await;
         crate::messenger::web::events_bridge::tg_ask_by_sid(cid, sid, true, &summary).await;
-        super::ask_callbacks::spawn_cli_stream_in_background(bot, msg, sid.to_string(), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard);
+        spawn_cli_stream_in_background(bot, msg, (sid.to_string(), fallback_ask), cli.clone(), (sessions.clone(), sess), config.clone(), turn_guard);
     }
     Ok(())
 }
@@ -184,7 +167,13 @@ async fn handle_ask_input(
 ) -> Result<String, teloxide::RequestError> {
     let (cli, mut state) = cli_and_state;
     let mid = state.msg_id;
-    let (ip, _) = determine_and_send_input(session_id, current_text, cli, &state).await;
+    let eff = SessionData::effective_provider(&sess_ctx.1.provider, &config.provider);
+    let (_, send_native) = crate::cli::antigravity::ask_fallback::resolve_agy_step_pty_mode(&cli.sessions, eff, session_id, &mut state).await;
+    let ip = if send_native {
+        determine_and_send_input(session_id, current_text, cli, &state).await.0
+    } else {
+        String::new()
+    };
 
     if state.current_index < state.answers.len() {
         state.answers[state.current_index] = current_text.to_string();

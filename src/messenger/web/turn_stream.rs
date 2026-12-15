@@ -200,6 +200,7 @@ async fn handle_web_ask_event(
         answers: vec![String::new(); n],
         current_bitmap: bmp,
         waiting_for_write_in: false,
+        agy_fallback: false,
     };
     ctx.cli.sessions.set_ask_state(&sid, ask_state).await;
     ctx.events

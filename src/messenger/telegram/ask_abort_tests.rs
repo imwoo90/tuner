@@ -821,6 +821,7 @@ mod tests {
             answers: vec![String::new(), String::new()],
             current_bitmap: String::new(),
             waiting_for_write_in: false,
+            agy_fallback: false,
         }).await;
 
         let msg = make_message_json(chat_id, 100, "Custom Write-In For Q1");
