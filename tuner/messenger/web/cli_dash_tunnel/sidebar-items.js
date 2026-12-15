@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["TUNNEL_STATE_FILE"],"fn":["ensure_detached_cli_tunnel","load_dashboard_tunnel_url","publish_dashboard_tunnel_url_for_pid","spawn_detached_cloudflared"],"struct":["TunnelStateFile"]};
+window.SIDEBAR_ITEMS = {"constant":["TUNNEL_STATE_FILE"],"fn":["ensure_detached_cli_tunnel","load_dashboard_tunnel_url","publish_dashboard_tunnel_url_for_pid","spawn_detached_cloudflared","wait_detached_tunnel_url"],"struct":["TunnelStateFile"]};
