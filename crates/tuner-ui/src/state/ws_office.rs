@@ -13,6 +13,7 @@
 use crate::state::actions::{
     ensure_models_loaded, load_sessions, notify_inspector_refresh, refresh_office_state,
 };
+use crate::state::studio_sync::sync_studio_on_incoming_files;
 use crate::state::ws_dispatch::{push_chat_message, schedule_scroll_if_sticky};
 use crate::state::{AppState, LiveBotStream};
 use crate::utils::dom::is_chat_near_bottom;
@@ -113,6 +114,7 @@ pub(crate) fn on_office_bot_result(mut state: AppState, ev: WebEvent) {
     };
     if *state.active_session_key.peek() == session_key {
         state.live_bot_streams.write().remove(&bot_id);
+        let incoming_files = files.clone();
         if !text.is_empty() {
             push_chat_message(
                 state,
@@ -133,6 +135,7 @@ pub(crate) fn on_office_bot_result(mut state: AppState, ev: WebEvent) {
                 },
             );
         }
+        sync_studio_on_incoming_files(state, &incoming_files);
     }
     wasm_bindgen_futures::spawn_local(async move {
         load_sessions(state).await;

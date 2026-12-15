@@ -19,6 +19,7 @@ use crate::state::AppState;
 pub use crate::state::session_ops::{
     delete_session_by_key, open_file_preview, patch_session_meta, prune_old_sessions,
 };
+use crate::state::studio_sync::{close_dedicated_studio, sync_studio_for_session_messages};
 use crate::utils::dom::{focus_by_id, scroll_chat_to_bottom};
 use crate::utils::url::encode_uri_component;
 use dioxus::prelude::*;
@@ -207,6 +208,7 @@ async fn hydrate_selected_history(mut state: AppState, sess_key: String) {
     if let Ok(hist) = api_get_json::<SessionHistoryResponse>(&url).await
         && *state.active_session_key.peek() == sess_key
     {
+        sync_studio_for_session_messages(state, &hist.messages);
         state.messages.set(hist.messages);
         state.live_stream_text.set(hist.live_stream);
         state.ask_state.set(hist.active_ask);
@@ -224,6 +226,10 @@ async fn hydrate_selected_history(mut state: AppState, sess_key: String) {
 
 /// Selects a session (or `None` to enter clean Draft mode) and fetches its transcript history.
 pub async fn select_session(mut state: AppState, target: Option<SessionSummaryDto>) {
+    let next_key = target.as_ref().map(|s| s.session_key.as_str()).unwrap_or("");
+    if *state.active_session_key.peek() != next_key {
+        state.studio.clear_all();
+    }
     state.engine_manager_open.set(false);
     state.messages.set(Vec::new());
     state.live_stream_text.set(String::new());
@@ -231,6 +237,9 @@ pub async fn select_session(mut state: AppState, target: Option<SessionSummaryDt
     state.ask_state.set(None);
 
     let Some(sess) = target else {
+        if *state.studio.studio_mode.peek() {
+            close_dedicated_studio(state, true);
+        }
         state.active_session_key.set(String::new());
         state.pending_attachments.set(Vec::new());
         notify_voice_topic(&state, "");

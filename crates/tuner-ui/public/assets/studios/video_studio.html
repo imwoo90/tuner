@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tuner Video Studio</title>
+  <link rel="stylesheet" href="/dashboard/assets/studios/video_studio.css">
+</head>
+<body>
+  <div id="vs-root" class="vs-root">
+    <!-- Video Viewport -->
+    <div id="vp-wrap" class="vp-wrap">
+      <div class="vp-top-hud">
+        <div id="vp-frame-note-badge" class="vp-note-badge hidden"></div>
+        <div class="vp-top-right">
+          <span id="vp-timecode" class="vp-tc mono">00:00:00 · f0 / 0</span>
+          <button id="btn-add-frame-memo" class="vs-btn vs-btn-ghost" type="button"></button>
+        </div>
+      </div>
+
+      <div id="vp-stage" class="vp-stage">
+        <div id="video-box-stage" class="video-box-stage">
+          <video id="studio-video" playsinline preload="auto"></video>
+          <canvas id="box-overlay" class="box-overlay"></canvas>
+          <div id="frame-popover" class="frame-popover hidden">
+            <div class="fp-hdr">
+              <span id="fp-title" class="fp-title mono"></span>
+              <div class="fp-actions">
+                <button id="fp-delete" class="fp-icon-btn" type="button" title="Delete">🗑</button>
+                <button id="fp-close" class="fp-icon-btn" type="button" title="Close">×</button>
+              </div>
+            </div>
+            <textarea id="fp-input" class="fp-input" rows="2"></textarea>
+            <div id="fp-hint" class="fp-hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Filmstrip Timeline + Vertical Frame Lines + Persistent Range Track -->
+    <div id="tl-wrap" class="tl-wrap">
+      <div class="tl-ctrl">
+        <div class="tl-btn-group mono">
+          <button id="btn-prev-10f" class="vs-btn" type="button" title="-10f">«10f</button>
+          <button id="btn-prev-1f" class="vs-btn" type="button" title="-1f">◀ -1f</button>
+          <button id="btn-play" class="vs-btn vs-btn-play" type="button" title="Space">▶</button>
+          <button id="btn-next-1f" class="vs-btn" type="button" title="+1f">+1f ▶</button>
+          <button id="btn-next-10f" class="vs-btn" type="button" title="+10f">10f»</button>
+          <span class="tl-sep"></span>
+          <button id="btn-mark-in" class="vs-btn vs-btn-io" type="button" title="Mark In (I)">[ I ]</button>
+          <button id="btn-mark-out" class="vs-btn vs-btn-io" type="button" title="Mark Out (O)">[ O ]</button>
+          <span class="tl-sep"></span>
+          <button id="btn-zoom-out" class="vs-btn" type="button" title="Zoom Out">−</button>
+          <span id="zoom-label" class="zoom-label mono">1x</span>
+          <button id="btn-zoom-in" class="vs-btn" type="button" title="Zoom In">+</button>
+        </div>
+        <span id="tl-hint" class="tl-hint"></span>
+      </div>
+
+      <div id="tl-scroll" class="tl-scroll">
+        <div id="tl-canvas" class="tl-canvas">
+          <!-- Frame Tick Ruler -->
+          <div id="tick-ruler" class="tick-ruler mono"></div>
+
+          <!-- Visual Preview Filmstrip with Range Trim Brackets & Vertical Frame Lines -->
+          <div id="filmstrip-stage" class="filmstrip-stage">
+            <img id="filmstrip-img" class="filmstrip-img hidden" alt="Video preview strip" draggable="false">
+            <canvas id="filmstrip-fallback" class="filmstrip-fallback"></canvas>
+            <div id="trim-layer" class="trim-layer"></div>
+            <div id="draft-trim-box" class="trim-box draft hidden"></div>
+            <div id="frame-markers-layer" class="frame-markers-layer"></div>
+            <div id="playhead-line" class="playhead-line">
+              <div id="playhead-head" class="playhead-head mono">│ f0</div>
+            </div>
+          </div>
+
+          <!-- Persistent Range Comment Track Directly Beneath Filmstrip -->
+          <div class="range-lane-hdr">
+            <span id="range-lane-title"></span>
+            <span id="range-lane-count" class="mono"></span>
+          </div>
+          <div id="range-lane" class="range-lane"></div>
+        </div>
+      </div>
+
+      <!-- Inline Range Note Editor (fixed-height slot to prevent layout shift) -->
+      <div id="range-editor" class="range-editor idle">
+        <span id="re-idle-hint" class="re-idle-hint"></span>
+        <span id="re-badge" class="re-badge mono"></span>
+        <input id="re-input" class="re-input" type="text">
+        <button id="re-delete" class="vs-btn vs-btn-danger" type="button">×</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/dashboard/assets/studios/video_studio.js"></script>
+</body>
+</html>

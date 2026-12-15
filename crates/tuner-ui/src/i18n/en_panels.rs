@@ -165,6 +165,15 @@ const PANELS_EN: &[(&str, &str)] = &[
     ("officeSummaryMobile", "{parts} · {topics}"),
     ("officeBackMobile", "💬 Chat"),
     ("officeAddProfilePill", "+ New Profile"),
+    ("studioArtifactSwitcher", "Switch topic artifact"),
+    ("studioFrameTitle", "Tuner Studio"),
+    ("studioDraftCount", "{count} review notes (click to jump)"),
+    ("studioDraftSendHint", "Press ↑ to send all"),
+    ("studioComposerPlaceholder", "Add an overall note, or press ↑ to send all notes together..."),
+    ("studioBtn", "Studio"),
+    ("studioBtnTitle", "Open/close Studio for this chat's artifacts"),
+    ("sessionArtifactsTitle", "Artifacts in this chat"),
+    ("remove", "Remove"),
 ];
 
 /// Looks up an Inspector/Onboarding English string by `key`.

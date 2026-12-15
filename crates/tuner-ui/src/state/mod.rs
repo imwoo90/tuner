@@ -4,15 +4,17 @@
 //! Centralizes Dashboard reactive signals inside `AppState` (`Copy`) for leaf Dioxus components.
 //!
 //! ## Submodules
-//! - [`actions`] (`actions.rs`): Session selection, history loading, and model/office/HITL refresh.
-//! - [`boot`] (`boot.rs`): Initial `/auth/me` verification, viewport/postMessage listeners, and boot.
-//! - [`chat_actions`] (`chat_actions.rs`): Prompt sending, AskQuestion answers, and file uploads.
-//! - [`session_ops`] (`session_ops.rs`): Session meta patching, deletion, pruning, and file preview.
-//! - [`slash_ops`] (`slash_ops.rs`): Composer model/effort config updates and built-in slash runner.
-//! - [`voice_events`] (`voice_events.rs`): Voice Stage event forwarding and `window.__tunerVoice`.
-//! - [`voice_state`] (`voice_state.rs`): Gemini Live Voice Desk Stage signals.
-//! - [`ws_dispatch`] (`ws_dispatch.rs`): Real-time `tuner_proto::WebEvent` state transitions.
-//! - [`ws_office`] (`ws_office.rs`): Session update and Virtual Office bot delta/result WS handlers.
+//! - [`actions`] (`actions.rs`): Session selection, history, and model/office refresh.
+//! - [`boot`] (`boot.rs`): Initial `/auth/me`, viewport/postMessage listeners, and boot.
+//! - [`chat_actions`] (`chat_actions.rs`): Prompt send, AskQuestion, and file uploads.
+//! - [`session_ops`] (`session_ops.rs`): Session patch, delete, prune, and preview.
+//! - [`slash_ops`] (`slash_ops.rs`): Composer config updates and built-in slash runner.
+//! - [`studio_state`] (`studio_state.rs`): Studio draft memos and iframe bridge.
+//! - [`studio_sync`] (`studio_sync.rs`): Studio artifact discovery and session auto-sync.
+//! - [`voice_events`] (`voice_events.rs`): Voice Stage forwarding and `window.__tunerVoice`.
+//! - [`voice_state`] (`voice_state.rs`): Gemini Live Voice Desk signals.
+//! - [`ws_dispatch`] (`ws_dispatch.rs`): Real-time `WebEvent` dispatcher.
+//! - [`ws_office`] (`ws_office.rs`): Session and Virtual Office WS handlers.
 //!
 //! ## Search Tags
 //! #app-state, #dioxus-signals, #reactive-store, #draft-first
@@ -22,6 +24,8 @@ pub mod boot;
 pub mod chat_actions;
 pub mod session_ops;
 pub mod slash_ops;
+pub mod studio_state;
+pub mod studio_sync;
 pub mod voice_events;
 pub mod voice_state;
 pub mod ws_dispatch;
@@ -29,6 +33,7 @@ pub mod ws_office;
 
 use crate::api::{ActiveAskDto, FilePreviewDto, HitlSessionItemDto};
 use crate::i18n::{Lang, detect_initial_lang};
+use crate::state::studio_state::StudioState;
 use crate::state::voice_state::VoiceState;
 use crate::utils::dom::{effective_is_dark_theme, is_compact_mobile_viewport};
 use dioxus::prelude::*;
@@ -147,6 +152,8 @@ pub struct AppState {
     pub preview_path: Signal<String>,
     /// Loaded preview result.
     pub preview_data: Signal<Option<Result<FilePreviewDto, String>>>,
+    /// Studio plugin draft memos and iframe bridge signals.
+    pub studio: StudioState,
     /// Active HITL sessions.
     pub hitl_sessions: Signal<Vec<HitlSessionItemDto>>,
     /// Selected HITL browser token.
@@ -187,52 +194,24 @@ impl AppState {
     /// Initializes all reactive signals with Draft-first defaults.
     pub fn use_init() -> Self {
         Self {
-            auth_me: sig(),
-            csrf_token: sig(),
-            ws_online: sig(),
-            active_profile: s_str("default"),
-            office_state: sig(),
-            transport_tab: s_str("web"),
-            telegram_connected: use_signal(|| true),
-            telegram_bot_username: sig(),
-            sessions: sig(),
-            warm_pool_active: sig(),
-            active_session_key: sig(),
-            show_archived: sig(),
-            search_query: sig(),
-            renaming_key: sig(),
-            confirming_delete_key: sig(),
-            prune_toast: sig(),
-            messages: sig(),
-            live_stream_text: sig(),
-            live_bot_streams: sig(),
-            ask_state: sig(),
-            pending_attachments: sig(),
-            composer_text: sig(),
-            models_by_provider: sig(),
-            slash_commands: sig(),
-            ready_providers: sig(),
-            draft: sig(),
-            sidebar_open: sig(),
-            profile_menu_open: sig(),
-            profile_creating: sig(),
-            inspector_open: sig(),
-            inspector_mobile_open: sig(),
-            inspector_tab: s_str("preview"),
-            inspector_refresh_seq: sig(),
-            provider_setup_seq: sig(),
-            preview_path: sig(),
-            preview_data: sig(),
-            hitl_sessions: sig(),
-            active_browser_token: sig(),
-            browser_done_site: sig(),
-            browser_launching: sig(),
-            browser_launch_error: sig(),
-            office_open: sig(),
-            voice_open: sig(),
-            voice: VoiceState::use_init(),
-            engine_manager_open: sig(),
-            needs_onboarding: sig(),
+            auth_me: sig(), csrf_token: sig(), ws_online: sig(),
+            active_profile: s_str("default"), office_state: sig(),
+            transport_tab: s_str("web"), telegram_connected: use_signal(|| true),
+            telegram_bot_username: sig(), sessions: sig(), warm_pool_active: sig(),
+            active_session_key: sig(), show_archived: sig(), search_query: sig(),
+            renaming_key: sig(), confirming_delete_key: sig(), prune_toast: sig(),
+            messages: sig(), live_stream_text: sig(), live_bot_streams: sig(),
+            ask_state: sig(), pending_attachments: sig(), composer_text: sig(),
+            models_by_provider: sig(), slash_commands: sig(), ready_providers: sig(),
+            draft: sig(), sidebar_open: sig(), profile_menu_open: sig(),
+            profile_creating: sig(), inspector_open: sig(), inspector_mobile_open: sig(),
+            inspector_tab: s_str("preview"), inspector_refresh_seq: sig(),
+            provider_setup_seq: sig(), preview_path: sig(), preview_data: sig(),
+            studio: StudioState::use_init(), hitl_sessions: sig(),
+            active_browser_token: sig(), browser_done_site: sig(),
+            browser_launching: sig(), browser_launch_error: sig(),
+            office_open: sig(), voice_open: sig(), voice: VoiceState::use_init(),
+            engine_manager_open: sig(), needs_onboarding: sig(),
             lang: use_signal(|| detect_initial_lang(None)),
             is_dark: use_signal(effective_is_dark_theme),
             is_mobile_narrow: use_signal(is_compact_mobile_viewport),

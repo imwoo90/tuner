@@ -92,11 +92,11 @@ fn b64_val(b: u8) -> Option<u8> {
     }
 }
 
-/// Decodes a standard Base64 string back into UTF-8 text.
-pub fn base64_decode_utf8(b64: &str) -> Option<String> {
+/// Decodes a standard Base64 string into raw bytes.
+pub fn base64_decode_bytes(b64: &str) -> Option<Vec<u8>> {
     let clean: Vec<u8> = b64.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if clean.is_empty() {
-        return Some(String::new());
+        return Some(Vec::new());
     }
     let mut out = Vec::with_capacity(clean.len() * 3 / 4);
     for chunk in clean.chunks(4) {
@@ -115,7 +115,13 @@ pub fn base64_decode_utf8(b64: &str) -> Option<String> {
             }
         }
     }
-    String::from_utf8(out).ok()
+    Some(out)
+}
+
+/// Decodes a standard Base64 string back into UTF-8 text.
+pub fn base64_decode_utf8(b64: &str) -> Option<String> {
+    let bytes = base64_decode_bytes(b64)?;
+    String::from_utf8(bytes).ok()
 }
 
 /// Normalizes raw input into a valid lowercase profile slug (`a-z0-9_-`, max 24 chars).

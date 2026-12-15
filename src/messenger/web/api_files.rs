@@ -99,7 +99,7 @@ pub fn validate_preview_file(ctx: &WebAppCtx, raw_path: &str) -> Result<PathBuf,
     validate_preview_file_in_ws(ctx, &ctx.working_dir, &ctx.vault_dir, raw_path)
 }
 
-fn validate_preview_file_in_ws(
+pub(crate) fn validate_preview_file_in_ws(
     ctx: &WebAppCtx,
     base_ws: &Path,
     vault_dir: &Path,

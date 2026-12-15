@@ -14,6 +14,7 @@ use crate::api::http::{api_fetch, api_mutate_json};
 use crate::i18n::t_vars;
 use crate::state::AppState;
 use crate::state::actions::{load_sessions, select_session};
+use crate::state::studio_sync::is_studio_artifact_path;
 use crate::utils::url::encode_uri_component;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
@@ -89,6 +90,7 @@ pub async fn prune_old_sessions(mut state: AppState) {
 
 /// Fetches `/dashboard/api/file` into `preview_data` and opens the Inspector `preview` tab.
 pub fn open_file_preview(mut state: AppState, file_path: String) {
+    state.studio.studio_mode.set(is_studio_artifact_path(&file_path));
     state.preview_path.set(file_path.clone());
     state.preview_data.set(None);
     state.inspector_tab.set("preview".to_string());

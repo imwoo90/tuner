@@ -105,10 +105,36 @@ pub async fn api_upload_file(
     let fd = web_sys::FormData::new().map_err(|e| format!("{e:?}"))?;
     let _ = fd.append_with_str("session_key", session_key);
     let _ = fd.append_with_blob("file", file);
+    post_upload_formdata(csrf_token, &fd).await
+}
+
+/// Uploads raw PNG bytes (e.g. a Studio frame-region crop) to `/dashboard/api/sessions/upload`.
+pub async fn api_upload_png_bytes(
+    csrf_token: &str,
+    session_key: &str,
+    filename: &str,
+    bytes: &[u8],
+) -> Result<RawApiResponse, String> {
+    let arr = js_sys::Uint8Array::from(bytes);
+    let parts = js_sys::Array::of1(&arr.into());
+    let bag = web_sys::BlobPropertyBag::new();
+    bag.set_type("image/png");
+    let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &bag)
+        .map_err(|e| format!("{e:?}"))?;
+    let fd = web_sys::FormData::new().map_err(|e| format!("{e:?}"))?;
+    let _ = fd.append_with_str("session_key", session_key);
+    let _ = fd.append_with_blob_and_filename("file", &blob, filename);
+    post_upload_formdata(csrf_token, &fd).await
+}
+
+async fn post_upload_formdata(
+    csrf_token: &str,
+    fd: &web_sys::FormData,
+) -> Result<RawApiResponse, String> {
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
     init.set_credentials(web_sys::RequestCredentials::SameOrigin);
-    init.set_body(&fd);
+    init.set_body(fd);
     let headers = web_sys::Headers::new().map_err(|e| format!("{e:?}"))?;
     if !csrf_token.is_empty() {
         let _ = headers.set("x-tuner-csrf", csrf_token);

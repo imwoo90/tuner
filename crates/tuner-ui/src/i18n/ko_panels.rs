@@ -165,6 +165,15 @@ const PANELS_KO: &[(&str, &str)] = &[
     ("officeSummaryMobile", "{parts} · {topics}건"),
     ("officeBackMobile", "💬 대화"),
     ("officeAddProfilePill", "+ 새 프로필"),
+    ("studioArtifactSwitcher", "이 토픽 산출물 전환"),
+    ("studioFrameTitle", "Tuner 스튜디오"),
+    ("studioDraftCount", "달아둔 메모 {count}개 (클릭 시 해당 위치로 이동)"),
+    ("studioDraftSendHint", "↑ 눌러 몰아서 반영"),
+    ("studioComposerPlaceholder", "전체 코멘트를 덧붙이거나, 비워두고 ↑ 눌러 메모 한 번에 전달..."),
+    ("studioBtn", "스튜디오"),
+    ("studioBtnTitle", "이 대화의 산출물 스튜디오 열기/닫기"),
+    ("sessionArtifactsTitle", "이 대화의 산출물"),
+    ("remove", "삭제"),
 ];
 
 /// Looks up an Inspector/Onboarding Korean string by `key`.

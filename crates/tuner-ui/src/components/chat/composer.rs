@@ -15,6 +15,7 @@ use crate::components::chat::composer_toolbar::ComposerToolbar;
 use crate::components::chat::slash_menu::{
     AcItem, SlashMenu, apply_autocomplete_item, compute_autocomplete_items,
 };
+use crate::components::chat::studio_drafts::StudioDraftMemosRow;
 use crate::i18n::{Lang, t, t_vars};
 use crate::state::AppState;
 use crate::state::chat_actions::{open_browser_session, send_composer_prompt};
@@ -151,8 +152,11 @@ pub fn ComposerFooter() -> Element {
         || (is_draft && (needs_onboard || (is_tg && !tg_connected)));
     let shell_cls = if hide { "composer-shell hidden" } else { "composer-shell" };
     let has_ask = !managing && state.ask_state.read().as_ref().is_some_and(|a| !a.questions.is_empty());
+    let has_studio_memos = !state.studio.memos.read().is_empty();
     let placeholder = if has_ask {
         t(lang, "composerAskPlaceholder")
+    } else if has_studio_memos {
+        t(lang, "studioComposerPlaceholder")
     } else if narrow {
         t(lang, "composerPlaceholderMobile")
     } else {
@@ -169,6 +173,7 @@ pub fn ComposerFooter() -> Element {
                 HitlBannerBar { lang }
                 SlashMenu { items: ac_items, menu_open: slash_open, active_index: slash_idx }
                 div { class: "composer-card",
+                    StudioDraftMemosRow { lang }
                     PendingAttachmentsRow {}
                     textarea {
                         id: "chat-input",

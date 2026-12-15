@@ -20,6 +20,7 @@ use crate::state::actions::{
     load_sessions, notify_inspector_refresh, refresh_hitl_status, select_session,
 };
 pub use crate::state::slash_ops::{open_engine_manager, run_builtin_slash, update_composer_config};
+use crate::state::studio_state::build_studio_prompt_with_crops;
 use crate::utils::dom::{
     apply_theme, now_epoch_ms, post_lang_to_hitl_iframe, scroll_chat_to_bottom,
     sync_textarea_height,
@@ -33,7 +34,8 @@ pub fn open_inspector_tab(mut state: AppState, tab: &str) {
     if tab == "engines" {
         state.engine_manager_open.set(false);
     }
-    state.inspector_tab.set(tab.to_string());
+    state.studio.studio_mode.set(false);
+    state.inspector_tab.set(tab.into());
     state.inspector_open.set(true);
     state.inspector_mobile_open.set(true);
     state.sidebar_open.set(false);
@@ -145,11 +147,7 @@ pub async fn ensure_active_session(
     let effort = (!draft.effort.is_empty()).then_some(draft.effort);
     let tr = state.transport_tab.peek().clone();
     let pref_chat = (tr == "tg").then(|| state.preferred_tg_chat_id()).flatten();
-    let owner_bot = if tr == "web" {
-        state.draft_owner_bot_id()
-    } else {
-        "default".to_string()
-    };
+    let owner_bot = if tr == "web" { state.draft_owner_bot_id() } else { "default".into() };
     let csrf = state.csrf_token.peek().clone();
     let payload = serde_json::json!({
         "transport": tr,
@@ -179,11 +177,14 @@ pub async fn ensure_active_session(
 pub async fn send_composer_prompt(mut state: AppState) {
     let text = state.composer_text.peek().trim().to_string();
     let has_files = !state.pending_attachments.peek().is_empty();
-    if text.is_empty() && !has_files {
+    let studio_memos = state.studio.memos.peek().clone();
+    let has_studio = !studio_memos.is_empty();
+    if text.is_empty() && !has_files && !has_studio {
         return;
     }
     if state.ask_state.peek().is_none()
         && !has_files
+        && !has_studio
         && let Some((cmd, args)) = parse_builtin_slash_input(&text)
     {
         state.composer_text.set(String::new());
@@ -191,20 +192,26 @@ pub async fn send_composer_prompt(mut state: AppState) {
         run_builtin_slash(state, &cmd, &args).await;
         return;
     }
-    let Some(sess) = ensure_active_session(state, &text).await else {
+    let seed = if text.is_empty() && has_studio { &studio_memos[0].text } else { &text };
+    let Some(sess) = ensure_active_session(state, seed).await else {
         return;
     };
     state.composer_text.set(String::new());
     sync_textarea_height("chat-input", true);
     let csrf = state.csrf_token.peek().clone();
-    let payload = serde_json::json!({
-        "session_key": sess.session_key,
-        "text": text,
-    });
+    let final_text = if has_studio {
+        build_studio_prompt_with_crops(&csrf, &sess.session_key, &studio_memos, &text).await
+    } else {
+        text
+    };
+    let payload = serde_json::json!({ "session_key": sess.session_key, "text": final_text });
     if let Ok(res) = api_mutate_json("/dashboard/api/sessions/send", "POST", &csrf, &payload).await
         && res.ok()
     {
         state.pending_attachments.set(Vec::new());
+        if has_studio {
+            state.studio.clear_all();
+        }
     }
 }
 

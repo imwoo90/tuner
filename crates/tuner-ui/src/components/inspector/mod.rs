@@ -11,6 +11,7 @@
 //! - [`engines_tab`] (`engines_tab.rs`): CLI provider setup, OAuth, API keys, and Gemini key card.
 //! - [`preview_tab`] (`preview_tab.rs`): Sandboxed Split-Pane file, Markdown, image, and PDF viewer.
 //! - [`security_tab`] (`security_tab.rs`): Owner PIN configuration, browser logout, and revoke-all.
+//! - [`studio_host`] (`studio_host.rs`): Studio plugin iframe slot and Topic Artifact Switcher.
 //! - [`tree_tab`] (`tree_tab.rs`): Warm CLI pools, OS PIDs, subagents, swarm, and task logs.
 //! - [`usage_tab`] (`usage_tab.rs`): Multi-provider quota bars and live bilingual token telemetry.
 //! - [`vault_tab`] (`vault_tab.rs`): Profile-isolated Zero-Knowledge credential vault CRUD.
@@ -23,6 +24,7 @@ pub mod cron_tab;
 pub mod engines_tab;
 pub mod preview_tab;
 pub mod security_tab;
+pub mod studio_host;
 pub mod tree_tab;
 pub mod usage_tab;
 pub mod vault_tab;
@@ -32,6 +34,7 @@ use cron_tab::CronTabPane;
 use engines_tab::EnginesTabPane;
 use preview_tab::PreviewTabPane;
 use security_tab::SecurityTabPane;
+use studio_host::resolve_studio_plugin_url;
 use tree_tab::TreeTabPane;
 use usage_tab::UsageTabPane;
 use vault_tab::VaultTabPane;
@@ -107,34 +110,36 @@ fn InspectorTabsNav(lang: Lang, active_tab: String, has_hitl: bool) -> Element {
     }
 }
 
-/// Renders `aside#inspector` on the right side of `#app-shell`.
 #[component]
-pub fn InspectorPanel() -> Element {
+fn InspectorPanelHeader(
+    lang: Lang,
+    dedicated_studio: bool,
+    scope_txt: String,
+    scope_cls: &'static str,
+) -> Element {
     let mut state = use_context::<AppState>();
-    let lang = *state.lang.read();
-    let is_open = *state.inspector_open.read();
-    let mob_open = *state.inspector_mobile_open.read();
-    let active_tab = state.inspector_tab.read().clone();
-    let has_hitl = !state.hitl_sessions.read().is_empty();
-    let (scope_txt, scope_cls) = resolve_inspector_scope_badge(&state, lang, &active_tab);
-
-    let mut cls = String::from("inspector");
-    if !is_open {
-        cls.push_str(" collapsed");
-    }
-    if mob_open {
-        cls.push_str(" open");
-    }
-    if active_tab == "browser" {
-        cls.push_str(" wide-browser");
-    }
-
     rsx! {
-        aside { id: "inspector", class: "{cls}", "aria-label": "Inspector",
-            div { class: "inspector-header",
-                div { class: "inspector-hdr-left",
+        div { class: "inspector-header",
+            div { class: "inspector-hdr-left",
+                if dedicated_studio {
+                    strong { "🎬 {t(lang, \"studioBtn\")}" }
+                } else {
                     strong { "{t(lang, \"toolsPanel\")}" }
                     span { id: "inspector-scope-badge", class: "{scope_cls}", "{scope_txt}" }
+                }
+            }
+            div { class: "inspector-hdr-right",
+                if dedicated_studio {
+                    button {
+                        id: "btn-switch-to-tools",
+                        class: "btn btn-sm",
+                        r#type: "button",
+                        onclick: move |_| {
+                            state.studio.studio_mode.set(false);
+                            notify_inspector_refresh(state);
+                        },
+                        "{t(lang, \"toolsPanel\")}"
+                    }
                 }
                 button {
                     id: "btn-close-inspector",
@@ -143,13 +148,55 @@ pub fn InspectorPanel() -> Element {
                     title: "{t(lang, \"closePanel\")}",
                     "aria-label": "{t(lang, \"closePanel\")}",
                     onclick: move |_| {
+                        state.studio.studio_mode.set(false);
                         state.inspector_open.set(false);
                         state.inspector_mobile_open.set(false);
                     },
                     "✕"
                 }
             }
-            InspectorTabsNav { lang, active_tab: active_tab.clone(), has_hitl }
+        }
+    }
+}
+
+/// Renders `aside#inspector` on the right side of `#app-shell`.
+#[component]
+pub fn InspectorPanel() -> Element {
+    let state = use_context::<AppState>();
+    let lang = *state.lang.read();
+    let is_open = *state.inspector_open.read();
+    let mob_open = *state.inspector_mobile_open.read();
+    let active_tab = state.inspector_tab.read().clone();
+    let has_hitl = !state.hitl_sessions.read().is_empty();
+    let (scope_txt, scope_cls) = resolve_inspector_scope_badge(&state, lang, &active_tab);
+
+    let is_studio_preview = active_tab == "preview"
+        && state
+            .preview_data
+            .read()
+            .as_ref()
+            .and_then(|r| r.as_ref().ok())
+            .is_some_and(|dto| resolve_studio_plugin_url(&dto.language).is_some());
+    let dedicated_studio = *state.studio.studio_mode.read() && active_tab == "preview";
+
+    let mut cls = String::from("inspector");
+    if !is_open { cls.push_str(" collapsed"); }
+    if mob_open { cls.push_str(" open"); }
+    if active_tab == "browser" {
+        cls.push_str(" wide-browser");
+    } else if is_studio_preview || dedicated_studio {
+        cls.push_str(" wide-studio");
+    }
+    if dedicated_studio {
+        cls.push_str(" studio-pane-mode");
+    }
+
+    rsx! {
+        aside { id: "inspector", class: "{cls}", "aria-label": "Inspector",
+            InspectorPanelHeader { lang, dedicated_studio, scope_txt, scope_cls }
+            if !dedicated_studio {
+                InspectorTabsNav { lang, active_tab: active_tab.clone(), has_hitl }
+            }
             div { id: "inspector-content", class: "inspector-content",
                 match active_tab.as_str() {
                     "preview" => rsx! { PreviewTabPane { lang } },

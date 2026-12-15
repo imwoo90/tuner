@@ -12,13 +12,15 @@
 //! ## Search Tags
 //! #chat-header, #topic-banner, #office-badge, #single-source-header
 
+use crate::components::inspector::studio_host::HeaderStudioButton;
 use crate::components::office_cards::compute_office_counts;
 use crate::components::sidebar_row::format_session_label;
 use crate::components::voice::ws_client::{stop_voice_call, toggle_voice_call};
 use crate::i18n::{Lang, t, t_vars};
 use crate::state::AppState;
-use crate::state::actions::{notify_inspector_refresh, refresh_office_state};
+use crate::state::actions::refresh_office_state;
 use crate::state::chat_actions::reset_current_session;
+use crate::state::studio_sync::toggle_tools_inspector_panel;
 use dioxus::prelude::*;
 
 fn compute_draft_title_and_badge(state: &AppState, lang: Lang) -> (String, String, &'static str) {
@@ -117,9 +119,10 @@ fn HeaderStageButtons(lang: Lang, narrow: bool) -> Element {
 
 #[component]
 fn HeaderRightControls(show_new_btn: bool, narrow: bool) -> Element {
-    let mut state = use_context::<AppState>();
+    let state = use_context::<AppState>();
     let lang = *state.lang.read();
     let has_hitl = !state.hitl_sessions.read().is_empty();
+    let insp_active = *state.inspector_open.read() && !*state.studio.studio_mode.read();
     let new_cls = if show_new_btn { "ghost-btn btn-new-session" } else { "ghost-btn btn-new-session hidden" };
     let sep_cls = if show_new_btn { "hdr-sep" } else { "hdr-sep hidden" };
     let attn_cls = if has_hitl { "inspector-attn-badge" } else { "inspector-attn-badge hidden" };
@@ -140,21 +143,14 @@ fn HeaderRightControls(show_new_btn: bool, narrow: bool) -> Element {
             }
             span { class: "{sep_cls}", "aria-hidden": "true" }
             HeaderStageButtons { lang, narrow }
+            HeaderStudioButton { lang }
             button {
                 id: "btn-toggle-inspector",
-                class: if *state.inspector_open.read() { "ghost-btn inspector-toggle-btn active" } else { "ghost-btn inspector-toggle-btn" },
+                class: if insp_active { "ghost-btn inspector-toggle-btn active" } else { "ghost-btn inspector-toggle-btn" },
                 r#type: "button",
                 title: "{t(lang, \"toolsPanelTitle\")}",
                 "aria-label": "{t(lang, \"toolsPanel\")}",
-                onclick: move |_| {
-                    let next = !*state.inspector_open.peek();
-                    state.inspector_open.set(next);
-                    state.inspector_mobile_open.set(next);
-                    state.sidebar_open.set(false);
-                    if next {
-                        notify_inspector_refresh(state);
-                    }
-                },
+                onclick: move |_| toggle_tools_inspector_panel(state),
                 svg {
                     class: "inspector-btn-icon", width: "16", height: "16", view_box: "0 0 24 24",
                     fill: "none", stroke: "currentColor", stroke_width: "2",

@@ -12,6 +12,7 @@
 //! - [`messages`] (`messages.rs`): Sanitized Markdown message bubbles and `#live-stream-bubble`.
 //! - [`model_chips`] (`model_chips.rs`): Ready-only `#sel-provider`, `#sel-model`, and `#sel-effort` selects.
 //! - [`slash_menu`] (`slash_menu.rs`): `/` command and `@` profile/model autocomplete engine.
+//! - [`studio_drafts`] (`studio_drafts.rs`): Quiet composer-integrated Studio review draft memos.
 //!
 //! ## Search Tags
 //! #chat-pane, #draft-hero, #chat-scroll, #live-stream
@@ -22,6 +23,7 @@ pub mod composer_toolbar;
 pub mod messages;
 pub mod model_chips;
 pub mod slash_menu;
+pub mod studio_drafts;
 
 use crate::components::chat::ask_card::AskQuestionCard;
 use crate::components::chat::messages::{LiveStreamBubble, MessageBubble};

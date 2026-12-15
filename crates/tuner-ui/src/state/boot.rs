@@ -19,6 +19,7 @@ use crate::state::actions::{
     ensure_models_loaded, load_sessions, notify_inspector_refresh, refresh_hitl_status,
     refresh_office_state,
 };
+use crate::state::studio_state::{StudioMemoItem, js_message_to_json};
 use crate::state::voice_state::install_voice_js_bridge;
 use crate::utils::dom::{
     copy_text_to_clipboard, effective_is_dark_theme, is_compact_mobile_viewport,
@@ -39,6 +40,25 @@ fn install_resize_listener(mut state: AppState, win: &web_sys::Window) {
     });
     let _ = win.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
     on_resize.forget();
+}
+
+fn handle_hitl_clipboard_msg(win_now: &web_sys::Window, data: &JsValue) {
+    if let Ok(txt_val) = js_sys::Reflect::get(data, &JsValue::from_str("text"))
+        && let Some(txt) = txt_val.as_string()
+        && !txt.is_empty()
+    {
+        copy_text_to_clipboard(&txt);
+        if let Some(doc) = win_now.document()
+            && let Ok(Some(el)) = doc.query_selector(".oauth-code-input")
+            && let Ok(inp) = el.dyn_into::<web_sys::HtmlInputElement>()
+            && inp.value().is_empty()
+        {
+            inp.set_value(&txt);
+            if let Ok(input_ev) = web_sys::Event::new("input") {
+                let _ = inp.dispatch_event(&input_ev);
+            }
+        }
+    }
 }
 
 fn handle_window_postmessage(mut state: AppState, ev: web_sys::MessageEvent) {
@@ -71,23 +91,36 @@ fn handle_window_postmessage(mut state: AppState, ev: web_sys::MessageEvent) {
         wasm_bindgen_futures::spawn_local(async move {
             refresh_hitl_status(state).await;
         });
-    } else if msg_type == "tuner_hitl_clipboard"
-        && let Ok(txt_val) = js_sys::Reflect::get(&data, &JsValue::from_str("text"))
-        && let Some(txt) = txt_val.as_string()
-        && !txt.is_empty()
+    } else if msg_type == "tuner_hitl_clipboard" {
+        handle_hitl_clipboard_msg(&win_now, &data);
+    } else if msg_type == "tuner_studio_ready" {
+        let next = state.studio.ready_seq.peek().wrapping_add(1);
+        state.studio.ready_seq.set(next);
+    } else if msg_type == "tuner_studio_memos_changed"
+        && let Some(val) = js_message_to_json(&data)
     {
-        copy_text_to_clipboard(&txt);
-        if let Some(doc) = win_now.document()
-            && let Ok(Some(el)) = doc.query_selector(".oauth-code-input")
-            && let Ok(inp) = el.dyn_into::<web_sys::HtmlInputElement>()
-            && inp.value().is_empty()
-        {
-            inp.set_value(&txt);
-            if let Ok(input_ev) = web_sys::Event::new("input") {
-                let _ = inp.dispatch_event(&input_ev);
-            }
-        }
+        handle_studio_memos_message(state, &val);
     }
+}
+
+fn handle_studio_memos_message(state: AppState, val: &serde_json::Value) {
+    let art_path = val
+        .get("artifact_path")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| state.preview_path.peek().clone());
+    let memos: Vec<StudioMemoItem> = val
+        .get("memos")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+    let active_id = val
+        .get("active_memo_id")
+        .and_then(|v| v.as_str())
+        .map(str::to_string);
+    state
+        .studio
+        .merge_artifact_memos(&art_path, memos, active_id);
 }
 
 /// Picks the best default reasoning effort for `(provider, model)` given `AuthMeResponse` and supported `efforts`.

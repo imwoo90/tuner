@@ -14,9 +14,10 @@
 //! - [`api_ops`] (`api_ops.rs`): `/usage` and `/cron` endpoints.
 //! - [`api_providers`] (`api_providers.rs`): CLI install & OAuth API.
 //! - [`api_sessions`] (`api_sessions.rs`): Session CRUD & config.
+//! - [`api_studio`] (`api_studio.rs`): Studio video meta & strip API.
 //! - [`api_telegram`] (`api_telegram.rs`): Telegram hot-connect API.
-//! - [`api_vault`] (`api_vault.rs`): Profile-scoped credential vault API.
-//! - [`assets_http`] (`assets_http.rs`): External hot-swappable disk UI bundle server & `--no-ui` guard.
+//! - [`api_vault`] (`api_vault.rs`): Profile-scoped vault API.
+//! - [`assets_http`] (`assets_http.rs`): Disk UI bundle server & `--no-ui`.
 //! - [`auth`] (`auth.rs`): Magic Links & PBKDF2 PIN.
 //! - [`auth_http`] (`auth_http.rs`): Auth & CSRF guards.
 //! - [`auth_store`] (`auth_store.rs`): `0600` auth store.
@@ -55,6 +56,7 @@ pub mod api_models;
 pub mod api_ops;
 pub mod api_providers;
 pub mod api_sessions;
+pub mod api_studio;
 pub mod api_telegram;
 pub mod api_vault;
 pub mod assets_http;
@@ -323,6 +325,8 @@ fn api_ops_routes() -> Router {
         .route("/cron/:id/toggle", post(api_ops::handle_toggle_cron))
         .route("/cron/:id/run", post(api_ops::handle_run_cron))
         .route("/file", get(api_files::handle_get_file))
+        .route("/studio/video/meta", get(api_studio::handle_studio_video_meta))
+        .route("/studio/video/strip", get(api_studio::handle_studio_video_strip))
         .route("/vault/entries", get(api_files::handle_vault_list).post(api_files::handle_vault_upsert))
         .route("/vault/entries/:site_key", delete(api_files::handle_vault_delete))
         .route("/hitl", get(api_hitl::handle_hitl_status))

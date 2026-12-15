@@ -17,6 +17,7 @@ use crate::state::actions::{
     ensure_models_loaded, load_sessions, notify_inspector_refresh, refresh_hitl_status,
     refresh_office_state, refresh_ready_providers,
 };
+use crate::state::studio_sync::sync_studio_on_incoming_files;
 use crate::state::voice_state::forward_web_event_to_voice;
 use crate::state::ws_office::{on_office_bot_delta, on_office_bot_result, on_session_updated};
 use crate::utils::dom::{is_chat_near_bottom, scroll_chat_to_bottom};
@@ -86,6 +87,7 @@ fn on_turn_result(mut state: AppState, ev: WebEvent) {
     };
     if *state.active_session_key.peek() == session_key {
         state.live_stream_text.set(String::new());
+        let incoming_files = files.clone();
         if !text.is_empty() {
             push_chat_message(
                 state,
@@ -106,6 +108,7 @@ fn on_turn_result(mut state: AppState, ev: WebEvent) {
                 },
             );
         }
+        sync_studio_on_incoming_files(state, &incoming_files);
     }
     wasm_bindgen_futures::spawn_local(async move {
         load_sessions(state).await;

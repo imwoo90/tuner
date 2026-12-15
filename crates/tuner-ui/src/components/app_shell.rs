@@ -109,6 +109,14 @@ pub fn AppShell() -> Element {
         "drop-overlay hidden"
     };
 
+    let studio_split_open = *state.inspector_open.read()
+        && (*state.studio.studio_mode.read() || *state.inspector_tab.read() == "browser");
+    let grid_cls = if studio_split_open {
+        "workspace-grid wide-panel-open"
+    } else {
+        "workspace-grid"
+    };
+
     rsx! {
         div {
             id: "app-shell",
@@ -127,7 +135,7 @@ pub fn AppShell() -> Element {
                 class: "{backdrop_cls}",
                 onclick: move |_| close_mobile_drawers(state),
             }
-            div { class: "workspace-grid",
+            div { class: "{grid_cls}",
                 Sidebar {}
                 main {
                     id: "chat-pane",
