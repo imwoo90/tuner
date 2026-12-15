@@ -14,12 +14,11 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
-use tokio::io::AsyncBufReadExt;
 use tokio::sync::Mutex;
 use tower::ServiceExt;
+
+pub(crate) use super::review_tunnel::parse_tunnel_url;
 
 /// Executes `ensure_server_running` (ensure server running).
 pub async fn ensure_server_running(server_port: &Arc<Mutex<Option<u16>>>) -> u16 {
@@ -91,11 +90,7 @@ pub fn build_review_router() -> Router {
 /// Executes `warmup` (warmup).
 pub async fn warmup(server_port: &Arc<Mutex<Option<u16>>>, tunnel_url: &Arc<Mutex<Option<String>>>) {
     let port = ensure_server_running(server_port).await;
-    let mut tunnel_guard = tunnel_url.lock().await;
-    if tunnel_guard.is_none()
-        && let Some(url) = spawn_quick_tunnel_tracked(port, Some(tunnel_url.clone())).await {
-            *tunnel_guard = Some(url);
-        }
+    let _ = super::review_tunnel::ensure_healthy_tunnel(tunnel_url, port, false).await;
 }
 
 /// Executes `get_review_url` (get review url).
@@ -104,18 +99,17 @@ pub async fn get_review_url(
     tunnel_url: &Arc<Mutex<Option<String>>>,
     token: &str,
 ) -> String {
-    let port = ensure_server_running(server_port).await;
-    let mut tunnel_guard = tunnel_url.lock().await;
-    if let Some(ref base) = *tunnel_guard {
-        return format!("{}/review/{}", base, token);
-    }
+    resolve_tunneled_path(server_port, tunnel_url, "review", token, false).await
+}
 
-    if let Some(url) = spawn_quick_tunnel_tracked(port, Some(tunnel_url.clone())).await {
-        *tunnel_guard = Some(url.clone());
-        format!("{}/review/{}", url, token)
-    } else {
-        format!("http://127.0.0.1:{}/review/{}", port, token)
-    }
+/// Resolves `/review/:token`, optionally forcing an immediate live `/health` check on the tunnel.
+pub async fn get_review_url_checked(
+    server_port: &Arc<Mutex<Option<u16>>>,
+    tunnel_url: &Arc<Mutex<Option<String>>>,
+    token: &str,
+    force_recheck: bool,
+) -> String {
+    resolve_tunneled_path(server_port, tunnel_url, "review", token, force_recheck).await
 }
 
 /// Resolves the public or loopback URL for `/vault/:token`.
@@ -124,7 +118,7 @@ pub async fn get_vault_url(
     tunnel_url: &Arc<Mutex<Option<String>>>,
     token: &str,
 ) -> String {
-    resolve_tunneled_path(server_port, tunnel_url, "vault", token).await
+    resolve_tunneled_path(server_port, tunnel_url, "vault", token, false).await
 }
 
 /// Resolves the public or loopback URL for `/auth/:token`.
@@ -133,16 +127,12 @@ pub async fn get_auth_url(
     tunnel_url: &Arc<Mutex<Option<String>>>,
     token: &str,
 ) -> String {
-    resolve_tunneled_path(server_port, tunnel_url, "auth", token).await
+    resolve_tunneled_path(server_port, tunnel_url, "auth", token, false).await
 }
 
-/// Ensures a shared Cloudflare Quick Tunnel is running for `port` and returns its base HTTPS URL.
+/// Ensures a shared Cloudflare Quick Tunnel is healthy for `port` and returns its base HTTPS URL.
 pub async fn ensure_dashboard_tunnel(slot: &Arc<Mutex<Option<String>>>, port: u16) -> Option<String> {
-    let mut g = slot.lock().await;
-    if let Some(ref b) = *g { return Some(b.clone()); }
-    let u = spawn_quick_tunnel_tracked(port, Some(slot.clone())).await?;
-    *g = Some(u.clone());
-    Some(u)
+    super::review_tunnel::ensure_healthy_tunnel(slot, port, false).await
 }
 
 async fn resolve_tunneled_path(
@@ -150,93 +140,18 @@ async fn resolve_tunneled_path(
     tunnel_url: &Arc<Mutex<Option<String>>>,
     prefix: &str,
     token: &str,
+    force_recheck: bool,
 ) -> String {
     let port = ensure_server_running(server_port).await;
-    match ensure_dashboard_tunnel(tunnel_url, port).await {
-        Some(base) => format!("{}/{}/{}", base, prefix, token),
-        None => format!("http://127.0.0.1:{}/{}/{}", port, prefix, token),
+    match super::review_tunnel::ensure_healthy_tunnel(tunnel_url, port, force_recheck).await {
+        Some(base) => format!("{}/{}/{}", base.trim_end_matches('/'), prefix, token),
+        None => format!(
+            "{}/{}/{}",
+            super::review_tunnel::resolve_fallback_base_url(port),
+            prefix,
+            token
+        ),
     }
-}
-
-fn find_cloudflared_bin() -> Option<PathBuf> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    crate::setup::doctor::find_cloudflared_bin(&home)
-}
-
-/// Parses a public `https://<subdomain>.trycloudflare.com` URL from a `cloudflared` log line.
-pub(crate) fn parse_tunnel_url(line: &str) -> Option<String> {
-    if line.contains("api.trycloudflare.com") {
-        return None;
-    }
-    let pos = line.find("https://")?;
-    let sub = &line[pos..];
-    let end = sub.find(".trycloudflare.com")?;
-    let url = &sub[..end + ".trycloudflare.com".len()];
-    let trimmed = url.trim().to_string();
-    if trimmed.contains("api.trycloudflare.com") || trimmed == "https://trycloudflare.com" {
-        None
-    } else {
-        Some(trimmed)
-    }
-}
-
-fn spawn_tunnel_monitor(
-    mut child: tokio::process::Child,
-    mut reader: tokio::io::BufReader<tokio::process::ChildStderr>,
-    url: String,
-    slot: Option<Arc<Mutex<Option<String>>>>,
-) {
-    crate::messenger::web::cli_dash::publish_global_tunnel_url(Some(&url));
-    tokio::spawn(async move {
-        let mut discard = String::new();
-        while reader.read_line(&mut discard).await.unwrap_or(0) > 0 {
-            discard.clear();
-        }
-        let _ = child.wait().await;
-        crate::messenger::web::cli_dash::publish_global_tunnel_url(None);
-        if let Some(s) = slot {
-            let mut g = s.lock().await;
-            if g.as_deref() == Some(url.as_str()) {
-                *g = None;
-            }
-        }
-    });
-}
-
-async fn spawn_quick_tunnel_tracked(
-    port: u16,
-    tunnel_url_slot: Option<Arc<Mutex<Option<String>>>>,
-) -> Option<String> {
-    let bin = find_cloudflared_bin()?;
-    let mut cmd = tokio::process::Command::new(bin);
-    cmd.args(["tunnel", "--url", &format!("http://127.0.0.1:{}", port)])
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true);
-    #[cfg(target_os = "linux")]
-    unsafe {
-        cmd.pre_exec(|| {
-            nix::libc::prctl(nix::libc::PR_SET_PDEATHSIG, nix::libc::SIGTERM);
-            Ok(())
-        });
-    }
-    let mut child = cmd.spawn().ok()?;
-    let mut reader = tokio::io::BufReader::new(child.stderr.take()?);
-    let mut line = String::new();
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(10) {
-        line.clear();
-        let rem = Duration::from_secs(10).saturating_sub(start.elapsed());
-        if tokio::time::timeout(rem, reader.read_line(&mut line)).await.ok().and_then(Result::ok).unwrap_or(0) == 0 {
-            break;
-        }
-        if let Some(url) = parse_tunnel_url(&line) {
-            spawn_tunnel_monitor(child, reader, url.clone(), tunnel_url_slot);
-            return Some(url);
-        }
-    }
-    let _ = child.kill().await;
-    None
 }
 
 async fn handle_review_page(Path(token): Path<String>) -> Response {

@@ -225,6 +225,17 @@ impl ReviewManager {
         super::review_server::get_review_url(&self.server_port, &self.tunnel_url, token).await
     }
 
+    /// Resolves `/review/:token` while optionally forcing an immediate tunnel `/health` probe.
+    pub async fn get_review_url_checked(&self, token: &str, force_recheck: bool) -> String {
+        super::review_server::get_review_url_checked(
+            &self.server_port,
+            &self.tunnel_url,
+            token,
+            force_recheck,
+        )
+        .await
+    }
+
     /// Resolves the external or local URL for a `/vault/:token` session.
     pub async fn get_vault_url(&self, token: &str) -> String {
         super::review_server::get_vault_url(&self.server_port, &self.tunnel_url, token).await

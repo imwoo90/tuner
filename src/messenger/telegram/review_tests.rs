@@ -216,4 +216,59 @@ async fn wait_for_server_healthy(port: u16, client: &reqwest::Client) {
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].content, tricky_content);
     }
+
+    #[tokio::test]
+    async fn test_probe_tunnel_health_accepts_200_ok_and_rejects_530_or_bad_body() {
+        use axum::{http::StatusCode, routing::get, Router};
+        use super::super::review_tunnel::probe_tunnel_health;
+        use std::time::Duration;
+
+        let ok_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let ok_port = ok_listener.local_addr().unwrap().port();
+        let ok_srv = tokio::spawn(async move {
+            let app = Router::new().route("/health", get(|| async { "OK" }));
+            axum::serve(ok_listener, app).await.ok();
+        });
+
+        let bad_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let bad_port = bad_listener.local_addr().unwrap().port();
+        let bad_srv = tokio::spawn(async move {
+            let app = Router::new().route("/health", get(|| async { (StatusCode::from_u16(530).unwrap(), "Cloudflare 1033") }));
+            axum::serve(bad_listener, app).await.ok();
+        });
+
+        assert!(probe_tunnel_health(&format!("http://127.0.0.1:{ok_port}"), Duration::from_secs(2)).await);
+        assert!(!probe_tunnel_health(&format!("http://127.0.0.1:{bad_port}"), Duration::from_secs(2)).await);
+        assert!(!probe_tunnel_health("http://127.0.0.1:1", Duration::from_millis(500)).await);
+
+        ok_srv.abort();
+        bad_srv.abort();
+    }
+
+    #[test]
+    fn test_tunnel_fallback_priority_loopback_and_url_parser() {
+        use super::super::review_tunnel::{is_loopback_url, parse_tunnel_url, select_fallback_base};
+
+        assert_eq!(
+            select_fallback_base(Some("https://tuner.example.com/"), Some("100.111.32.91"), Some("192.168.0.26"), 8743),
+            "https://tuner.example.com"
+        );
+        assert_eq!(
+            select_fallback_base(None, Some("100.111.32.91"), Some("192.168.0.26"), 8743),
+            "http://100.111.32.91:8743"
+        );
+        assert_eq!(
+            select_fallback_base(None, None, Some("192.168.0.26"), 8743),
+            "http://192.168.0.26:8743"
+        );
+        assert_eq!(select_fallback_base(None, None, None, 8743), "http://127.0.0.1:8743");
+
+        assert!(is_loopback_url("http://127.0.0.1:8743/review/abc"));
+        assert!(is_loopback_url("http://localhost:8743/review/abc"));
+        assert!(!is_loopback_url("http://100.111.32.91:8743/review/abc"));
+        assert!(!is_loopback_url("https://demo-tunnel.trycloudflare.com/review/abc"));
+
+        assert_eq!(parse_tunnel_url("INF | https://valid-host-123.trycloudflare.com |"), Some("https://valid-host-123.trycloudflare.com".to_string()));
+        assert_eq!(parse_tunnel_url("Requesting on https://api.trycloudflare.com"), None);
+    }
 }

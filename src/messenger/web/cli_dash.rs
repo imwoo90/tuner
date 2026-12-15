@@ -208,7 +208,21 @@ pub async fn handle_telegram_dashboard_command(
         return Ok(());
     };
     let tunnel_base = match load_dashboard_tunnel_url(&vault_dir) {
-        Some(existing) => Some(existing),
+        Some(existing)
+            if crate::messenger::telegram::review_tunnel::probe_tunnel_health(
+                &existing,
+                std::time::Duration::from_secs(3),
+            )
+            .await =>
+        {
+            Some(existing)
+        }
+        Some(_) => {
+            publish_dashboard_tunnel_url(&vault_dir, None);
+            crate::messenger::telegram::review::global_review_manager()
+                .ensure_dashboard_tunnel(port)
+                .await
+        }
         None => {
             crate::messenger::telegram::review::global_review_manager()
                 .ensure_dashboard_tunnel(port)

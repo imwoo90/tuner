@@ -25,18 +25,19 @@
 //! - [`runner`] (`runner.rs`): Teloxide dispatcher setup and polling loop.
 //! - [`attachments`] (`attachments.rs`): Outbound file delivery.
 //! - [`attachments_dl`] (`attachments_dl.rs`): Attachment ZIP/file downloader.
-//! - [`review`] (`review.rs`): Web viewer session manager.
-//! - [`review_server`] (`review_server.rs`): HTTP server for file review.
-//! - [`review_store`] (`review_store.rs`): Reviewable file token store.
-//! - [`review_callback`] (`review_callback.rs`): Review preview callbacks.
+//! - [`review`] (`review.rs`): Review session manager.
+//! - [`review_server`] (`review_server.rs`): Review HTTP server.
+//! - [`review_tunnel`] (`review_tunnel.rs`): Tunnel health & fallback.
+//! - [`review_store`] (`review_store.rs`): Review token store.
+//! - [`review_callback`] (`review_callback.rs`): Review callbacks.
 //! - [`media_group`] (`media_group.rs`): Album upload aggregator.
 //! - [`upgrade`] (`upgrade.rs`): Self-upgrade command workflow.
-//! - [`observer_subagents`] (`observer_subagents.rs`): Live descendant subagent progress streaming.
+//! - [`observer_subagents`] (`observer_subagents.rs`): Subagent progress streaming.
 //! - [`async_observer`] (`async_observer.rs`): Async turn completion watcher.
 //! - [`commands_usage`] (`commands_usage.rs`): `/usage` dispatcher.
 //! - [`commands_usage_agy`] (`commands_usage_agy.rs`): CloudCode quota for `agy`.
-//! - [`commands_usage_claude`] (`commands_usage_claude.rs`): Quota/JSONL usage for `claude`.
-//! - [`commands_usage_codex`] (`commands_usage_codex.rs`): RPC/JSONL usage for `codex`.
+//! - [`commands_usage_claude`] (`commands_usage_claude.rs`): Quota/JSONL for `claude`.
+//! - [`commands_usage_codex`] (`commands_usage_codex.rs`): RPC/JSONL for `codex`.
 //! - [`commands_session`] (`commands_session.rs`): `/new`, `/stop`, `/abort` handlers.
 //! - [`commands_remote_hub`] (`commands_remote_hub.rs`): Remote service spawner.
 //! - [`commands_remote`] (`commands_remote.rs`): `/remote` dashboard controller.
@@ -48,7 +49,7 @@
 //! - [`commands_model`] (`commands_model.rs`): `/model` and `/effort` handlers.
 //! - [`commands_registry`] (`commands_registry.rs`): Bot command registry.
 //! - [`auth`] (`auth.rs`): Auth and topic migration.
-//! - [`message_session`] (`message_session.rs`): Turn-gated session & directive resolver.
+//! - [`message_session`] (`message_session.rs`): Session & directive resolver.
 //! - [`handler`] (`handler.rs`): Update handler and concurrency gate.
 //! - [`vault`] (`vault.rs`): Web Vault CRUD endpoints.
 //!
@@ -129,6 +130,8 @@ pub mod attachments;
 pub mod attachments_dl;
 pub mod review;
 pub mod review_server;
+/// Quick Tunnel health probe and fallback URL resolver.
+pub mod review_tunnel;
 pub mod review_store;
 pub mod review_callback;
 #[cfg(test)]

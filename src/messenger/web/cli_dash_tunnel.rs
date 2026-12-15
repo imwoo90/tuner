@@ -96,29 +96,66 @@ fn spawn_detached_cloudflared(log_path: &Path, port: u16) -> Result<std::process
         .map_err(|e| format!("Failed to spawn cloudflared: {e}"))
 }
 
-/// Ensures a live detached `cloudflared` Quick Tunnel is running for `127.0.0.1:<port>`.
+async fn wait_detached_tunnel_url(
+    child: &mut std::process::Child,
+    log_path: &Path,
+) -> Result<String, String> {
+    let start = Instant::now();
+    let mut found_url: Option<String> = None;
+    let mut url_found_at: Option<Instant> = None;
+    while start.elapsed() < Duration::from_secs(15) {
+        if url_found_at.is_some_and(|t| t.elapsed() >= Duration::from_secs(5)) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        if let Ok(raw) = std::fs::read_to_string(log_path) {
+            if found_url.is_none()
+                && let Some(url) = raw.lines().find_map(parse_tunnel_url)
+            {
+                found_url = Some(url);
+                url_found_at = Some(Instant::now());
+            }
+            if found_url.is_some() && raw.contains("Registered tunnel connection") {
+                break;
+            }
+        }
+        if let Ok(Some(st)) = child.try_wait() {
+            return Err(format!("cloudflared exited early with status {st}"));
+        }
+    }
+    found_url.ok_or_else(|| "Timed out waiting for Cloudflare Quick Tunnel URL".to_string())
+}
+
+/// Ensures a live, `/health`-verified detached `cloudflared` Quick Tunnel is running for `127.0.0.1:<port>`.
 pub async fn ensure_detached_cli_tunnel(vault_dir: &Path, port: u16) -> Result<String, String> {
     if let Some(existing) = load_dashboard_tunnel_url(vault_dir) {
-        return Ok(existing);
+        if crate::messenger::telegram::review_tunnel::probe_tunnel_health(
+            &existing,
+            Duration::from_secs(3),
+        )
+        .await
+        {
+            return Ok(existing);
+        }
+        publish_dashboard_tunnel_url_for_pid(vault_dir, 0, None);
     }
     let _ = std::fs::create_dir_all(vault_dir);
     let log_path = vault_dir.join("cloudflared_dash.log");
     let mut child = spawn_detached_cloudflared(&log_path, port)?;
     let cf_pid = child.id();
 
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(15) {
-        tokio::time::sleep(Duration::from_millis(250)).await;
-        if let Ok(raw) = std::fs::read_to_string(&log_path)
-            && let Some(url) = raw.lines().find_map(parse_tunnel_url)
-        {
+    match wait_detached_tunnel_url(&mut child, &log_path).await {
+        Ok(url) if crate::messenger::telegram::review_tunnel::wait_for_tunnel_ready(&url).await => {
             publish_dashboard_tunnel_url_for_pid(vault_dir, cf_pid, Some(&url));
-            return Ok(url);
+            Ok(url)
         }
-        if let Ok(Some(st)) = child.try_wait() {
-            return Err(format!("cloudflared exited early with status {st}"));
+        Ok(url) => {
+            let _ = child.kill();
+            Err(format!("Cloudflare Quick Tunnel failed /health check ({url})"))
+        }
+        Err(e) => {
+            let _ = child.kill();
+            Err(e)
         }
     }
-    let _ = child.kill();
-    Err("Timed out waiting for Cloudflare Quick Tunnel URL".to_string())
 }
