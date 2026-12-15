@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["close_dedicated_studio","collect_active_session_files","collect_active_session_studio_artifacts","collect_studio_artifacts_from_messages","is_studio_artifact_path","open_dedicated_studio","sync_studio_for_session_messages","sync_studio_on_incoming_files","toggle_tools_inspector_panel"]};

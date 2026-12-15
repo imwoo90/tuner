@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["PreviewFileCard","PreviewTabPane"],"struct":["PreviewFileCardProps","PreviewTabPaneProps"]};
+window.SIDEBAR_ITEMS = {"fn":["PreviewFileCard","PreviewTabPane","SessionArtifactsQuickList"],"struct":["PreviewFileCardProps","PreviewTabPaneProps","SessionArtifactsQuickListProps"]};

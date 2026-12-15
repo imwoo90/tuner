@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["apply_auth_me_state","handle_window_postmessage","install_resize_listener","preferred_effort_for_model","reset_draft_to_defaults","spawn_dashboard_boot"]};
+window.SIDEBAR_ITEMS = {"fn":["apply_auth_me_state","handle_hitl_clipboard_msg","handle_studio_memos_message","handle_window_postmessage","install_resize_listener","preferred_effort_for_model","reset_draft_to_defaults","spawn_dashboard_boot"]};

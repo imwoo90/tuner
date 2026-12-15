@@ -197,37 +197,43 @@
 <a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">if </span>!<span class="macro">cfg!</span>(test) {
 <a href=#198 id=198 data-nosnippet>198</a>        <span class="kw">let </span>_fg = <span class="kw">crate</span>::upgrade::begin_foreground_run();
 <a href=#199 id=199 data-nosnippet>199</a>        <span class="kw">let </span>_tg = ctx.cli.begin_topic_turn(sess.chat_id, sess.topic_id);
-<a href=#200 id=200 data-nosnippet>200</a>        stream_web_turn(ctx, sess, sid, <span class="string">""</span>).<span class="kw">await</span>;
-<a href=#201 id=201 data-nosnippet>201</a>    } <span class="kw">else </span>{
-<a href=#202 id=202 data-nosnippet>202</a>        emit_session_updated(ctx, sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
-<a href=#203 id=203 data-nosnippet>203</a>    }
-<a href=#204 id=204 data-nosnippet>204</a>}
-<a href=#205 id=205 data-nosnippet>205</a>
-<a href=#206 id=206 data-nosnippet>206</a><span class="kw">async fn </span>finish_ask_and_resume(
-<a href=#207 id=207 data-nosnippet>207</a>    ctx: Arc&lt;WebAppCtx&gt;,
-<a href=#208 id=208 data-nosnippet>208</a>    sess: SessionData,
-<a href=#209 id=209 data-nosnippet>209</a>    sid: String,
-<a href=#210 id=210 data-nosnippet>210</a>    state: AskState,
-<a href=#211 id=211 data-nosnippet>211</a>    summary: String,
-<a href=#212 id=212 data-nosnippet>212</a>) -&gt; Response {
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
-<a href=#214 id=214 data-nosnippet>214</a>    mark_ask_resolved(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="kw-2">&amp;</span>sid, <span class="kw-2">&amp;</span>state, <span class="kw-2">&amp;</span>summary).<span class="kw">await</span>;
-<a href=#215 id=215 data-nosnippet>215</a>    <span class="kw">if </span>!<span class="macro">cfg!</span>(test) {
-<a href=#216 id=216 data-nosnippet>216</a>        <span class="kw">let </span>turn_guard = ctx.cli.begin_topic_turn(sess.chat_id, sess.topic_id);
-<a href=#217 id=217 data-nosnippet>217</a>        <span class="kw">let </span>(ctx_bg, sess_bg, sid_bg) = (ctx.clone(), sess.clone(), sid);
-<a href=#218 id=218 data-nosnippet>218</a>        tokio::spawn(<span class="kw">async move </span>{
-<a href=#219 id=219 data-nosnippet>219</a>            <span class="kw">let </span>_tg = turn_guard;
-<a href=#220 id=220 data-nosnippet>220</a>            <span class="kw">let </span>_fg = <span class="kw">crate</span>::upgrade::begin_foreground_run();
-<a href=#221 id=221 data-nosnippet>221</a>            <span class="kw">let </span>lock = ctx_bg.sessions.lock_pool.get((sess_bg.chat_id, sess_bg.topic_id));
-<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw">let </span>_l = lock.lock().<span class="kw">await</span>;
-<a href=#223 id=223 data-nosnippet>223</a>            <span class="kw">let </span>active = ctx_bg.sessions.get_active(<span class="kw-2">&amp;</span>sess_bg.session_key()).<span class="kw">await</span>.ok().flatten().unwrap_or(sess_bg);
-<a href=#224 id=224 data-nosnippet>224</a>            <span class="kw">if </span>SessionData::effective_provider(<span class="kw-2">&amp;</span>active.provider, <span class="kw-2">&amp;</span>ctx_bg.config.provider) == prov
-<a href=#225 id=225 data-nosnippet>225</a>                &amp;&amp; active.get_session_id(<span class="kw-2">&amp;</span>prov) == sid_bg
-<a href=#226 id=226 data-nosnippet>226</a>            {
-<a href=#227 id=227 data-nosnippet>227</a>                stream_web_turn(<span class="kw-2">&amp;</span>ctx_bg, <span class="kw-2">&amp;</span>active, <span class="kw-2">&amp;</span>sid_bg, <span class="string">""</span>).<span class="kw">await</span>;
-<a href=#228 id=228 data-nosnippet>228</a>            }
-<a href=#229 id=229 data-nosnippet>229</a>        });
-<a href=#230 id=230 data-nosnippet>230</a>    }
-<a href=#231 id=231 data-nosnippet>231</a>    Json(<span class="macro">serde_json::json!</span>({ <span class="string">"resolved"</span>: <span class="bool-val">true</span>, <span class="string">"summary"</span>: summary })).into_response()
-<a href=#232 id=232 data-nosnippet>232</a>}
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">let </span>resume_prompt = <span class="kw">crate</span>::cli::antigravity::ask_fallback::resolve_agy_ask_resume_prompt(
+<a href=#201 id=201 data-nosnippet>201</a>            <span class="kw-2">&amp;</span>ctx.cli.sessions, <span class="kw-2">&amp;</span>prov, sid, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>state),
+<a href=#202 id=202 data-nosnippet>202</a>        ).<span class="kw">await</span>;
+<a href=#203 id=203 data-nosnippet>203</a>        stream_web_turn(ctx, sess, sid, <span class="kw-2">&amp;</span>resume_prompt).<span class="kw">await</span>;
+<a href=#204 id=204 data-nosnippet>204</a>    } <span class="kw">else </span>{
+<a href=#205 id=205 data-nosnippet>205</a>        emit_session_updated(ctx, sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
+<a href=#206 id=206 data-nosnippet>206</a>    }
+<a href=#207 id=207 data-nosnippet>207</a>}
+<a href=#208 id=208 data-nosnippet>208</a>
+<a href=#209 id=209 data-nosnippet>209</a><span class="kw">async fn </span>finish_ask_and_resume(
+<a href=#210 id=210 data-nosnippet>210</a>    ctx: Arc&lt;WebAppCtx&gt;,
+<a href=#211 id=211 data-nosnippet>211</a>    sess: SessionData,
+<a href=#212 id=212 data-nosnippet>212</a>    sid: String,
+<a href=#213 id=213 data-nosnippet>213</a>    state: AskState,
+<a href=#214 id=214 data-nosnippet>214</a>    summary: String,
+<a href=#215 id=215 data-nosnippet>215</a>) -&gt; Response {
+<a href=#216 id=216 data-nosnippet>216</a>    <span class="kw">let </span>prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider).to_string();
+<a href=#217 id=217 data-nosnippet>217</a>    mark_ask_resolved(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="kw-2">&amp;</span>sid, <span class="kw-2">&amp;</span>state, <span class="kw-2">&amp;</span>summary).<span class="kw">await</span>;
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">if </span>!<span class="macro">cfg!</span>(test) {
+<a href=#219 id=219 data-nosnippet>219</a>        <span class="kw">let </span>turn_guard = ctx.cli.begin_topic_turn(sess.chat_id, sess.topic_id);
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">let </span>(ctx_bg, sess_bg, sid_bg) = (ctx.clone(), sess.clone(), sid);
+<a href=#221 id=221 data-nosnippet>221</a>        tokio::spawn(<span class="kw">async move </span>{
+<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw">let </span>_tg = turn_guard;
+<a href=#223 id=223 data-nosnippet>223</a>            <span class="kw">let </span>_fg = <span class="kw">crate</span>::upgrade::begin_foreground_run();
+<a href=#224 id=224 data-nosnippet>224</a>            <span class="kw">let </span>lock = ctx_bg.sessions.lock_pool.get((sess_bg.chat_id, sess_bg.topic_id));
+<a href=#225 id=225 data-nosnippet>225</a>            <span class="kw">let </span>_l = lock.lock().<span class="kw">await</span>;
+<a href=#226 id=226 data-nosnippet>226</a>            <span class="kw">let </span>active = ctx_bg.sessions.get_active(<span class="kw-2">&amp;</span>sess_bg.session_key()).<span class="kw">await</span>.ok().flatten().unwrap_or(sess_bg);
+<a href=#227 id=227 data-nosnippet>227</a>            <span class="kw">if </span>SessionData::effective_provider(<span class="kw-2">&amp;</span>active.provider, <span class="kw-2">&amp;</span>ctx_bg.config.provider) == prov
+<a href=#228 id=228 data-nosnippet>228</a>                &amp;&amp; active.get_session_id(<span class="kw-2">&amp;</span>prov) == sid_bg
+<a href=#229 id=229 data-nosnippet>229</a>            {
+<a href=#230 id=230 data-nosnippet>230</a>                <span class="kw">let </span>resume_prompt = <span class="kw">crate</span>::cli::antigravity::ask_fallback::resolve_agy_ask_resume_prompt(
+<a href=#231 id=231 data-nosnippet>231</a>                    <span class="kw-2">&amp;</span>ctx_bg.cli.sessions, <span class="kw-2">&amp;</span>prov, <span class="kw-2">&amp;</span>sid_bg, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>state),
+<a href=#232 id=232 data-nosnippet>232</a>                ).<span class="kw">await</span>;
+<a href=#233 id=233 data-nosnippet>233</a>                stream_web_turn(<span class="kw-2">&amp;</span>ctx_bg, <span class="kw-2">&amp;</span>active, <span class="kw-2">&amp;</span>sid_bg, <span class="kw-2">&amp;</span>resume_prompt).<span class="kw">await</span>;
+<a href=#234 id=234 data-nosnippet>234</a>            }
+<a href=#235 id=235 data-nosnippet>235</a>        });
+<a href=#236 id=236 data-nosnippet>236</a>    }
+<a href=#237 id=237 data-nosnippet>237</a>    Json(<span class="macro">serde_json::json!</span>({ <span class="string">"resolved"</span>: <span class="bool-val">true</span>, <span class="string">"summary"</span>: summary })).into_response()
+<a href=#238 id=238 data-nosnippet>238</a>}
 </code></pre></div></section></main></body></html>

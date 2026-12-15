@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["StudioDraftMemosRow","StudioDraftRowItem","focus_studio_memo"],"struct":["StudioDraftMemosRowProps","StudioDraftRowItemProps"]};

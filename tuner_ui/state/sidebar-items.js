@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["s_str","sig"],"mod":["actions","boot","chat_actions","session_ops","slash_ops","voice_events","voice_state","ws_dispatch","ws_office"],"struct":["AppState","DraftConfig","LiveBotStream"]};
+window.SIDEBAR_ITEMS = {"fn":["s_str","sig"],"mod":["actions","boot","chat_actions","session_ops","slash_ops","studio_state","studio_sync","voice_events","voice_state","ws_dispatch","ws_office"],"struct":["AppState","DraftConfig","LiveBotStream"]};

@@ -125,100 +125,101 @@
 <a href=#125 id=125 data-nosnippet>125</a>                answers: <span class="macro">vec!</span>[String::new(); n],
 <a href=#126 id=126 data-nosnippet>126</a>                current_bitmap: bmp,
 <a href=#127 id=127 data-nosnippet>127</a>                waiting_for_write_in: <span class="bool-val">false</span>,
-<a href=#128 id=128 data-nosnippet>128</a>            },
-<a href=#129 id=129 data-nosnippet>129</a>        )
-<a href=#130 id=130 data-nosnippet>130</a>        .<span class="kw">await</span>;
-<a href=#131 id=131 data-nosnippet>131</a>    ctx.events
-<a href=#132 id=132 data-nosnippet>132</a>        .publish(WebEvent::AskQuestion {
-<a href=#133 id=133 data-nosnippet>133</a>            session_key: key.storage_key(),
-<a href=#134 id=134 data-nosnippet>134</a>            session_id: sid.to_string(),
-<a href=#135 id=135 data-nosnippet>135</a>            provider: <span class="string">"antigravity"</span>.to_string(),
-<a href=#136 id=136 data-nosnippet>136</a>            questions: ask,
-<a href=#137 id=137 data-nosnippet>137</a>            current_index: <span class="number">0</span>,
-<a href=#138 id=138 data-nosnippet>138</a>            answers: <span class="macro">vec!</span>[String::new(); n],
-<a href=#139 id=139 data-nosnippet>139</a>        })
-<a href=#140 id=140 data-nosnippet>140</a>        .<span class="kw">await</span>;
-<a href=#141 id=141 data-nosnippet>141</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
-<a href=#142 id=142 data-nosnippet>142</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">true</span>, <span class="bool-val">true</span>).<span class="kw">await</span>;
-<a href=#143 id=143 data-nosnippet>143</a>    }
-<a href=#144 id=144 data-nosnippet>144</a>}
-<a href=#145 id=145 data-nosnippet>145</a>
-<a href=#146 id=146 data-nosnippet>146</a><span class="doccomment">/// Mirrors Telegram `AskQuestion` step navigation or completion by `(chat_id, session_id)`.
-<a href=#147 id=147 data-nosnippet>147</a></span><span class="kw">pub async fn </span>tg_ask_by_sid(cid: i64, sid: <span class="kw-2">&amp;</span>str, resolved: bool, summary: <span class="kw-2">&amp;</span>str) {
-<a href=#148 id=148 data-nosnippet>148</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
-<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span>all = ctx.sessions.list_all().<span class="kw">await</span>.unwrap_or_default();
-<a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(sess) = all.into_iter().find(|s| {
-<a href=#151 id=151 data-nosnippet>151</a>        s.chat_id == cid &amp;&amp; s.provider_sessions.values().any(|p| p.session_id == sid)
-<a href=#152 id=152 data-nosnippet>152</a>    }) <span class="kw">else </span>{
-<a href=#153 id=153 data-nosnippet>153</a>        <span class="kw">return</span>;
-<a href=#154 id=154 data-nosnippet>154</a>    };
-<a href=#155 id=155 data-nosnippet>155</a>    <span class="kw">let </span>sk = sess.session_key().storage_key();
-<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">if </span>resolved {
-<a href=#157 id=157 data-nosnippet>157</a>        ctx.events
-<a href=#158 id=158 data-nosnippet>158</a>            .publish(WebEvent::AskResolved {
-<a href=#159 id=159 data-nosnippet>159</a>                session_key: sk,
-<a href=#160 id=160 data-nosnippet>160</a>                session_id: sid.to_string(),
-<a href=#161 id=161 data-nosnippet>161</a>                summary: summary.to_string(),
-<a href=#162 id=162 data-nosnippet>162</a>            })
-<a href=#163 id=163 data-nosnippet>163</a>            .<span class="kw">await</span>;
-<a href=#164 id=164 data-nosnippet>164</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">true</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
-<a href=#165 id=165 data-nosnippet>165</a>    } <span class="kw">else </span>{
-<a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">let </span>prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
-<a href=#167 id=167 data-nosnippet>167</a>        tg_ask(<span class="kw-2">&amp;</span>sess, sid, prov).<span class="kw">await</span>;
-<a href=#168 id=168 data-nosnippet>168</a>    }
-<a href=#169 id=169 data-nosnippet>169</a>}
-<a href=#170 id=170 data-nosnippet>170</a>
-<a href=#171 id=171 data-nosnippet>171</a><span class="doccomment">/// Clears busy/asking flags on connected Web clients after Telegram `/stop`.
-<a href=#172 id=172 data-nosnippet>172</a></span><span class="kw">pub async fn </span>tg_stop(cid: i64, tid: <span class="prelude-ty">Option</span>&lt;i64&gt;, cleared_sids: <span class="kw-2">&amp;</span>[String]) {
-<a href=#173 id=173 data-nosnippet>173</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
-<a href=#174 id=174 data-nosnippet>174</a>    <span class="kw">let </span>key = SessionKey::telegram(cid, tid);
-<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">let </span>sk = key.storage_key();
-<a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">for </span>sid <span class="kw">in </span>cleared_sids.iter().filter(|s| !s.is_empty()) {
-<a href=#177 id=177 data-nosnippet>177</a>        ctx.events
-<a href=#178 id=178 data-nosnippet>178</a>            .publish(WebEvent::AskResolved {
-<a href=#179 id=179 data-nosnippet>179</a>                session_key: sk.clone(),
-<a href=#180 id=180 data-nosnippet>180</a>                session_id: sid.clone(),
-<a href=#181 id=181 data-nosnippet>181</a>                summary: <span class="string">"Interrupted"</span>.to_string(),
-<a href=#182 id=182 data-nosnippet>182</a>            })
-<a href=#183 id=183 data-nosnippet>183</a>            .<span class="kw">await</span>;
-<a href=#184 id=184 data-nosnippet>184</a>    }
-<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
-<a href=#186 id=186 data-nosnippet>186</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
-<a href=#187 id=187 data-nosnippet>187</a>    }
-<a href=#188 id=188 data-nosnippet>188</a>}
-<a href=#189 id=189 data-nosnippet>189</a>
-<a href=#190 id=190 data-nosnippet>190</a><span class="doccomment">/// Broadcasts idle state and ask-resolution for all persisted sessions after `/stop_all` or `/abort`.
-<a href=#191 id=191 data-nosnippet>191</a></span><span class="kw">pub async fn </span>tg_stop_all(cleared_sids: <span class="kw-2">&amp;</span>[String]) {
-<a href=#192 id=192 data-nosnippet>192</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
-<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">for </span>sess <span class="kw">in </span>ctx.sessions.list_all().<span class="kw">await</span>.unwrap_or_default() {
-<a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">let </span>sk = sess.session_key().storage_key();
-<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">for </span>ps <span class="kw">in </span>sess.provider_sessions.values() {
-<a href=#196 id=196 data-nosnippet>196</a>            <span class="kw">if </span>!ps.session_id.is_empty() &amp;&amp; cleared_sids.contains(<span class="kw-2">&amp;</span>ps.session_id) {
-<a href=#197 id=197 data-nosnippet>197</a>                ctx.events
-<a href=#198 id=198 data-nosnippet>198</a>                    .publish(WebEvent::AskResolved {
-<a href=#199 id=199 data-nosnippet>199</a>                        session_key: sk.clone(),
-<a href=#200 id=200 data-nosnippet>200</a>                        session_id: ps.session_id.clone(),
-<a href=#201 id=201 data-nosnippet>201</a>                        summary: <span class="string">"Interrupted"</span>.to_string(),
-<a href=#202 id=202 data-nosnippet>202</a>                    })
-<a href=#203 id=203 data-nosnippet>203</a>                    .<span class="kw">await</span>;
-<a href=#204 id=204 data-nosnippet>204</a>            }
-<a href=#205 id=205 data-nosnippet>205</a>        }
-<a href=#206 id=206 data-nosnippet>206</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
-<a href=#207 id=207 data-nosnippet>207</a>    }
-<a href=#208 id=208 data-nosnippet>208</a>}
-<a href=#209 id=209 data-nosnippet>209</a>
-<a href=#210 id=210 data-nosnippet>210</a><span class="doccomment">/// Emits [`WebEvent::CronUpdated`] non-blockingly when cron state changes.
-<a href=#211 id=211 data-nosnippet>211</a></span><span class="kw">pub fn </span>cron_updated(job_id: <span class="kw-2">&amp;</span>str, enabled: bool, last_run_status: <span class="prelude-ty">Option</span>&lt;String&gt;) {
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span>jid = job_id.to_string();
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">if </span>tokio::runtime::Handle::try_current().is_ok() {
-<a href=#214 id=214 data-nosnippet>214</a>        tokio::spawn(<span class="kw">async move </span>{
-<a href=#215 id=215 data-nosnippet>215</a>            publish_global(WebEvent::CronUpdated { job_id: jid, enabled, last_run_status }).<span class="kw">await</span>;
-<a href=#216 id=216 data-nosnippet>216</a>        });
-<a href=#217 id=217 data-nosnippet>217</a>    }
-<a href=#218 id=218 data-nosnippet>218</a>}
-<a href=#219 id=219 data-nosnippet>219</a>
-<a href=#220 id=220 data-nosnippet>220</a><span class="doccomment">/// Broadcasts [`WebEvent::HitlUpdated`] when a HITL remote browser route is registered or closed.
-<a href=#221 id=221 data-nosnippet>221</a></span><span class="kw">pub async fn </span>hitl_updated(active: bool) {
-<a href=#222 id=222 data-nosnippet>222</a>    publish_global(WebEvent::HitlUpdated { active }).<span class="kw">await</span>;
-<a href=#223 id=223 data-nosnippet>223</a>}
+<a href=#128 id=128 data-nosnippet>128</a>                agy_fallback: <span class="bool-val">false</span>,
+<a href=#129 id=129 data-nosnippet>129</a>            },
+<a href=#130 id=130 data-nosnippet>130</a>        )
+<a href=#131 id=131 data-nosnippet>131</a>        .<span class="kw">await</span>;
+<a href=#132 id=132 data-nosnippet>132</a>    ctx.events
+<a href=#133 id=133 data-nosnippet>133</a>        .publish(WebEvent::AskQuestion {
+<a href=#134 id=134 data-nosnippet>134</a>            session_key: key.storage_key(),
+<a href=#135 id=135 data-nosnippet>135</a>            session_id: sid.to_string(),
+<a href=#136 id=136 data-nosnippet>136</a>            provider: <span class="string">"antigravity"</span>.to_string(),
+<a href=#137 id=137 data-nosnippet>137</a>            questions: ask,
+<a href=#138 id=138 data-nosnippet>138</a>            current_index: <span class="number">0</span>,
+<a href=#139 id=139 data-nosnippet>139</a>            answers: <span class="macro">vec!</span>[String::new(); n],
+<a href=#140 id=140 data-nosnippet>140</a>        })
+<a href=#141 id=141 data-nosnippet>141</a>        .<span class="kw">await</span>;
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
+<a href=#143 id=143 data-nosnippet>143</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">true</span>, <span class="bool-val">true</span>).<span class="kw">await</span>;
+<a href=#144 id=144 data-nosnippet>144</a>    }
+<a href=#145 id=145 data-nosnippet>145</a>}
+<a href=#146 id=146 data-nosnippet>146</a>
+<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// Mirrors Telegram `AskQuestion` step navigation or completion by `(chat_id, session_id)`.
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">pub async fn </span>tg_ask_by_sid(cid: i64, sid: <span class="kw-2">&amp;</span>str, resolved: bool, summary: <span class="kw-2">&amp;</span>str) {
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">let </span>all = ctx.sessions.list_all().<span class="kw">await</span>.unwrap_or_default();
+<a href=#151 id=151 data-nosnippet>151</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(sess) = all.into_iter().find(|s| {
+<a href=#152 id=152 data-nosnippet>152</a>        s.chat_id == cid &amp;&amp; s.provider_sessions.values().any(|p| p.session_id == sid)
+<a href=#153 id=153 data-nosnippet>153</a>    }) <span class="kw">else </span>{
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">return</span>;
+<a href=#155 id=155 data-nosnippet>155</a>    };
+<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">let </span>sk = sess.session_key().storage_key();
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">if </span>resolved {
+<a href=#158 id=158 data-nosnippet>158</a>        ctx.events
+<a href=#159 id=159 data-nosnippet>159</a>            .publish(WebEvent::AskResolved {
+<a href=#160 id=160 data-nosnippet>160</a>                session_key: sk,
+<a href=#161 id=161 data-nosnippet>161</a>                session_id: sid.to_string(),
+<a href=#162 id=162 data-nosnippet>162</a>                summary: summary.to_string(),
+<a href=#163 id=163 data-nosnippet>163</a>            })
+<a href=#164 id=164 data-nosnippet>164</a>            .<span class="kw">await</span>;
+<a href=#165 id=165 data-nosnippet>165</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">true</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
+<a href=#166 id=166 data-nosnippet>166</a>    } <span class="kw">else </span>{
+<a href=#167 id=167 data-nosnippet>167</a>        <span class="kw">let </span>prov = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
+<a href=#168 id=168 data-nosnippet>168</a>        tg_ask(<span class="kw-2">&amp;</span>sess, sid, prov).<span class="kw">await</span>;
+<a href=#169 id=169 data-nosnippet>169</a>    }
+<a href=#170 id=170 data-nosnippet>170</a>}
+<a href=#171 id=171 data-nosnippet>171</a>
+<a href=#172 id=172 data-nosnippet>172</a><span class="doccomment">/// Clears busy/asking flags on connected Web clients after Telegram `/stop`.
+<a href=#173 id=173 data-nosnippet>173</a></span><span class="kw">pub async fn </span>tg_stop(cid: i64, tid: <span class="prelude-ty">Option</span>&lt;i64&gt;, cleared_sids: <span class="kw-2">&amp;</span>[String]) {
+<a href=#174 id=174 data-nosnippet>174</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">let </span>key = SessionKey::telegram(cid, tid);
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">let </span>sk = key.storage_key();
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="kw">for </span>sid <span class="kw">in </span>cleared_sids.iter().filter(|s| !s.is_empty()) {
+<a href=#178 id=178 data-nosnippet>178</a>        ctx.events
+<a href=#179 id=179 data-nosnippet>179</a>            .publish(WebEvent::AskResolved {
+<a href=#180 id=180 data-nosnippet>180</a>                session_key: sk.clone(),
+<a href=#181 id=181 data-nosnippet>181</a>                session_id: sid.clone(),
+<a href=#182 id=182 data-nosnippet>182</a>                summary: <span class="string">"Interrupted"</span>.to_string(),
+<a href=#183 id=183 data-nosnippet>183</a>            })
+<a href=#184 id=184 data-nosnippet>184</a>            .<span class="kw">await</span>;
+<a href=#185 id=185 data-nosnippet>185</a>    }
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(sess)) = ctx.sessions.get_active(<span class="kw-2">&amp;</span>key).<span class="kw">await </span>{
+<a href=#187 id=187 data-nosnippet>187</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
+<a href=#188 id=188 data-nosnippet>188</a>    }
+<a href=#189 id=189 data-nosnippet>189</a>}
+<a href=#190 id=190 data-nosnippet>190</a>
+<a href=#191 id=191 data-nosnippet>191</a><span class="doccomment">/// Broadcasts idle state and ask-resolution for all persisted sessions after `/stop_all` or `/abort`.
+<a href=#192 id=192 data-nosnippet>192</a></span><span class="kw">pub async fn </span>tg_stop_all(cleared_sids: <span class="kw-2">&amp;</span>[String]) {
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(ctx) = global_web_ctx() <span class="kw">else </span>{ <span class="kw">return </span>};
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">for </span>sess <span class="kw">in </span>ctx.sessions.list_all().<span class="kw">await</span>.unwrap_or_default() {
+<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">let </span>sk = sess.session_key().storage_key();
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">for </span>ps <span class="kw">in </span>sess.provider_sessions.values() {
+<a href=#197 id=197 data-nosnippet>197</a>            <span class="kw">if </span>!ps.session_id.is_empty() &amp;&amp; cleared_sids.contains(<span class="kw-2">&amp;</span>ps.session_id) {
+<a href=#198 id=198 data-nosnippet>198</a>                ctx.events
+<a href=#199 id=199 data-nosnippet>199</a>                    .publish(WebEvent::AskResolved {
+<a href=#200 id=200 data-nosnippet>200</a>                        session_key: sk.clone(),
+<a href=#201 id=201 data-nosnippet>201</a>                        session_id: ps.session_id.clone(),
+<a href=#202 id=202 data-nosnippet>202</a>                        summary: <span class="string">"Interrupted"</span>.to_string(),
+<a href=#203 id=203 data-nosnippet>203</a>                    })
+<a href=#204 id=204 data-nosnippet>204</a>                    .<span class="kw">await</span>;
+<a href=#205 id=205 data-nosnippet>205</a>            }
+<a href=#206 id=206 data-nosnippet>206</a>        }
+<a href=#207 id=207 data-nosnippet>207</a>        emit_session_updated(<span class="kw-2">&amp;</span>ctx, <span class="kw-2">&amp;</span>sess, <span class="bool-val">false</span>, <span class="bool-val">false</span>).<span class="kw">await</span>;
+<a href=#208 id=208 data-nosnippet>208</a>    }
+<a href=#209 id=209 data-nosnippet>209</a>}
+<a href=#210 id=210 data-nosnippet>210</a>
+<a href=#211 id=211 data-nosnippet>211</a><span class="doccomment">/// Emits [`WebEvent::CronUpdated`] non-blockingly when cron state changes.
+<a href=#212 id=212 data-nosnippet>212</a></span><span class="kw">pub fn </span>cron_updated(job_id: <span class="kw-2">&amp;</span>str, enabled: bool, last_run_status: <span class="prelude-ty">Option</span>&lt;String&gt;) {
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>jid = job_id.to_string();
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">if </span>tokio::runtime::Handle::try_current().is_ok() {
+<a href=#215 id=215 data-nosnippet>215</a>        tokio::spawn(<span class="kw">async move </span>{
+<a href=#216 id=216 data-nosnippet>216</a>            publish_global(WebEvent::CronUpdated { job_id: jid, enabled, last_run_status }).<span class="kw">await</span>;
+<a href=#217 id=217 data-nosnippet>217</a>        });
+<a href=#218 id=218 data-nosnippet>218</a>    }
+<a href=#219 id=219 data-nosnippet>219</a>}
+<a href=#220 id=220 data-nosnippet>220</a>
+<a href=#221 id=221 data-nosnippet>221</a><span class="doccomment">/// Broadcasts [`WebEvent::HitlUpdated`] when a HITL remote browser route is registered or closed.
+<a href=#222 id=222 data-nosnippet>222</a></span><span class="kw">pub async fn </span>hitl_updated(active: bool) {
+<a href=#223 id=223 data-nosnippet>223</a>    publish_global(WebEvent::HitlUpdated { active }).<span class="kw">await</span>;
+<a href=#224 id=224 data-nosnippet>224</a>}
 </code></pre></div></section></main></body></html>

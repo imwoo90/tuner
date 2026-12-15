@@ -11,7 +11,7 @@
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span><span class="kw">super</span>::WebAppCtx;
 <a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span><span class="kw">crate</span>::cli::antigravity::session::AskState;
 <a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::ask_helpers::find_write_in_index;
-<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::ask_process::clear_previous_write_in_if_any;
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span><span class="kw">crate</span>::cli::antigravity::ask_fallback::{clear_previous_write_in_if_any, resolve_agy_step_pty_mode};
 <a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span><span class="kw">crate</span>::messenger::telegram::multi_select::get_bitmap_for_question;
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span><span class="kw">crate</span>::session::data::SessionData;
 <a href=#17 id=17 data-nosnippet>17</a>
@@ -88,7 +88,7 @@
 <a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">let </span>ans = <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>idx) = payload.selected_indices.first() {
 <a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">let </span>label = q.options.get(idx).cloned().ok_or(<span class="string">"Option index out of bounds"</span>)<span class="question-mark">?</span>;
 <a href=#90 id=90 data-nosnippet>90</a>        <span class="kw">if </span>is_agy {
-<a href=#91 id=91 data-nosnippet>91</a>            clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
+<a href=#91 id=91 data-nosnippet>91</a>            clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli.sessions, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
 <a href=#92 id=92 data-nosnippet>92</a>            <span class="kw">let _ </span>= ctx.cli.sessions.write_to_session(sid, <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"{}"</span>, idx + <span class="number">1</span>)).<span class="kw">await</span>;
 <a href=#93 id=93 data-nosnippet>93</a>        }
 <a href=#94 id=94 data-nosnippet>94</a>        label
@@ -102,7 +102,7 @@
 <a href=#102 id=102 data-nosnippet>102</a>            });
 <a href=#103 id=103 data-nosnippet>103</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(idx) = matched_idx {
 <a href=#104 id=104 data-nosnippet>104</a>            <span class="kw">if </span>is_agy {
-<a href=#105 id=105 data-nosnippet>105</a>                clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
+<a href=#105 id=105 data-nosnippet>105</a>                clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli.sessions, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
 <a href=#106 id=106 data-nosnippet>106</a>                <span class="kw">let _ </span>= ctx.cli.sessions.write_to_session(sid, <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"{}"</span>, idx + <span class="number">1</span>)).<span class="kw">await</span>;
 <a href=#107 id=107 data-nosnippet>107</a>            }
 <a href=#108 id=108 data-nosnippet>108</a>            q.options[idx].clone()
@@ -148,7 +148,7 @@
 <a href=#148 id=148 data-nosnippet>148</a>    state: <span class="kw-2">&amp;mut </span>AskState,
 <a href=#149 id=149 data-nosnippet>149</a>) -&gt; <span class="prelude-ty">Result</span>&lt;String, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
 <a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">if </span>is_agy {
-<a href=#151 id=151 data-nosnippet>151</a>        clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
+<a href=#151 id=151 data-nosnippet>151</a>        clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli.sessions, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
 <a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">let _ </span>= ctx.cli.sessions.write_to_session(sid, <span class="string">"\x1B"</span>).<span class="kw">await</span>;
 <a href=#153 id=153 data-nosnippet>153</a>    }
 <a href=#154 id=154 data-nosnippet>154</a>    <span class="kw">if </span>state.current_index &lt; state.answers.len() {
@@ -169,7 +169,7 @@
 <a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">let </span>(ks, opts) = build_multi_keystrokes_from_indices(<span class="kw-2">&amp;</span>q.options, selected_indices, prev);
 <a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">let </span>joined = <span class="kw">if </span>opts.is_empty() { <span class="string">"None"</span>.to_string() } <span class="kw">else </span>{ opts.join(<span class="string">", "</span>) };
 <a href=#171 id=171 data-nosnippet>171</a>    <span class="kw">if </span>is_agy {
-<a href=#172 id=172 data-nosnippet>172</a>        clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
+<a href=#172 id=172 data-nosnippet>172</a>        clear_previous_write_in_if_any(sid, <span class="kw-2">&amp;</span>ctx.cli.sessions, state, <span class="bool-val">true</span>).<span class="kw">await</span>;
 <a href=#173 id=173 data-nosnippet>173</a>        <span class="kw">let _ </span>= ctx.cli.sessions.write_to_session(sid, <span class="kw-2">&amp;</span>ks).<span class="kw">await</span>;
 <a href=#174 id=174 data-nosnippet>174</a>    }
 <a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">if </span>state.current_index &lt; state.answers.len() {
@@ -178,63 +178,25 @@
 <a href=#178 id=178 data-nosnippet>178</a>    <span class="prelude-val">Ok</span>(joined)
 <a href=#179 id=179 data-nosnippet>179</a>}
 <a href=#180 id=180 data-nosnippet>180</a>
-<a href=#181 id=181 data-nosnippet>181</a><span class="kw">async fn </span>is_ask_tui_prompt_rendered(
+<a href=#181 id=181 data-nosnippet>181</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>apply_ask_step_input(
 <a href=#182 id=182 data-nosnippet>182</a>    ctx: <span class="kw-2">&amp;</span>WebAppCtx,
-<a href=#183 id=183 data-nosnippet>183</a>    sid: <span class="kw-2">&amp;</span>str,
-<a href=#184 id=184 data-nosnippet>184</a>    q_idx: usize,
-<a href=#185 id=185 data-nosnippet>185</a>    q_total: usize,
-<a href=#186 id=186 data-nosnippet>186</a>) -&gt; bool {
-<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">let </span>slice = {
-<a href=#188 id=188 data-nosnippet>188</a>        <span class="kw">let </span>holders = ctx.cli.sessions.holders.lock().<span class="kw">await</span>;
-<a href=#189 id=189 data-nosnippet>189</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(h) = holders.get(sid) <span class="kw">else </span>{
-<a href=#190 id=190 data-nosnippet>190</a>            <span class="kw">return </span><span class="bool-val">true</span>;
-<a href=#191 id=191 data-nosnippet>191</a>        };
-<a href=#192 id=192 data-nosnippet>192</a>        <span class="kw">let </span>off = h.turn_start_offset;
-<a href=#193 id=193 data-nosnippet>193</a>        <span class="kw">let </span>raw = h.output.lock().<span class="kw">await</span>;
-<a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">let </span>start = off.min(raw.len()).max(raw.len().saturating_sub(<span class="number">65_536</span>));
-<a href=#195 id=195 data-nosnippet>195</a>        raw[start..].to_vec()
+<a href=#183 id=183 data-nosnippet>183</a>    sess: <span class="kw-2">&amp;</span>SessionData,
+<a href=#184 id=184 data-nosnippet>184</a>    sid: <span class="kw-2">&amp;</span>str,
+<a href=#185 id=185 data-nosnippet>185</a>    state: <span class="kw-2">&amp;mut </span>AskState,
+<a href=#186 id=186 data-nosnippet>186</a>    payload: <span class="kw-2">&amp;</span>AskAnswerPayload,
+<a href=#187 id=187 data-nosnippet>187</a>) -&gt; <span class="prelude-ty">Result</span>&lt;String, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>q = state.questions.get(state.current_index).cloned().ok_or(<span class="string">"Invalid question index"</span>)<span class="question-mark">?</span>;
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span>eff = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider);
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="kw">let </span>(<span class="kw">_</span>, send_native_pty) = resolve_agy_step_pty_mode(<span class="kw-2">&amp;</span>ctx.cli.sessions, eff, sid, state).<span class="kw">await</span>;
+<a href=#191 id=191 data-nosnippet>191</a>    <span class="kw">let </span>res = <span class="kw">match </span>payload.action.as_str() {
+<a href=#192 id=192 data-nosnippet>192</a>        <span class="string">"prev" </span>=&gt; apply_ask_prev(ctx, send_native_pty, sid, state).<span class="kw">await</span>,
+<a href=#193 id=193 data-nosnippet>193</a>        <span class="string">"skip" </span>=&gt; apply_ask_skip(ctx, send_native_pty, sid, state).<span class="kw">await</span>,
+<a href=#194 id=194 data-nosnippet>194</a>        <span class="string">"submit" </span>=&gt; apply_ask_submit(ctx, send_native_pty, sid, state, <span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>payload.selected_indices).<span class="kw">await</span>,
+<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">_ </span>=&gt; apply_single_or_writein(ctx, send_native_pty, sid, state, <span class="kw-2">&amp;</span>q, payload).<span class="kw">await</span>,
 <a href=#196 id=196 data-nosnippet>196</a>    };
-<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">let </span>clean = <span class="kw">crate</span>::cli::antigravity::pty_spawner::strip_ansi(<span class="kw-2">&amp;</span>String::from_utf8_lossy(<span class="kw-2">&amp;</span>slice));
-<a href=#198 id=198 data-nosnippet>198</a>    <span class="kw">let </span>marker = <span class="macro">format!</span>(<span class="string">"Question {}/{}:"</span>, q_idx + <span class="number">1</span>, q_total);
-<a href=#199 id=199 data-nosnippet>199</a>    clean.contains(<span class="kw-2">&amp;</span>marker)
-<a href=#200 id=200 data-nosnippet>200</a>        || (q_idx == <span class="number">0 </span>&amp;&amp; clean.contains(<span class="string">"Question"</span>) &amp;&amp; (clean.contains(<span class="string">"esc Skip"</span>) || clean.contains(<span class="string">"Navigate ·"</span>)))
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">if </span>send_native_pty &amp;&amp; !<span class="macro">cfg!</span>(test) &amp;&amp; res.is_ok() {
+<a href=#198 id=198 data-nosnippet>198</a>        tokio::time::sleep(std::time::Duration::from_millis(<span class="number">150</span>)).<span class="kw">await</span>;
+<a href=#199 id=199 data-nosnippet>199</a>    }
+<a href=#200 id=200 data-nosnippet>200</a>    res
 <a href=#201 id=201 data-nosnippet>201</a>}
-<a href=#202 id=202 data-nosnippet>202</a>
-<a href=#203 id=203 data-nosnippet>203</a><span class="kw">async fn </span>wait_for_agy_ask_tui_ready(ctx: <span class="kw-2">&amp;</span>WebAppCtx, sid: <span class="kw-2">&amp;</span>str, q_idx: usize, q_total: usize) {
-<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">if </span><span class="macro">cfg!</span>(test) || sid.starts_with(<span class="string">"mock-"</span>) || !ctx.cli.sessions.is_active(sid).<span class="kw">await </span>{
-<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">return</span>;
-<a href=#206 id=206 data-nosnippet>206</a>    }
-<a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">let </span>deadline = std::time::Instant::now() + std::time::Duration::from_millis(<span class="number">4500</span>);
-<a href=#208 id=208 data-nosnippet>208</a>    <span class="kw">while </span>std::time::Instant::now() &lt; deadline {
-<a href=#209 id=209 data-nosnippet>209</a>        <span class="kw">if </span>is_ask_tui_prompt_rendered(ctx, sid, q_idx, q_total).<span class="kw">await </span>{
-<a href=#210 id=210 data-nosnippet>210</a>            tokio::time::sleep(std::time::Duration::from_millis(<span class="number">120</span>)).<span class="kw">await</span>;
-<a href=#211 id=211 data-nosnippet>211</a>            <span class="kw">return</span>;
-<a href=#212 id=212 data-nosnippet>212</a>        }
-<a href=#213 id=213 data-nosnippet>213</a>        tokio::time::sleep(std::time::Duration::from_millis(<span class="number">60</span>)).<span class="kw">await</span>;
-<a href=#214 id=214 data-nosnippet>214</a>    }
-<a href=#215 id=215 data-nosnippet>215</a>}
-<a href=#216 id=216 data-nosnippet>216</a>
-<a href=#217 id=217 data-nosnippet>217</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>apply_ask_step_input(
-<a href=#218 id=218 data-nosnippet>218</a>    ctx: <span class="kw-2">&amp;</span>WebAppCtx,
-<a href=#219 id=219 data-nosnippet>219</a>    sess: <span class="kw-2">&amp;</span>SessionData,
-<a href=#220 id=220 data-nosnippet>220</a>    sid: <span class="kw-2">&amp;</span>str,
-<a href=#221 id=221 data-nosnippet>221</a>    state: <span class="kw-2">&amp;mut </span>AskState,
-<a href=#222 id=222 data-nosnippet>222</a>    payload: <span class="kw-2">&amp;</span>AskAnswerPayload,
-<a href=#223 id=223 data-nosnippet>223</a>) -&gt; <span class="prelude-ty">Result</span>&lt;String, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#224 id=224 data-nosnippet>224</a>    <span class="kw">let </span>q = state.questions.get(state.current_index).cloned().ok_or(<span class="string">"Invalid question index"</span>)<span class="question-mark">?</span>;
-<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">let </span>is_agy = SessionData::effective_provider(<span class="kw-2">&amp;</span>sess.provider, <span class="kw-2">&amp;</span>ctx.config.provider) == <span class="string">"antigravity"</span>;
-<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">if </span>is_agy {
-<a href=#227 id=227 data-nosnippet>227</a>        wait_for_agy_ask_tui_ready(ctx, sid, state.current_index, state.questions.len()).<span class="kw">await</span>;
-<a href=#228 id=228 data-nosnippet>228</a>    }
-<a href=#229 id=229 data-nosnippet>229</a>    <span class="kw">let </span>res = <span class="kw">match </span>payload.action.as_str() {
-<a href=#230 id=230 data-nosnippet>230</a>        <span class="string">"prev" </span>=&gt; apply_ask_prev(ctx, is_agy, sid, state).<span class="kw">await</span>,
-<a href=#231 id=231 data-nosnippet>231</a>        <span class="string">"skip" </span>=&gt; apply_ask_skip(ctx, is_agy, sid, state).<span class="kw">await</span>,
-<a href=#232 id=232 data-nosnippet>232</a>        <span class="string">"submit" </span>=&gt; apply_ask_submit(ctx, is_agy, sid, state, <span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>payload.selected_indices).<span class="kw">await</span>,
-<a href=#233 id=233 data-nosnippet>233</a>        <span class="kw">_ </span>=&gt; apply_single_or_writein(ctx, is_agy, sid, state, <span class="kw-2">&amp;</span>q, payload).<span class="kw">await</span>,
-<a href=#234 id=234 data-nosnippet>234</a>    };
-<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">if </span>is_agy &amp;&amp; !<span class="macro">cfg!</span>(test) &amp;&amp; res.is_ok() {
-<a href=#236 id=236 data-nosnippet>236</a>        tokio::time::sleep(std::time::Duration::from_millis(<span class="number">150</span>)).<span class="kw">await</span>;
-<a href=#237 id=237 data-nosnippet>237</a>    }
-<a href=#238 id=238 data-nosnippet>238</a>    res
-<a href=#239 id=239 data-nosnippet>239</a>}
 </code></pre></div></section></main></body></html>

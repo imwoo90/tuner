@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["HeaderStudioButton","StudioArtifactPicker","StudioHostCard","collect_topic_studio_artifacts","push_studio_init_payload","resolve_studio_plugin_url"],"struct":["HeaderStudioButtonProps","StudioArtifactPickerProps","StudioHostCardProps"]};
