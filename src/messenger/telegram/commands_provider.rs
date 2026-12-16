@@ -86,7 +86,8 @@ pub(crate) async fn apply_model_to_active_pty(
         return;
     }
     crate::cli::antigravity::model_spec::ensure_live_catalog_fresh().await;
-    let desired = crate::cli::antigravity::model_spec::format_pty_model_target(&latest.model, latest.effort.as_deref(), cli.config.effort.as_deref());
+    let (_, rm, reff) = SessionData::resolve_effective_target(Some(&latest), &cli.config);
+    let desired = crate::cli::antigravity::model_spec::format_pty_model_target(&rm, reff.as_deref(), None);
     cli.sync_locked_idle_pty(&sid, latest.chat_id, latest.topic_id, desired).await;
 }
 

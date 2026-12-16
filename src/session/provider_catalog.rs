@@ -179,43 +179,17 @@ impl SessionData {
         crate::cli::common::strip_effort_suffix(raw_model).1.map(str::to_string)
     }
 
-    /// Resolves the configured global effort fallback (`config.effort`, else `config.model` suffix) for `provider`.
-    pub(crate) fn configured_effort_fallback(
-        config: &crate::config::CliConfig,
-        provider: &str,
-    ) -> Option<String> {
-        config
-            .effort
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-            .or_else(|| {
-                config
-                    .model
-                    .as_deref()
-                    .and_then(|cm| Self::extract_compatible_effort_suffix(provider, cm))
-            })
-    }
-
     /// Resolves `(provider, canonical_model, clamped_effective_effort)` from optional `sess` + `config`.
     pub(crate) fn resolve_effective_target(
         sess: Option<&Self>,
         config: &crate::config::CliConfig,
     ) -> (String, String, Option<String>) {
         use crate::messenger::telegram::reply_directives::{clamp_session_effort, session_supports_effort};
-        let raw_prov = sess.map(|s| s.provider.as_str()).unwrap_or("");
-        let p = Self::effective_provider(raw_prov, &config.provider).to_string();
-        let cfg_canon = config
-            .model
-            .as_deref()
-            .and_then(|cm| Self::canonicalize_model_for_provider(&p, cm));
-        let cfg_suf = config
-            .model
-            .as_deref()
-            .and_then(|cm| Self::extract_compatible_effort_suffix(&p, cm));
+        let p = Self::effective_provider(sess.map_or("", |s| s.provider.as_str()), &config.provider).to_string();
+        let cfg_m = config.model.as_deref();
+        let cfg_canon = cfg_m.and_then(|cm| Self::canonicalize_model_for_provider(&p, cm));
+        let cfg_suf = cfg_m.and_then(|cm| Self::extract_compatible_effort_suffix(&p, cm));
         let cfg_eff = config.effort.as_deref().map(str::trim).filter(|s| !s.is_empty());
-
         let (self_canon, self_eff, self_suf) = match sess {
             Some(s) => (
                 Self::canonicalize_model_for_provider(&p, &s.model),
@@ -224,18 +198,22 @@ impl SessionData {
             ),
             None => (None, None, None),
         };
-        let resolved_m = self_canon
-            .clone()
-            .unwrap_or_else(|| Self::default_model_for_provider(&p, config.model.as_deref()));
+        let resolved_m = self_canon.clone().unwrap_or_else(|| Self::default_model_for_provider(&p, cfg_m));
         if !session_supports_effort(&p, &resolved_m) {
             return (p, resolved_m, None);
         }
         let allow_cfg_suf = self_canon.is_none() || self_canon == cfg_canon;
-        let fallback_cfg_suf = allow_cfg_suf.then_some(cfg_suf.as_deref()).flatten();
-        let eff = [self_eff, self_suf.as_deref(), cfg_eff, fallback_cfg_suf]
-            .into_iter()
-            .flatten()
-            .find_map(|e| clamp_session_effort(&p, &resolved_m, e));
+        let allow_cfg_eff = cfg_m.is_none()
+            || (Self::effective_provider(&config.provider, "antigravity") == p && allow_cfg_suf);
+        let eff = [
+            self_eff,
+            self_suf.as_deref(),
+            allow_cfg_eff.then_some(cfg_eff).flatten(),
+            allow_cfg_suf.then_some(cfg_suf.as_deref()).flatten(),
+        ]
+        .into_iter()
+        .flatten()
+        .find_map(|e| clamp_session_effort(&p, &resolved_m, e));
         (p, resolved_m, eff)
     }
 

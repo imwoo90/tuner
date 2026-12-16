@@ -41,19 +41,36 @@ async fn update_draft_config(
     if let Some(m) = model {
         let prov = state.draft.peek().provider.clone();
         let me = state.auth_me.peek().clone();
-        let effs = state
+        let opt = state
             .models_by_provider
             .peek()
             .get(&prov)
             .and_then(|list| list.iter().find(|x| x.model == m))
-            .map(|x| x.efforts.clone())
-            .unwrap_or_default();
+            .cloned();
+        let effs = opt.as_ref().map(|x| x.efforts.clone()).unwrap_or_default();
         let mut d = state.draft.write();
         d.model = m;
         if effs.is_empty() {
             d.effort.clear();
-        } else if !effs.contains(&d.effort) {
-            d.effort = crate::state::boot::preferred_effort_for_model(&me, &prov, &d.model, &effs);
+        } else if !d.effort.is_empty() && !effs.contains(&d.effort) {
+            d.effort = crate::state::boot::clamp_effort_to_supported(&d.effort, &effs)
+                .unwrap_or_else(|| {
+                    crate::state::boot::preferred_effort_for_model(
+                        &me,
+                        &prov,
+                        &d.model,
+                        opt.as_ref(),
+                        &effs,
+                    )
+                });
+        } else if d.effort.is_empty() {
+            d.effort = crate::state::boot::preferred_effort_for_model(
+                &me,
+                &prov,
+                &d.model,
+                opt.as_ref(),
+                &effs,
+            );
         }
     }
     if let Some(ef) = effort {

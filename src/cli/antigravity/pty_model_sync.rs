@@ -35,8 +35,9 @@ impl AntigravityCli {
         }
         h.initialized = true;
         drop(holders);
-        self.pty_sync.set_applied(sid, pid, None).await;
-        Some((pid, None))
+        let init_m = self.pty_sync.get_spawned(sid, pid).await;
+        self.pty_sync.set_applied(sid, pid, init_m.clone()).await;
+        Some((pid, init_m))
     }
 
     /// Caller MUST hold `self.pty_sync.lock_for(sid)`. Waits for `wait_for_pty_prompt` before

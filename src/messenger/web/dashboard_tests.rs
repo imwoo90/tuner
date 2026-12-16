@@ -1950,3 +1950,89 @@ async fn test_disk_ui_wasm_etag_hotswap_traversal_and_headless_no_ui() {
     let decoded: tuner_proto::WebEvent = serde_json::from_str(&encoded).unwrap();
     assert_eq!(decoded, sample_ev);
 }
+
+#[tokio::test]
+async fn test_web_model_patch_clamps_stale_effort_and_catalog_exposes_defaults() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = build_test_ctx(dir.path());
+    let app = build_router_with_ctx(ctx.clone());
+    let (cookie, csrf) = login_via_magic(&app, &ctx).await;
+
+    // 1. Create a web session on `gemini-4-neon` with `xhigh`
+    let created = ctx
+        .sessions
+        .create_web_session(Some("Clamp Test".into()), "antigravity", "gemini-4-neon", Some("xhigh"))
+        .await
+        .unwrap();
+    let sk = created.session_key().storage_key();
+
+    // 2. PATCH only `model: "gemini-4-carbon"` (no `effort`) -> must persist clamped `"high"`
+    let patch_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PATCH)
+                .uri("/dashboard/api/sessions/config")
+                .header(header::COOKIE, &cookie)
+                .header("x-tuner-csrf", &csrf)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::json!({ "session_key": sk, "model": "gemini-4-carbon" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(patch_res.status(), StatusCode::OK);
+    let patched_dto = body_json(patch_res).await;
+    assert_eq!(patched_dto["model"], "gemini-4-carbon");
+    assert_eq!(patched_dto["effort"], "high");
+
+    // Stored SessionData itself must hold `"high"` (no ghost `"xhigh"` left in sessions.json!)
+    let stored = ctx.sessions.get_active(&created.session_key()).await.unwrap().unwrap();
+    assert_eq!(stored.effort.as_deref(), Some("high"));
+
+    // Switching back to `gemini-4-neon` must keep `"high"` instead of resurrecting stale `"xhigh"`
+    let back_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PATCH)
+                .uri("/dashboard/api/sessions/config")
+                .header(header::COOKIE, &cookie)
+                .header("x-tuner-csrf", &csrf)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::json!({ "session_key": sk, "model": "gemini-4-neon" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(back_res.status(), StatusCode::OK);
+    assert_eq!(body_json(back_res).await["effort"], "high");
+
+    // 3. `/dashboard/api/models` exposes per-model `default_effort`
+    let m_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/dashboard/api/models?provider=antigravity")
+                .header(header::COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(m_res.status(), StatusCode::OK);
+    let m_json = body_json(m_res).await;
+    let list = m_json["models"].as_array().unwrap();
+    let find_def = |id: &str| {
+        list.iter()
+            .find(|x| x["model"].as_str() == Some(id))
+            .and_then(|x| x["default_effort"].as_str())
+            .map(str::to_string)
+    };
+    assert_eq!(find_def("gemini-4-neon").as_deref(), Some("medium"));
+    assert_eq!(find_def("claude-opus-5-5").as_deref(), Some("high"));
+    assert_eq!(find_def("antigravity-default"), None);
+}

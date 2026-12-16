@@ -18,12 +18,36 @@ use std::process::Stdio;
 use tokio::process::Command;
 
 impl AntigravityCli {
-    pub(crate) async fn ensure_interactive_session(&self, session_id: &str, _workspace: &Path, env: &HashMap<String, String>) -> Result<(), String> {
-        let agy_ws = self.agy_workspace();
+    pub(crate) fn push_model_or_default_args(&self, args: &mut Vec<String>) {
+        let (m, eff) = Self::resolve_cli_model_effort(self.config.model.as_deref(), self.config.effort.as_deref());
+        if let Some(model) = m {
+            args.extend(["--model".into(), model]);
+            if let Some(effort) = eff { args.extend(["--effort".into(), effort]); }
+        } else {
+            let has_settings = self.config.cli_parameters.get("antigravity")
+                .is_some_and(|p| p.iter().any(|a| a == "--settings" || a.starts_with("--settings=")));
+            if !has_settings { args.extend(["--settings".into(), r#"{"model":""}"#.into()]); }
+        }
+    }
+
+    pub(crate) fn build_interactive_args(&self, session_id: &str, agy_ws: &Path) -> Vec<String> {
         let mut args = vec!["--add-dir".into(), agy_ws.to_string_lossy().into(), "--conversation".into(), session_id.into()];
+        self.push_model_or_default_args(&mut args);
         if self.config.permission_mode == "bypassPermissions" { args.push("--dangerously-skip-permissions".into()); }
         args.extend(["--prompt-interactive".into(), "".into()]);
-        self.sessions.ensure_session(session_id, &agy_ws, "agy", &args, env).await
+        args
+    }
+
+    pub(crate) async fn ensure_interactive_session(&self, session_id: &str, _workspace: &Path, env: &HashMap<String, String>) -> Result<(), String> {
+        let agy_ws = self.agy_workspace();
+        let args = self.build_interactive_args(session_id, &agy_ws);
+        let prev_pid = self.sessions.holders.lock().await.get(session_id).and_then(|h| h.child.id());
+        self.sessions.ensure_session(session_id, &agy_ws, "agy", &args, env).await?;
+        let new_pid = self.sessions.holders.lock().await.get(session_id).and_then(|h| h.child.id());
+        if let Some(pid) = new_pid && new_pid != prev_pid {
+            self.pty_sync.record_spawned_target(session_id, pid, self.desired_pty_target()).await;
+        }
+        Ok(())
     }
 
     pub(crate) async fn ensure_interactive_ready_locked(&self, session_id: &str) -> Result<(), String> {
@@ -113,8 +137,6 @@ impl AntigravityCli {
             && let Some(sid) = fid
         {
             self.ensure_interactive_session(sid, ws, env).await?;
-            let pid = self.sessions.holders.lock().await.get(sid).and_then(|h| h.child.id());
-            self.pty_sync.record_seeded_target(sid, pid, self.desired_pty_target().is_some()).await;
         }
         Ok(())
     }

@@ -8,6 +8,7 @@
 //! ## Search Tags
 //! #voice-models, #spoken-model-alias, #topic-config, #model-discovery
 
+use super::api_models::default_effort_for_provider_model;
 use super::api_sessions::{build_session_summary, check_busy_and_asking};
 use super::events::emit_session_updated;
 use super::WebAppCtx;
@@ -39,47 +40,24 @@ fn canonicalize_spoken_provider(raw: &str) -> Option<&'static str> {
 
 fn map_spoken_model_token(raw: &str) -> String {
     let mut s = raw.trim().to_ascii_lowercase().replace(['_', ' '], "-");
-    while s.contains("--") {
-        s = s.replace("--", "-");
-    }
-    if s.contains("하이드로젠") || s.contains("hydrogen") {
-        return "gemini-4-hydrogen".to_string();
-    }
+    while s.contains("--") { s = s.replace("--", "-"); }
     if s.contains("오케스트레이터") || s.contains("orchestrator") {
-        return if s.contains("네온") || s.contains("neon") {
-            "gemini-pro-orchestrator-neon".to_string()
-        } else if s.contains("아르곤") || s.contains("argon") {
-            "gemini-pro-orchestrator-argon".to_string()
-        } else {
-            "gemini-pro-orchestrator".to_string()
-        };
+        return if s.contains("네온") || s.contains("neon") { "gemini-pro-orchestrator-neon" }
+        else if s.contains("아르곤") || s.contains("argon") { "gemini-pro-orchestrator-argon" }
+        else { "gemini-pro-orchestrator" }.to_string();
     }
-    if s.contains("네온") || s.contains("neon") {
-        return "gemini-4-neon".to_string();
+    const MAP: &[(&str, &str, &str)] = &[
+        ("하이드로젠", "hydrogen", "gemini-4-hydrogen"),
+        ("네온", "neon", "gemini-4-neon"),
+        ("아르곤", "argon", "gemini-4-argon"),
+        ("카본", "carbon", "gemini-4-carbon"),
+    ];
+    for &(ko, en, canon) in MAP {
+        if s.contains(ko) || s.contains(en) { return canon.to_string(); }
     }
-    if s.contains("아르곤") || s.contains("argon") {
-        return "gemini-4-argon".to_string();
-    }
-    if s.contains("카본") || s.contains("carbon") {
-        return "gemini-4-carbon".to_string();
-    }
-    if s.contains("3.8") || (s.contains("플래시") && s.contains("3")) {
-        return "gemini-3.8-flash".to_string();
-    }
-    if s.contains("소넷") || s == "sonnet" {
-        return "sonnet".to_string();
-    }
-    if s.contains("오퍼스") || s == "opus" {
-        return "opus".to_string();
-    }
-    if s.contains("하이쿠") || s == "haiku" {
-        return "haiku".to_string();
-    }
-    if s.contains("아스트라") || s == "astra" {
-        return "astra".to_string();
-    }
-    if s.contains("루나") || s == "luna" {
-        return "luna".to_string();
+    if s.contains("3.8") || (s.contains("플래시") && s.contains("3")) { return "gemini-3.8-flash".into(); }
+    for &(ko, en) in &[("소넷", "sonnet"), ("오퍼스", "opus"), ("하이쿠", "haiku"), ("아스트라", "astra"), ("루나", "luna")] {
+        if s.contains(ko) || s == en { return en.to_string(); }
     }
     s.replace("gemini4-", "gemini-4-").replace("gemini3.", "gemini-3.")
 }
@@ -106,40 +84,32 @@ pub async fn resolve_spoken_model_spec(
     raw_effort: Option<&str>,
 ) -> Result<(String, String, Option<String>), String> {
     crate::cli::antigravity::model_spec::ensure_live_catalog_fresh().await;
-    let explicit_prov = match raw_prov.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(rp) => Some(
-            canonicalize_spoken_provider(rp)
-                .ok_or_else(|| format!("Unknown provider `{rp}` (use antigravity, claude, or codex)"))?,
-        ),
-        None => None,
-    };
-    let model_slug = raw_model
+    let explicit_prov = raw_prov
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .map(map_spoken_model_token);
-
+        .map(|rp| canonicalize_spoken_provider(rp).ok_or_else(|| format!("Unknown provider `{rp}` (use antigravity, claude, or codex)")))
+        .transpose()?;
+    let model_slug = raw_model.map(str::trim).filter(|s| !s.is_empty()).map(map_spoken_model_token);
     let prov = match (explicit_prov, model_slug.as_deref()) {
         (Some(p), _) => p,
         (None, Some(m)) => infer_provider_for_model(fallback_prov, m),
         (None, None) => SessionData::effective_provider(fallback_prov, &ctx.config.provider),
     };
-
     let model = match model_slug.as_deref() {
         Some(m) => SessionData::canonicalize_model_for_provider(prov, m)
             .ok_or_else(|| format!("Model `{m}` is not supported on provider `{prov}`"))?,
         None => SessionData::default_model_for_provider(prov, ctx.config.model.as_deref()),
     };
-
     let eff_seed = raw_effort
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .or(ctx.config.effort.as_deref());
-    let effort = match eff_seed {
+        .map(str::to_string)
+        .or_else(|| SessionData::configured_effort_for_model(&ctx.config, prov, &model))
+        .or_else(|| default_effort_for_provider_model(prov, &model));
+    let effort = match eff_seed.as_deref() {
         Some(e) => {
             let low = e.to_ascii_lowercase();
-            if raw_effort.is_some() && !is_valid_effort_level(&low) {
-                return Err(format!("Invalid effort level `{e}`"));
-            }
+            if raw_effort.is_some() && !is_valid_effort_level(&low) { return Err(format!("Invalid effort level `{e}`")); }
             clamp_session_effort(prov, &model, &low)
         }
         None => None,
@@ -248,7 +218,10 @@ pub async fn exec_list_available_models(ctx: &WebAppCtx, args: &Value) -> Value 
         let raw = discover_models_with_default(&ctx.cli, prov).await;
         let models: Vec<Value> = group_discovered_models(&raw)
             .into_iter()
-            .map(|(m, effs)| json!({ "model": m, "efforts": effs }))
+            .map(|(m, effs)| {
+                let de = default_effort_for_provider_model(prov, &m);
+                json!({ "model": m, "efforts": effs, "default_effort": de })
+            })
             .collect();
         catalog.insert(prov.to_string(), Value::Array(models));
     }

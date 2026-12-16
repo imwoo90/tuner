@@ -215,9 +215,7 @@ impl AntigravityCli {
             "--add-dir".to_string(),
             self.agy_workspace().to_string_lossy().to_string(),
         ];
-        let (m, eff) = Self::resolve_cli_model_effort(self.config.model.as_deref(), self.config.effort.as_deref());
-        if let Some(model) = m { cmd.extend(["--model".to_string(), model]); }
-        if let Some(effort) = eff { cmd.extend(["--effort".to_string(), effort]); }
+        self.push_model_or_default_args(&mut cmd);
         if let Some(sid) = resume_session {
             cmd.extend(["--conversation".to_string(), sid.to_string()]);
         } else if continue_session {

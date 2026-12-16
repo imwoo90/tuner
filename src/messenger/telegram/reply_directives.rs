@@ -84,9 +84,9 @@ fn is_shortcut_for_provider(provider: &str, dir_low: &str) -> bool {
         "codex" => matches!(dir_low, "astra" | "sol" | "terra" | "luna"),
         _ => matches!(
             dir_low,
-            "opus" | "sonnet" | "argon" | "pro" | "carbon" | "hydrogen" | "orchestrator"
-                | "orchestrator-argon" | "orchestrator-carbon" | "gemini-orchestrator"
-                | "flash" | "gemini" | "gpt-oss" | "gpt-oss-120b"
+            "opus" | "sonnet" | "neon" | "argon" | "pro" | "carbon" | "hydrogen" | "orchestrator"
+                | "orchestrator-neon" | "orchestrator-argon" | "orchestrator-carbon"
+                | "gemini-orchestrator" | "flash" | "gemini" | "gpt-oss" | "gpt-oss-120b"
         ),
     }
 }

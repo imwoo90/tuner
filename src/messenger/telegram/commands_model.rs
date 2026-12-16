@@ -134,7 +134,8 @@ async fn handle_model_command_switch(
     let dm = config.model.as_deref().unwrap_or("");
     let Ok((mut sess, _)) = sessions.get_or_init_session(&key, &config.provider, dm).await else { return Ok(()); };
     let eff_prov = SessionData::effective_provider(&sess.provider, &config.provider).to_string();
-    let cfg_eff = SessionData::configured_effort_fallback(config, &eff_prov);
+    let probe_m = parse_model_effort_args_for_provider(&eff_prov, args, None).0;
+    let cfg_eff = SessionData::configured_effort_for_model(config, &eff_prov, &probe_m);
     let (canonical, effort_part) = parse_model_effort_args_for_provider(&eff_prov, args, cfg_eff.as_deref());
     if let Err(cp) = persist_model_command_switch(&key, &mut sess, (&eff_prov, &canonical, effort_part.as_deref()), config, sessions).await {
         let _ = send_reply(bot, msg, format!("⚠️ Model `{canonical}` is not available for active provider `{cp}`.")).await;
@@ -142,11 +143,8 @@ async fn handle_model_command_switch(
     }
     apply_model_to_active_pty(cli, sessions, &sess).await;
     crate::messenger::web::events_bridge::emit_s(&sess).await;
-    let display = match effort_part {
-        Some(ref eff) => format!("{} (effort: {eff})", sess.model),
-        None => sess.model.clone(),
-    };
-    let _ = send_reply(bot, msg, t!("bot.model_switch_success", model = display)).await;
+    let disp = effort_part.as_deref().map_or_else(|| sess.model.clone(), |e| format!("{} (effort: {e})", sess.model));
+    let _ = send_reply(bot, msg, t!("bot.model_switch_success", model = disp)).await;
     Ok(())
 }
 

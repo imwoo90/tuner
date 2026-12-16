@@ -210,8 +210,14 @@ async fn apply_model_and_effort_patch(
             }
             if let Some(ref eff) = clean_eff {
                 cur.effort = clamp_session_effort(&cp, &cur.model, eff);
-            } else if target_model.is_some() && !session_supports_effort(&cp, &cur.model) {
-                cur.effort = None;
+            } else if target_model.is_some() {
+                cur.effort = if !session_supports_effort(&cp, &cur.model) {
+                    None
+                } else {
+                    cur.effort
+                        .as_deref()
+                        .and_then(|prev| clamp_session_effort(&cp, &cur.model, prev))
+                };
             }
             if let Some(tname) = name_opt {
                 cur.topic_name = Some(tname.to_string());

@@ -69,6 +69,19 @@ fn build_slash_catalog(prov: &str) -> Vec<serde_json::Value> {
     cmds
 }
 
+/// Returns the per-model default reasoning effort for `(provider, model)`, or `None` when fixed.
+pub(crate) fn default_effort_for_provider_model(provider: &str, model: &str) -> Option<String> {
+    let prov = SessionData::canonical_provider(provider).unwrap_or("antigravity");
+    if !session_supports_effort(prov, model) {
+        return None;
+    }
+    match prov {
+        "claude" => Some("high".to_string()),
+        "codex" => Some("medium".to_string()),
+        _ => crate::cli::antigravity::model_spec::default_effort_for_model(model),
+    }
+}
+
 /// Lists discovered models, effort levels, and slash commands (`GET /dashboard/api/models`).
 pub async fn handle_list_models(
     ext: Option<Extension<Arc<WebAppCtx>>>,
@@ -95,7 +108,9 @@ pub async fn handle_list_models(
                     _ => crate::cli::antigravity::AntigravityCli::supported_efforts_for_model(&model),
                 };
             }
-            serde_json::json!({ "model": model, "efforts": efforts })
+            let def_eff = default_effort_for_provider_model(prov, &model)
+                .filter(|e| efforts.iter().any(|x| x == e));
+            serde_json::json!({ "model": model, "efforts": efforts, "default_effort": def_eff })
         })
         .collect();
     let commands = build_slash_catalog(prov);

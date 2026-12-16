@@ -26,7 +26,7 @@ use crate::utils::dom::{
     register_service_worker, replace_location,
 };
 use dioxus::prelude::*;
-use tuner_proto::dto::AuthMeResponse;
+use tuner_proto::dto::{AuthMeResponse, ModelOptionDto};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::closure::Closure;
@@ -123,11 +123,33 @@ fn handle_studio_memos_message(state: AppState, val: &serde_json::Value) {
         .merge_artifact_memos(&art_path, memos, active_id);
 }
 
-/// Picks the best default reasoning effort for `(provider, model)` given `AuthMeResponse` and supported `efforts`.
+/// Clamps a previously selected reasoning effort level to the closest supported level in `efforts`.
+pub fn clamp_effort_to_supported(req: &str, efforts: &[String]) -> Option<String> {
+    let norm = req.trim().to_ascii_lowercase();
+    if norm.is_empty() || efforts.is_empty() {
+        return None;
+    }
+    if efforts.iter().any(|e| e == &norm) {
+        return Some(norm);
+    }
+    let cands: &[&str] = match norm.as_str() {
+        "minimal" | "low" => &["minimal", "low", "medium", "high", "xhigh", "max"],
+        "medium" => &["medium", "high", "low", "xhigh", "max"],
+        "high" => &["high", "medium", "xhigh", "low", "max"],
+        "xhigh" | "max" | "ultra" => &["xhigh", "max", "high", "medium", "low"],
+        _ => &[],
+    };
+    cands
+        .iter()
+        .find_map(|&c| efforts.iter().find(|e| e.as_str() == c).cloned())
+}
+
+/// Picks the best default reasoning effort for `(provider, model)` from `AuthMeResponse` and `ModelOptionDto`.
 pub fn preferred_effort_for_model(
     me: &AuthMeResponse,
     provider: &str,
     model: &str,
+    model_opt: Option<&ModelOptionDto>,
     efforts: &[String],
 ) -> String {
     if efforts.is_empty() {
@@ -144,11 +166,11 @@ pub fn preferred_effort_for_model(
     {
         return ce.clone();
     }
-    if provider == "antigravity"
-        && model == "gemini-4-neon"
-        && efforts.iter().any(|e| e == "medium")
+    if let Some(de) = model_opt
+        .and_then(|m| m.default_effort.as_ref())
+        .filter(|e| efforts.contains(e))
     {
-        return "medium".to_string();
+        return de.clone();
     }
     efforts[0].clone()
 }
@@ -240,4 +262,45 @@ pub fn spawn_dashboard_boot(mut state: AppState) {
         spawn_ws_client(state);
         register_service_worker();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{clamp_effort_to_supported, preferred_effort_for_model};
+    use tuner_proto::dto::{AuthMeResponse, ModelOptionDto};
+
+    #[test]
+    fn test_draft_effort_clamping_and_per_model_default_priority() {
+        let claude_effs = vec!["low".into(), "medium".into(), "high".into()];
+        assert_eq!(clamp_effort_to_supported("xhigh", &claude_effs).as_deref(), Some("high"));
+        assert_eq!(clamp_effort_to_supported("max", &claude_effs).as_deref(), Some("high"));
+        assert_eq!(clamp_effort_to_supported("minimal", &claude_effs).as_deref(), Some("low"));
+
+        let me = AuthMeResponse {
+            authenticated: true,
+            default_provider: Some("antigravity".into()),
+            default_model: Some("gemini-4-neon".into()),
+            default_effort: Some("medium".into()),
+            ..Default::default()
+        };
+        let opus_opt = ModelOptionDto {
+            model: "claude-opus-5-5".into(),
+            efforts: claude_effs.clone(),
+            default_effort: Some("high".into()),
+        };
+        assert_eq!(
+            preferred_effort_for_model(&me, "antigravity", "claude-opus-5-5", Some(&opus_opt), &claude_effs),
+            "high"
+        );
+        let neon_effs = vec!["high".into(), "xhigh".into(), "medium".into(), "low".into()];
+        let neon_opt = ModelOptionDto {
+            model: "gemini-4-neon".into(),
+            efforts: neon_effs.clone(),
+            default_effort: Some("medium".into()),
+        };
+        assert_eq!(
+            preferred_effort_for_model(&me, "antigravity", "gemini-4-neon", Some(&neon_opt), &neon_effs),
+            "medium"
+        );
+    }
 }

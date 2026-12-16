@@ -346,3 +346,54 @@ fn test_neon_xhigh_orchestrator_neon_and_retired_model_auto_healing() {
     assert_eq!(eff_argon.as_deref(), Some("high"));
 }
 
+#[test]
+fn test_antigravity_default_settings_isolation_and_per_model_defaults() {
+    let _guard = crate::telegram::TEST_ENV_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let temp_dir = create_test_dir();
+
+    // 1. `antigravity-default` injects `--settings {"model":""}` in oneshot & PTY args
+    let def_cfg = CliConfig {
+        provider: "antigravity".into(),
+        model: Some("antigravity-default".into()),
+        working_dir: temp_dir.path().to_path_buf(),
+        ..Default::default()
+    };
+    let def_cli = AntigravityCli::new(def_cfg.clone());
+    let cmd = def_cli.build_command("ping", None, false);
+    let idx = cmd.iter().position(|s| s == "--settings").expect("oneshot must isolate default");
+    assert_eq!(cmd[idx + 1], r#"{"model":""}"#);
+    assert!(!cmd.contains(&"--model".to_string()));
+
+    let pty_args = def_cli.build_interactive_args("sid-def", temp_dir.path());
+    let pidx = pty_args.iter().position(|s| s == "--settings").expect("PTY must isolate default");
+    assert_eq!(pty_args[pidx + 1], r#"{"model":""}"#);
+
+    // Custom user `--settings` in cli_parameters is never duplicated
+    let mut custom_cfg = def_cfg;
+    custom_cfg.cli_parameters.insert("antigravity".into(), vec!["--settings".into(), "{}".into()]);
+    let custom_cli = AntigravityCli::new(custom_cfg);
+    assert_eq!(custom_cli.build_command("ping", None, false).iter().filter(|a| *a == "--settings").count(), 1);
+
+    // 2. Explicit model passes `--model` + `--effort` directly on PTY spawn (no `--settings`)
+    let exp_cfg = CliConfig {
+        provider: "antigravity".into(),
+        model: Some("gemini-4-neon".into()),
+        effort: Some("xhigh".into()),
+        working_dir: temp_dir.path().to_path_buf(),
+        ..Default::default()
+    };
+    let exp_pty = AntigravityCli::new(exp_cfg).build_interactive_args("sid-neon", temp_dir.path());
+    assert!(!exp_pty.contains(&"--settings".to_string()));
+    assert!(exp_pty.windows(2).any(|w| w == ["--model", "gemini-4-neon"]));
+    assert!(exp_pty.windows(2).any(|w| w == ["--effort", "xhigh"]));
+
+    // 3. Per-model default efforts
+    assert_eq!(model_spec::default_effort_for_model("gemini-4-neon").as_deref(), Some("medium"));
+    assert_eq!(model_spec::default_effort_for_model("gemini-4-carbon").as_deref(), Some("high"));
+    assert_eq!(model_spec::default_effort_for_model("gemini-4-hydrogen").as_deref(), Some("high"));
+    assert_eq!(model_spec::default_effort_for_model("claude-opus-5-5").as_deref(), Some("high"));
+    assert_eq!(model_spec::default_effort_for_model("claude-sonnet-5-5").as_deref(), Some("high"));
+    assert_eq!(model_spec::default_effort_for_model("gemini-pro-orchestrator-neon"), None);
+    assert_eq!(model_spec::default_effort_for_model("antigravity-default"), None);
+}
+

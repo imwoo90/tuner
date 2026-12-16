@@ -152,16 +152,13 @@ pub fn ModelAndEffortChips(
     } else {
         cat.first().map(|m| m.model.clone()).unwrap_or_default()
     };
-    let efforts = cat
-        .iter()
-        .find(|m| m.model == selected_model)
-        .map(|m| m.efforts.clone())
-        .unwrap_or_default();
+    let opt = cat.iter().find(|m| m.model == selected_model);
+    let efforts = opt.map(|m| m.efforts.clone()).unwrap_or_default();
     let me = state.auth_me.read().clone();
     let selected_effort = if !cur_effort.is_empty() && efforts.contains(&cur_effort) {
         cur_effort
     } else {
-        crate::state::boot::preferred_effort_for_model(&me, &prov, &selected_model, &efforts)
+        crate::state::boot::preferred_effort_for_model(&me, &prov, &selected_model, opt, &efforts)
     };
 
     let mdl_sync = selected_model.clone();

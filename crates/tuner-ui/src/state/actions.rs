@@ -93,11 +93,8 @@ fn sync_draft_defaults_from_catalog(mut state: AppState, provider: &str) {
             .cloned()
             .unwrap_or_else(|| models[0].model.clone());
     }
-    let efforts = models
-        .iter()
-        .find(|m| m.model == draft.model)
-        .map(|m| m.efforts.clone())
-        .unwrap_or_default();
+    let opt = models.iter().find(|m| m.model == draft.model);
+    let efforts = opt.map(|m| m.efforts.clone()).unwrap_or_default();
     if efforts.is_empty() {
         draft.effort.clear();
     } else if draft.effort.is_empty() || !efforts.contains(&draft.effort) {
@@ -105,6 +102,7 @@ fn sync_draft_defaults_from_catalog(mut state: AppState, provider: &str) {
             &me,
             provider,
             &draft.model,
+            opt,
             &efforts,
         );
     }

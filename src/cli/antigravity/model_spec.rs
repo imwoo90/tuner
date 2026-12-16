@@ -172,18 +172,30 @@ pub fn clamp_effort_for_model(model: &str, effort: &str) -> Option<String> {
     clamp_to_supported(effort, &supported_efforts(model))
 }
 
-fn default_effort_for_canonical(canonical: &str, supported: &[String]) -> Option<String> {
+pub(crate) fn default_effort_for_canonical(canonical: &str, supported: &[String]) -> Option<String> {
     if supported.is_empty() {
         return None;
     }
-    if canonical.contains("neon") {
-        return clamp_to_supported("medium", supported);
-    }
-    ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "hydrogen"]
+    let pref = if canonical.contains("neon") {
+        "medium"
+    } else if ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "hydrogen", "3.8-flash"]
         .iter()
         .any(|k| canonical.contains(k))
-        .then(|| clamp_to_supported("high", supported))
-        .flatten()
+    {
+        "high"
+    } else {
+        "medium"
+    };
+    clamp_to_supported(pref, supported)
+}
+
+/// Returns the per-model default reasoning effort for `model` (or `None` when fixed/effortless).
+pub fn default_effort_for_model(model: &str) -> Option<String> {
+    let canonical = canonicalize_model(model);
+    if canonical == "antigravity-default" {
+        return None;
+    }
+    default_effort_for_canonical(&canonical, &supported_efforts(&canonical))
 }
 
 /// Pure deterministic resolver mapping `(model, effort)` and an optional `agy models`

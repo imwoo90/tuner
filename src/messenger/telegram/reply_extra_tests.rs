@@ -378,4 +378,39 @@ mod tests {
         s3.apply_provider_switch("codex");
         assert_eq!(s3.model, "codex-mini");
     }
+
+    #[test]
+    fn test_neon_shortcuts_and_model_scoped_config_effort() {
+        use crate::messenger::telegram::reply_directives::{
+            DirectiveOutcome, parse_model_directive_for_provider, resolve_directive_for_provider,
+        };
+        use crate::session::data::SessionData;
+
+        // `@neon` and `@orchestrator-neon` shortcuts resolve on antigravity only
+        assert_eq!(
+            resolve_directive_for_provider("antigravity", Some("xhigh"), "@neon check status"),
+            DirectiveOutcome::Resolved("gemini-4-neon".into(), Some("xhigh".into()), "check status")
+        );
+        assert_eq!(
+            resolve_directive_for_provider("antigravity", Some("xhigh"), "@orchestrator-neon run team"),
+            DirectiveOutcome::Resolved("gemini-pro-orchestrator-neon".into(), None, "run team")
+        );
+        assert_eq!(parse_model_directive_for_provider("claude", "@neon hi").0, None);
+        assert_eq!(parse_model_directive_for_provider("codex", "@orchestrator-neon hi").0, None);
+
+        // `config.effort` for `gemini-4-neon` must NOT leak onto other models or providers
+        let mut cfg = CliConfig::default();
+        cfg.provider = "antigravity".into();
+        cfg.model = Some("gemini-4-neon".into());
+        cfg.effort = Some("medium".into());
+
+        let s_neon = SessionData::new(1, "tg".into(), None, "antigravity".into(), "gemini-4-neon".into());
+        assert_eq!(SessionData::resolve_effective_target(Some(&s_neon), &cfg).2.as_deref(), Some("medium"));
+
+        let s_carbon = SessionData::new(1, "tg".into(), None, "antigravity".into(), "gemini-4-carbon".into());
+        assert_eq!(SessionData::resolve_effective_target(Some(&s_carbon), &cfg).2, None);
+
+        let s_claude = SessionData::new(1, "tg".into(), None, "claude".into(), "claude-fable-5".into());
+        assert_eq!(SessionData::resolve_effective_target(Some(&s_claude), &cfg).2, None);
+    }
 }

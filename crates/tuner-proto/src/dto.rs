@@ -224,6 +224,9 @@ pub struct ModelOptionDto {
     /// Effort tiers.
     #[serde(default)]
     pub efforts: Vec<String>,
+    /// Per-model default effort tier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_effort: Option<String>,
 }
 
 /// Slash command catalog item (`GET /dashboard/api/models`).

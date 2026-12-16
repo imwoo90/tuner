@@ -21,7 +21,7 @@ type TopicKey = (i64, Option<i64>);
 pub struct PtySyncState {
     sid_locks: Mutex<HashMap<String, Weak<Mutex<()>>>>,
     applied_models: Mutex<HashMap<String, (u32, Option<String>)>>,
-    seeded_non_default: Mutex<HashMap<String, u32>>,
+    spawned_models: Mutex<HashMap<String, (u32, Option<String>)>>,
     in_flight_topics: StdMutex<HashMap<TopicKey, usize>>,
     fg_end_offsets: Mutex<HashMap<String, u64>>,
     turn_ctx: Mutex<HashMap<String, (u64, Option<String>)>>,
@@ -64,21 +64,24 @@ impl PtySyncState {
             .insert(sid.to_string(), (pid, model));
     }
 
-    pub(crate) async fn record_seeded_target(&self, sid: &str, pid: Option<u32>, is_custom: bool) {
-        let mut map = self.seeded_non_default.lock().await;
-        match (pid, is_custom) {
-            (Some(p), true) => {
-                map.insert(sid.to_string(), p);
-            }
-            _ => {
-                map.remove(sid);
-            }
-        }
+    pub(crate) async fn record_spawned_target(&self, sid: &str, pid: u32, target: Option<String>) {
+        self.spawned_models
+            .lock()
+            .await
+            .insert(sid.to_string(), (pid, target));
+    }
+
+    pub(crate) async fn get_spawned(&self, sid: &str, pid: u32) -> Option<String> {
+        self.spawned_models
+            .lock()
+            .await
+            .get(sid)
+            .filter(|(p, _)| *p == pid)
+            .and_then(|(_, m)| m.clone())
     }
 
     pub(crate) async fn has_custom_model(&self, sid: &str, pid: u32) -> bool {
-        self.get_applied(sid, pid).await.is_some()
-            || self.seeded_non_default.lock().await.get(sid).copied() == Some(pid)
+        self.get_applied(sid, pid).await.is_some() || self.get_spawned(sid, pid).await.is_some()
     }
 
     pub(crate) async fn record_fg_end(&self, sid: &str, offset: u64) {
@@ -100,7 +103,7 @@ impl PtySyncState {
 
     pub(crate) async fn remove_applied(&self, sid: &str) {
         self.applied_models.lock().await.remove(sid);
-        self.seeded_non_default.lock().await.remove(sid);
+        self.spawned_models.lock().await.remove(sid);
         self.fg_end_offsets.lock().await.remove(sid);
         self.turn_ctx.lock().await.remove(sid);
         self.sid_locks.lock().await.retain(|_, w| w.strong_count() > 0);
@@ -108,7 +111,7 @@ impl PtySyncState {
 
     pub(crate) async fn clear_all_applied(&self) {
         self.applied_models.lock().await.clear();
-        self.seeded_non_default.lock().await.clear();
+        self.spawned_models.lock().await.clear();
         self.fg_end_offsets.lock().await.clear();
         self.turn_ctx.lock().await.clear();
         self.sid_locks.lock().await.retain(|_, w| w.strong_count() > 0);

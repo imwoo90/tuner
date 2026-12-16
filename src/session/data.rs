@@ -246,4 +246,45 @@ impl SessionData {
             ps.message_count = 0;
         }
     }
+
+    /// Resolves the configured global effort fallback (`config.effort`, else `config.model` suffix) for `provider`.
+    pub(crate) fn configured_effort_fallback(
+        config: &crate::config::CliConfig,
+        provider: &str,
+    ) -> Option<String> {
+        config
+            .effort
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                config
+                    .model
+                    .as_deref()
+                    .and_then(|cm| Self::extract_compatible_effort_suffix(provider, cm))
+            })
+    }
+
+    /// Resolves `config`'s effort fallback globally (when `config.model` is unset)
+    /// or only when `(provider, model)` matches `config`.
+    pub(crate) fn configured_effort_for_model(
+        config: &crate::config::CliConfig,
+        provider: &str,
+        model: &str,
+    ) -> Option<String> {
+        let p = Self::canonical_provider(provider).unwrap_or("antigravity");
+        if config.model.as_deref().map(str::trim).is_none_or(str::is_empty) {
+            return Self::configured_effort_fallback(config, p);
+        }
+        if Self::effective_provider(&config.provider, "antigravity") != p {
+            return None;
+        }
+        let cfg_m = config.model.as_deref().and_then(|c| Self::canonicalize_model_for_provider(p, c));
+        let canon = Self::canonicalize_model_for_provider(p, model);
+        if cfg_m.is_some() && canon != cfg_m {
+            return None;
+        }
+        Self::configured_effort_fallback(config, p)
+    }
 }
