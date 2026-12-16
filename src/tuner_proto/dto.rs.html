@@ -224,71 +224,74 @@
 <a href=#224 id=224 data-nosnippet>224</a>    <span class="doccomment">/// Effort tiers.
 <a href=#225 id=225 data-nosnippet>225</a>    </span><span class="attr">#[serde(default)]
 <a href=#226 id=226 data-nosnippet>226</a>    </span><span class="kw">pub </span>efforts: Vec&lt;String&gt;,
-<a href=#227 id=227 data-nosnippet>227</a>}
-<a href=#228 id=228 data-nosnippet>228</a>
-<a href=#229 id=229 data-nosnippet>229</a><span class="doccomment">/// Slash command catalog item (`GET /dashboard/api/models`).
-<a href=#230 id=230 data-nosnippet>230</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-<a href=#231 id=231 data-nosnippet>231</a></span><span class="kw">pub struct </span>SlashCommandDto {
-<a href=#232 id=232 data-nosnippet>232</a>    <span class="doccomment">/// Command name.
-<a href=#233 id=233 data-nosnippet>233</a>    </span><span class="kw">pub </span>command: String,
-<a href=#234 id=234 data-nosnippet>234</a>    <span class="doccomment">/// Description.
-<a href=#235 id=235 data-nosnippet>235</a>    </span><span class="kw">pub </span>description: String,
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="doccomment">/// Category (`builtin` or `workflow`).
-<a href=#237 id=237 data-nosnippet>237</a>    </span><span class="kw">pub </span>kind: String,
-<a href=#238 id=238 data-nosnippet>238</a>}
-<a href=#239 id=239 data-nosnippet>239</a>
-<a href=#240 id=240 data-nosnippet>240</a><span class="doccomment">/// Background CLI installer state.
-<a href=#241 id=241 data-nosnippet>241</a></span><span class="attr">#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-<a href=#242 id=242 data-nosnippet>242</a></span><span class="kw">pub struct </span>InstallJobDto {
-<a href=#243 id=243 data-nosnippet>243</a>    <span class="doccomment">/// Running flag.
-<a href=#244 id=244 data-nosnippet>244</a>    </span><span class="kw">pub </span>running: bool,
-<a href=#245 id=245 data-nosnippet>245</a>    <span class="doccomment">/// Exit code.
-<a href=#246 id=246 data-nosnippet>246</a>    </span><span class="attr">#[serde(default)]
-<a href=#247 id=247 data-nosnippet>247</a>    </span><span class="kw">pub </span>exit_code: <span class="prelude-ty">Option</span>&lt;i32&gt;,
-<a href=#248 id=248 data-nosnippet>248</a>    <span class="doccomment">/// Rolling log tail.
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="doccomment">/// Per-model default effort tier.
+<a href=#228 id=228 data-nosnippet>228</a>    </span><span class="attr">#[serde(default, skip_serializing_if = <span class="string">"Option::is_none"</span>)]
+<a href=#229 id=229 data-nosnippet>229</a>    </span><span class="kw">pub </span>default_effort: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#230 id=230 data-nosnippet>230</a>}
+<a href=#231 id=231 data-nosnippet>231</a>
+<a href=#232 id=232 data-nosnippet>232</a><span class="doccomment">/// Slash command catalog item (`GET /dashboard/api/models`).
+<a href=#233 id=233 data-nosnippet>233</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+<a href=#234 id=234 data-nosnippet>234</a></span><span class="kw">pub struct </span>SlashCommandDto {
+<a href=#235 id=235 data-nosnippet>235</a>    <span class="doccomment">/// Command name.
+<a href=#236 id=236 data-nosnippet>236</a>    </span><span class="kw">pub </span>command: String,
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="doccomment">/// Description.
+<a href=#238 id=238 data-nosnippet>238</a>    </span><span class="kw">pub </span>description: String,
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="doccomment">/// Category (`builtin` or `workflow`).
+<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">pub </span>kind: String,
+<a href=#241 id=241 data-nosnippet>241</a>}
+<a href=#242 id=242 data-nosnippet>242</a>
+<a href=#243 id=243 data-nosnippet>243</a><span class="doccomment">/// Background CLI installer state.
+<a href=#244 id=244 data-nosnippet>244</a></span><span class="attr">#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+<a href=#245 id=245 data-nosnippet>245</a></span><span class="kw">pub struct </span>InstallJobDto {
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="doccomment">/// Running flag.
+<a href=#247 id=247 data-nosnippet>247</a>    </span><span class="kw">pub </span>running: bool,
+<a href=#248 id=248 data-nosnippet>248</a>    <span class="doccomment">/// Exit code.
 <a href=#249 id=249 data-nosnippet>249</a>    </span><span class="attr">#[serde(default)]
-<a href=#250 id=250 data-nosnippet>250</a>    </span><span class="kw">pub </span>log_tail: String,
-<a href=#251 id=251 data-nosnippet>251</a>}
-<a href=#252 id=252 data-nosnippet>252</a>
-<a href=#253 id=253 data-nosnippet>253</a><span class="doccomment">/// Active interactive OAuth handshake view.
-<a href=#254 id=254 data-nosnippet>254</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-<a href=#255 id=255 data-nosnippet>255</a></span><span class="kw">pub struct </span>OAuthLoginDto {
-<a href=#256 id=256 data-nosnippet>256</a>    <span class="doccomment">/// Provider ID.
-<a href=#257 id=257 data-nosnippet>257</a>    </span><span class="kw">pub </span>provider: String,
-<a href=#258 id=258 data-nosnippet>258</a>    <span class="doccomment">/// External OAuth URL.
-<a href=#259 id=259 data-nosnippet>259</a>    </span><span class="kw">pub </span>oauth_url: String,
-<a href=#260 id=260 data-nosnippet>260</a>    <span class="doccomment">/// Web-in-Web OAuth URL.
-<a href=#261 id=261 data-nosnippet>261</a>    </span><span class="kw">pub </span>web_in_web_url: String,
-<a href=#262 id=262 data-nosnippet>262</a>    <span class="doccomment">/// Code paste expected flag.
-<a href=#263 id=263 data-nosnippet>263</a>    </span><span class="attr">#[serde(default)]
-<a href=#264 id=264 data-nosnippet>264</a>    </span><span class="kw">pub </span>expects_code: bool,
-<a href=#265 id=265 data-nosnippet>265</a>}
-<a href=#266 id=266 data-nosnippet>266</a>
-<a href=#267 id=267 data-nosnippet>267</a><span class="doccomment">/// Provider onboarding &amp; readiness card (`GET /dashboard/api/providers/status`).
-<a href=#268 id=268 data-nosnippet>268</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-<a href=#269 id=269 data-nosnippet>269</a></span><span class="kw">pub struct </span>ProviderCardDto {
-<a href=#270 id=270 data-nosnippet>270</a>    <span class="doccomment">/// Provider ID.
-<a href=#271 id=271 data-nosnippet>271</a>    </span><span class="kw">pub </span>id: String,
-<a href=#272 id=272 data-nosnippet>272</a>    <span class="doccomment">/// Display title.
-<a href=#273 id=273 data-nosnippet>273</a>    </span><span class="kw">pub </span>name: String,
-<a href=#274 id=274 data-nosnippet>274</a>    <span class="doccomment">/// Installed flag.
-<a href=#275 id=275 data-nosnippet>275</a>    </span><span class="kw">pub </span>installed: bool,
-<a href=#276 id=276 data-nosnippet>276</a>    <span class="doccomment">/// Authenticated flag.
-<a href=#277 id=277 data-nosnippet>277</a>    </span><span class="kw">pub </span>authenticated: bool,
-<a href=#278 id=278 data-nosnippet>278</a>    <span class="doccomment">/// CLI version.
-<a href=#279 id=279 data-nosnippet>279</a>    </span><span class="attr">#[serde(default)]
-<a href=#280 id=280 data-nosnippet>280</a>    </span><span class="kw">pub </span>version: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#281 id=281 data-nosnippet>281</a>    <span class="doccomment">/// Executable path.
+<a href=#250 id=250 data-nosnippet>250</a>    </span><span class="kw">pub </span>exit_code: <span class="prelude-ty">Option</span>&lt;i32&gt;,
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="doccomment">/// Rolling log tail.
+<a href=#252 id=252 data-nosnippet>252</a>    </span><span class="attr">#[serde(default)]
+<a href=#253 id=253 data-nosnippet>253</a>    </span><span class="kw">pub </span>log_tail: String,
+<a href=#254 id=254 data-nosnippet>254</a>}
+<a href=#255 id=255 data-nosnippet>255</a>
+<a href=#256 id=256 data-nosnippet>256</a><span class="doccomment">/// Active interactive OAuth handshake view.
+<a href=#257 id=257 data-nosnippet>257</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+<a href=#258 id=258 data-nosnippet>258</a></span><span class="kw">pub struct </span>OAuthLoginDto {
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="doccomment">/// Provider ID.
+<a href=#260 id=260 data-nosnippet>260</a>    </span><span class="kw">pub </span>provider: String,
+<a href=#261 id=261 data-nosnippet>261</a>    <span class="doccomment">/// External OAuth URL.
+<a href=#262 id=262 data-nosnippet>262</a>    </span><span class="kw">pub </span>oauth_url: String,
+<a href=#263 id=263 data-nosnippet>263</a>    <span class="doccomment">/// Web-in-Web OAuth URL.
+<a href=#264 id=264 data-nosnippet>264</a>    </span><span class="kw">pub </span>web_in_web_url: String,
+<a href=#265 id=265 data-nosnippet>265</a>    <span class="doccomment">/// Code paste expected flag.
+<a href=#266 id=266 data-nosnippet>266</a>    </span><span class="attr">#[serde(default)]
+<a href=#267 id=267 data-nosnippet>267</a>    </span><span class="kw">pub </span>expects_code: bool,
+<a href=#268 id=268 data-nosnippet>268</a>}
+<a href=#269 id=269 data-nosnippet>269</a>
+<a href=#270 id=270 data-nosnippet>270</a><span class="doccomment">/// Provider onboarding &amp; readiness card (`GET /dashboard/api/providers/status`).
+<a href=#271 id=271 data-nosnippet>271</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+<a href=#272 id=272 data-nosnippet>272</a></span><span class="kw">pub struct </span>ProviderCardDto {
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="doccomment">/// Provider ID.
+<a href=#274 id=274 data-nosnippet>274</a>    </span><span class="kw">pub </span>id: String,
+<a href=#275 id=275 data-nosnippet>275</a>    <span class="doccomment">/// Display title.
+<a href=#276 id=276 data-nosnippet>276</a>    </span><span class="kw">pub </span>name: String,
+<a href=#277 id=277 data-nosnippet>277</a>    <span class="doccomment">/// Installed flag.
+<a href=#278 id=278 data-nosnippet>278</a>    </span><span class="kw">pub </span>installed: bool,
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="doccomment">/// Authenticated flag.
+<a href=#280 id=280 data-nosnippet>280</a>    </span><span class="kw">pub </span>authenticated: bool,
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="doccomment">/// CLI version.
 <a href=#282 id=282 data-nosnippet>282</a>    </span><span class="attr">#[serde(default)]
-<a href=#283 id=283 data-nosnippet>283</a>    </span><span class="kw">pub </span>binary_path: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#284 id=284 data-nosnippet>284</a>    <span class="doccomment">/// Auth detail summary.
+<a href=#283 id=283 data-nosnippet>283</a>    </span><span class="kw">pub </span>version: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#284 id=284 data-nosnippet>284</a>    <span class="doccomment">/// Executable path.
 <a href=#285 id=285 data-nosnippet>285</a>    </span><span class="attr">#[serde(default)]
-<a href=#286 id=286 data-nosnippet>286</a>    </span><span class="kw">pub </span>auth_detail: String,
-<a href=#287 id=287 data-nosnippet>287</a>    <span class="doccomment">/// Installer job state.
+<a href=#286 id=286 data-nosnippet>286</a>    </span><span class="kw">pub </span>binary_path: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="doccomment">/// Auth detail summary.
 <a href=#288 id=288 data-nosnippet>288</a>    </span><span class="attr">#[serde(default)]
-<a href=#289 id=289 data-nosnippet>289</a>    </span><span class="kw">pub </span>install_job: <span class="prelude-ty">Option</span>&lt;InstallJobDto&gt;,
-<a href=#290 id=290 data-nosnippet>290</a>    <span class="doccomment">/// Active OAuth state.
+<a href=#289 id=289 data-nosnippet>289</a>    </span><span class="kw">pub </span>auth_detail: String,
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="doccomment">/// Installer job state.
 <a href=#291 id=291 data-nosnippet>291</a>    </span><span class="attr">#[serde(default)]
-<a href=#292 id=292 data-nosnippet>292</a>    </span><span class="kw">pub </span>oauth_login: <span class="prelude-ty">Option</span>&lt;OAuthLoginDto&gt;,
-<a href=#293 id=293 data-nosnippet>293</a>}
+<a href=#292 id=292 data-nosnippet>292</a>    </span><span class="kw">pub </span>install_job: <span class="prelude-ty">Option</span>&lt;InstallJobDto&gt;,
+<a href=#293 id=293 data-nosnippet>293</a>    <span class="doccomment">/// Active OAuth state.
+<a href=#294 id=294 data-nosnippet>294</a>    </span><span class="attr">#[serde(default)]
+<a href=#295 id=295 data-nosnippet>295</a>    </span><span class="kw">pub </span>oauth_login: <span class="prelude-ty">Option</span>&lt;OAuthLoginDto&gt;,
+<a href=#296 id=296 data-nosnippet>296</a>}
 </code></pre></div></section></main></body></html>

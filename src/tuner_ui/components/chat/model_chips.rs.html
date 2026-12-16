@@ -152,54 +152,51 @@
 <a href=#152 id=152 data-nosnippet>152</a>    } <span class="kw">else </span>{
 <a href=#153 id=153 data-nosnippet>153</a>        cat.first().map(|m| m.model.clone()).unwrap_or_default()
 <a href=#154 id=154 data-nosnippet>154</a>    };
-<a href=#155 id=155 data-nosnippet>155</a>    <span class="kw">let </span>efforts = cat
-<a href=#156 id=156 data-nosnippet>156</a>        .iter()
-<a href=#157 id=157 data-nosnippet>157</a>        .find(|m| m.model == selected_model)
-<a href=#158 id=158 data-nosnippet>158</a>        .map(|m| m.efforts.clone())
-<a href=#159 id=159 data-nosnippet>159</a>        .unwrap_or_default();
-<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">let </span>me = state.auth_me.read().clone();
-<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">let </span>selected_effort = <span class="kw">if </span>!cur_effort.is_empty() &amp;&amp; efforts.contains(<span class="kw-2">&amp;</span>cur_effort) {
-<a href=#162 id=162 data-nosnippet>162</a>        cur_effort
-<a href=#163 id=163 data-nosnippet>163</a>    } <span class="kw">else </span>{
-<a href=#164 id=164 data-nosnippet>164</a>        <span class="kw">crate</span>::state::boot::preferred_effort_for_model(<span class="kw-2">&amp;</span>me, <span class="kw-2">&amp;</span>prov, <span class="kw-2">&amp;</span>selected_model, <span class="kw-2">&amp;</span>efforts)
-<a href=#165 id=165 data-nosnippet>165</a>    };
-<a href=#166 id=166 data-nosnippet>166</a>
-<a href=#167 id=167 data-nosnippet>167</a>    <span class="kw">let </span>mdl_sync = selected_model.clone();
-<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>cat_len = cat.len();
-<a href=#169 id=169 data-nosnippet>169</a>    use_effect(use_reactive((<span class="kw-2">&amp;</span>mdl_sync, <span class="kw-2">&amp;</span>cat_len), <span class="kw">move </span>|(val, <span class="kw">_</span>)| {
-<a href=#170 id=170 data-nosnippet>170</a>        sync_select_dom_value(<span class="string">"sel-model"</span>, <span class="kw-2">&amp;</span>val);
-<a href=#171 id=171 data-nosnippet>171</a>    }));
-<a href=#172 id=172 data-nosnippet>172</a>
-<a href=#173 id=173 data-nosnippet>173</a>    <span class="macro">rsx!</span> {
-<a href=#174 id=174 data-nosnippet>174</a>        select {
-<a href=#175 id=175 data-nosnippet>175</a>            id: <span class="string">"sel-model"</span>,
-<a href=#176 id=176 data-nosnippet>176</a>            class: <span class="string">"chip-select chip-model"</span>,
-<a href=#177 id=177 data-nosnippet>177</a>            title: <span class="string">"{t(lang, \"modelTitle\")}"</span>,
-<a href=#178 id=178 data-nosnippet>178</a>            <span class="string">"aria-label"</span>: <span class="string">"{t(lang, \"modelTitle\")}"</span>,
-<a href=#179 id=179 data-nosnippet>179</a>            value: <span class="string">"{selected_model}"</span>,
-<a href=#180 id=180 data-nosnippet>180</a>            onchange: <span class="kw">move </span>|ev| {
-<a href=#181 id=181 data-nosnippet>181</a>                <span class="kw">let </span>m = ev.value();
-<a href=#182 id=182 data-nosnippet>182</a>                wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
-<a href=#183 id=183 data-nosnippet>183</a>                    update_composer_config(state, <span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(m), <span class="prelude-val">None</span>).<span class="kw">await</span>;
-<a href=#184 id=184 data-nosnippet>184</a>                });
-<a href=#185 id=185 data-nosnippet>185</a>            },
-<a href=#186 id=186 data-nosnippet>186</a>            <span class="kw">for </span>item <span class="kw">in </span><span class="kw-2">&amp;</span>cat {
-<a href=#187 id=187 data-nosnippet>187</a>                option {
-<a href=#188 id=188 data-nosnippet>188</a>                    key: <span class="string">"mdl-{item.model}"</span>,
-<a href=#189 id=189 data-nosnippet>189</a>                    value: <span class="string">"{item.model}"</span>,
-<a href=#190 id=190 data-nosnippet>190</a>                    selected: item.model == selected_model,
-<a href=#191 id=191 data-nosnippet>191</a>                    <span class="string">"{item.model}"
-<a href=#192 id=192 data-nosnippet>192</a>                </span>}
+<a href=#155 id=155 data-nosnippet>155</a>    <span class="kw">let </span>opt = cat.iter().find(|m| m.model == selected_model);
+<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">let </span>efforts = opt.map(|m| m.efforts.clone()).unwrap_or_default();
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">let </span>me = state.auth_me.read().clone();
+<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">let </span>selected_effort = <span class="kw">if </span>!cur_effort.is_empty() &amp;&amp; efforts.contains(<span class="kw-2">&amp;</span>cur_effort) {
+<a href=#159 id=159 data-nosnippet>159</a>        cur_effort
+<a href=#160 id=160 data-nosnippet>160</a>    } <span class="kw">else </span>{
+<a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">crate</span>::state::boot::preferred_effort_for_model(<span class="kw-2">&amp;</span>me, <span class="kw-2">&amp;</span>prov, <span class="kw-2">&amp;</span>selected_model, opt, <span class="kw-2">&amp;</span>efforts)
+<a href=#162 id=162 data-nosnippet>162</a>    };
+<a href=#163 id=163 data-nosnippet>163</a>
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">let </span>mdl_sync = selected_model.clone();
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">let </span>cat_len = cat.len();
+<a href=#166 id=166 data-nosnippet>166</a>    use_effect(use_reactive((<span class="kw-2">&amp;</span>mdl_sync, <span class="kw-2">&amp;</span>cat_len), <span class="kw">move </span>|(val, <span class="kw">_</span>)| {
+<a href=#167 id=167 data-nosnippet>167</a>        sync_select_dom_value(<span class="string">"sel-model"</span>, <span class="kw-2">&amp;</span>val);
+<a href=#168 id=168 data-nosnippet>168</a>    }));
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="macro">rsx!</span> {
+<a href=#171 id=171 data-nosnippet>171</a>        select {
+<a href=#172 id=172 data-nosnippet>172</a>            id: <span class="string">"sel-model"</span>,
+<a href=#173 id=173 data-nosnippet>173</a>            class: <span class="string">"chip-select chip-model"</span>,
+<a href=#174 id=174 data-nosnippet>174</a>            title: <span class="string">"{t(lang, \"modelTitle\")}"</span>,
+<a href=#175 id=175 data-nosnippet>175</a>            <span class="string">"aria-label"</span>: <span class="string">"{t(lang, \"modelTitle\")}"</span>,
+<a href=#176 id=176 data-nosnippet>176</a>            value: <span class="string">"{selected_model}"</span>,
+<a href=#177 id=177 data-nosnippet>177</a>            onchange: <span class="kw">move </span>|ev| {
+<a href=#178 id=178 data-nosnippet>178</a>                <span class="kw">let </span>m = ev.value();
+<a href=#179 id=179 data-nosnippet>179</a>                wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
+<a href=#180 id=180 data-nosnippet>180</a>                    update_composer_config(state, <span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(m), <span class="prelude-val">None</span>).<span class="kw">await</span>;
+<a href=#181 id=181 data-nosnippet>181</a>                });
+<a href=#182 id=182 data-nosnippet>182</a>            },
+<a href=#183 id=183 data-nosnippet>183</a>            <span class="kw">for </span>item <span class="kw">in </span><span class="kw-2">&amp;</span>cat {
+<a href=#184 id=184 data-nosnippet>184</a>                option {
+<a href=#185 id=185 data-nosnippet>185</a>                    key: <span class="string">"mdl-{item.model}"</span>,
+<a href=#186 id=186 data-nosnippet>186</a>                    value: <span class="string">"{item.model}"</span>,
+<a href=#187 id=187 data-nosnippet>187</a>                    selected: item.model == selected_model,
+<a href=#188 id=188 data-nosnippet>188</a>                    <span class="string">"{item.model}"
+<a href=#189 id=189 data-nosnippet>189</a>                </span>}
+<a href=#190 id=190 data-nosnippet>190</a>            }
+<a href=#191 id=191 data-nosnippet>191</a>            <span class="kw">if </span>!has_cur_in_cat &amp;&amp; !cur_model.is_empty() {
+<a href=#192 id=192 data-nosnippet>192</a>                option { value: <span class="string">"{cur_model}"</span>, selected: <span class="bool-val">true</span>, <span class="string">"{cur_model}" </span>}
 <a href=#193 id=193 data-nosnippet>193</a>            }
-<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw">if </span>!has_cur_in_cat &amp;&amp; !cur_model.is_empty() {
-<a href=#195 id=195 data-nosnippet>195</a>                option { value: <span class="string">"{cur_model}"</span>, selected: <span class="bool-val">true</span>, <span class="string">"{cur_model}" </span>}
-<a href=#196 id=196 data-nosnippet>196</a>            }
-<a href=#197 id=197 data-nosnippet>197</a>        }
-<a href=#198 id=198 data-nosnippet>198</a>        EffortSelectChip {
-<a href=#199 id=199 data-nosnippet>199</a>            lang,
-<a href=#200 id=200 data-nosnippet>200</a>            selected_effort,
-<a href=#201 id=201 data-nosnippet>201</a>            efforts,
-<a href=#202 id=202 data-nosnippet>202</a>        }
-<a href=#203 id=203 data-nosnippet>203</a>    }
-<a href=#204 id=204 data-nosnippet>204</a>}
+<a href=#194 id=194 data-nosnippet>194</a>        }
+<a href=#195 id=195 data-nosnippet>195</a>        EffortSelectChip {
+<a href=#196 id=196 data-nosnippet>196</a>            lang,
+<a href=#197 id=197 data-nosnippet>197</a>            selected_effort,
+<a href=#198 id=198 data-nosnippet>198</a>            efforts,
+<a href=#199 id=199 data-nosnippet>199</a>        }
+<a href=#200 id=200 data-nosnippet>200</a>    }
+<a href=#201 id=201 data-nosnippet>201</a>}
 </code></pre></div></section></main></body></html>
