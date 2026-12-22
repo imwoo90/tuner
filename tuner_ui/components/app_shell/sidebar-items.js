@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["AppShell","extract_dropped_files","handle_delegated_shell_click"]};
+window.SIDEBAR_ITEMS = {"fn":["AppShell","extract_clipboard_files","extract_dropped_files","handle_delegated_shell_click","install_window_paste_listener","is_unrelated_paste_target"]};

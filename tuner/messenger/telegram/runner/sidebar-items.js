@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["build_sessions","init_core_runtime","run_bot","run_telegram_dispatcher","spawn_restart_watcher","spawn_telegram_dispatcher","spawn_web_warmup","start_background_schedulers","try_init_telegram_bot"],"struct":["CoreRuntime"]};
+window.SIDEBAR_ITEMS = {"fn":["attach_telegram_bot","build_sessions","init_core_runtime","run_bot","run_telegram_dispatcher","spawn_restart_watcher","spawn_telegram_dispatcher","spawn_web_warmup","start_background_schedulers","try_init_telegram_bot"],"struct":["CoreRuntime"]};

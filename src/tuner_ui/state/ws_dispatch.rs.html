@@ -167,75 +167,87 @@
 <a href=#167 id=167 data-nosnippet>167</a>            handle_provider_setup_updated(state, provider);
 <a href=#168 id=168 data-nosnippet>168</a>        }
 <a href=#169 id=169 data-nosnippet>169</a>        WebEvent::TelegramStatusUpdated { connected, bot_username } =&gt; {
-<a href=#170 id=170 data-nosnippet>170</a>            state.telegram_connected.set(connected);
-<a href=#171 id=171 data-nosnippet>171</a>            state.telegram_bot_username.set(bot_username.unwrap_or_default());
-<a href=#172 id=172 data-nosnippet>172</a>            bump_provider_setup_seq(state);
-<a href=#173 id=173 data-nosnippet>173</a>            <span class="kw">if </span><span class="kw-2">*</span>state.inspector_tab.peek() == <span class="string">"engines" </span>{
-<a href=#174 id=174 data-nosnippet>174</a>                notify_inspector_refresh(state);
-<a href=#175 id=175 data-nosnippet>175</a>            }
-<a href=#176 id=176 data-nosnippet>176</a>        }
-<a href=#177 id=177 data-nosnippet>177</a>        WebEvent::OfficeUpdated =&gt; {
-<a href=#178 id=178 data-nosnippet>178</a>            wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
-<a href=#179 id=179 data-nosnippet>179</a>                refresh_office_state(state).<span class="kw">await</span>;
-<a href=#180 id=180 data-nosnippet>180</a>            });
+<a href=#170 id=170 data-nosnippet>170</a>            <span class="kw">let </span>next_name = bot_username.unwrap_or_default();
+<a href=#171 id=171 data-nosnippet>171</a>            <span class="kw">let </span>changed = <span class="kw-2">*</span>state.telegram_connected.peek() != connected
+<a href=#172 id=172 data-nosnippet>172</a>                || <span class="kw-2">*</span>state.telegram_bot_username.peek() != next_name;
+<a href=#173 id=173 data-nosnippet>173</a>            state.telegram_connected.set(connected);
+<a href=#174 id=174 data-nosnippet>174</a>            state.telegram_bot_username.set(next_name);
+<a href=#175 id=175 data-nosnippet>175</a>            <span class="kw">if </span>changed {
+<a href=#176 id=176 data-nosnippet>176</a>                bump_provider_setup_seq(state);
+<a href=#177 id=177 data-nosnippet>177</a>                <span class="kw">if </span><span class="kw-2">*</span>state.inspector_tab.peek() == <span class="string">"engines" </span>{
+<a href=#178 id=178 data-nosnippet>178</a>                    notify_inspector_refresh(state);
+<a href=#179 id=179 data-nosnippet>179</a>                }
+<a href=#180 id=180 data-nosnippet>180</a>            }
 <a href=#181 id=181 data-nosnippet>181</a>        }
-<a href=#182 id=182 data-nosnippet>182</a>        <span class="kw">_ </span>=&gt; {}
-<a href=#183 id=183 data-nosnippet>183</a>    }
-<a href=#184 id=184 data-nosnippet>184</a>}
-<a href=#185 id=185 data-nosnippet>185</a>
-<a href=#186 id=186 data-nosnippet>186</a><span class="kw">fn </span>on_user_message(state: AppState, session_key: String, text: String, timestamp: String) {
-<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">if </span><span class="kw-2">*</span>state.active_session_key.peek() == session_key {
-<a href=#188 id=188 data-nosnippet>188</a>        push_chat_message(
-<a href=#189 id=189 data-nosnippet>189</a>            state,
-<a href=#190 id=190 data-nosnippet>190</a>            ChatMessageDto {
-<a href=#191 id=191 data-nosnippet>191</a>                seq: <span class="prelude-val">None</span>,
-<a href=#192 id=192 data-nosnippet>192</a>                session_id: <span class="prelude-val">None</span>,
-<a href=#193 id=193 data-nosnippet>193</a>                timestamp,
-<a href=#194 id=194 data-nosnippet>194</a>                sender: <span class="string">"user"</span>.to_string(),
-<a href=#195 id=195 data-nosnippet>195</a>                bot_id: <span class="prelude-val">None</span>,
-<a href=#196 id=196 data-nosnippet>196</a>                bot_name: <span class="prelude-val">None</span>,
-<a href=#197 id=197 data-nosnippet>197</a>                bot_avatar: <span class="prelude-val">None</span>,
-<a href=#198 id=198 data-nosnippet>198</a>                text,
-<a href=#199 id=199 data-nosnippet>199</a>                is_success: <span class="bool-val">true</span>,
-<a href=#200 id=200 data-nosnippet>200</a>                error: <span class="prelude-val">None</span>,
-<a href=#201 id=201 data-nosnippet>201</a>                mentioned_bots: Vec::new(),
-<a href=#202 id=202 data-nosnippet>202</a>                mentions_owner: <span class="bool-val">false</span>,
-<a href=#203 id=203 data-nosnippet>203</a>                files: Vec::new(),
-<a href=#204 id=204 data-nosnippet>204</a>            },
-<a href=#205 id=205 data-nosnippet>205</a>        );
-<a href=#206 id=206 data-nosnippet>206</a>    }
-<a href=#207 id=207 data-nosnippet>207</a>}
-<a href=#208 id=208 data-nosnippet>208</a>
-<a href=#209 id=209 data-nosnippet>209</a><span class="doccomment">/// Dispatches a deserialized [`WebEvent`] against the central [`AppState`].
-<a href=#210 id=210 data-nosnippet>210</a></span><span class="kw">pub fn </span>handle_ws_event(<span class="kw-2">mut </span>state: AppState, ev: WebEvent) {
-<a href=#211 id=211 data-nosnippet>211</a>    forward_web_event_to_voice(state, <span class="kw-2">&amp;</span>ev);
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">match </span>ev {
-<a href=#213 id=213 data-nosnippet>213</a>        ev @ WebEvent::SessionUpdated { .. } =&gt; on_session_updated(state, ev),
-<a href=#214 id=214 data-nosnippet>214</a>        WebEvent::UserMessage { session_key, text, timestamp, .. } =&gt; {
-<a href=#215 id=215 data-nosnippet>215</a>            on_user_message(state, session_key, text, timestamp);
-<a href=#216 id=216 data-nosnippet>216</a>        }
-<a href=#217 id=217 data-nosnippet>217</a>        WebEvent::StreamDelta { session_key, text, .. } =&gt; {
-<a href=#218 id=218 data-nosnippet>218</a>            <span class="kw">if </span><span class="kw-2">*</span>state.active_session_key.peek() == session_key {
-<a href=#219 id=219 data-nosnippet>219</a>                <span class="kw">let </span>stick = is_chat_near_bottom();
-<a href=#220 id=220 data-nosnippet>220</a>                state.live_stream_text.set(text);
-<a href=#221 id=221 data-nosnippet>221</a>                schedule_scroll_if_sticky(stick);
-<a href=#222 id=222 data-nosnippet>222</a>            }
-<a href=#223 id=223 data-nosnippet>223</a>        }
-<a href=#224 id=224 data-nosnippet>224</a>        WebEvent::OfficeBotDelta { session_key, bot_id, bot_name, bot_avatar, text } =&gt; {
-<a href=#225 id=225 data-nosnippet>225</a>            on_office_bot_delta(state, session_key, bot_id, bot_name, bot_avatar, text);
-<a href=#226 id=226 data-nosnippet>226</a>        }
-<a href=#227 id=227 data-nosnippet>227</a>        ev @ WebEvent::OfficeBotResult { .. } =&gt; on_office_bot_result(state, ev),
-<a href=#228 id=228 data-nosnippet>228</a>        ev @ WebEvent::AskQuestion { .. } =&gt; on_ask_question(state, ev),
-<a href=#229 id=229 data-nosnippet>229</a>        WebEvent::AskResolved { session_key, .. } =&gt; {
+<a href=#182 id=182 data-nosnippet>182</a>        WebEvent::OfficeUpdated =&gt; {
+<a href=#183 id=183 data-nosnippet>183</a>            wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
+<a href=#184 id=184 data-nosnippet>184</a>                refresh_office_state(state).<span class="kw">await</span>;
+<a href=#185 id=185 data-nosnippet>185</a>            });
+<a href=#186 id=186 data-nosnippet>186</a>        }
+<a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">_ </span>=&gt; {}
+<a href=#188 id=188 data-nosnippet>188</a>    }
+<a href=#189 id=189 data-nosnippet>189</a>}
+<a href=#190 id=190 data-nosnippet>190</a>
+<a href=#191 id=191 data-nosnippet>191</a><span class="kw">fn </span>on_user_message(<span class="kw-2">mut </span>state: AppState, session_key: String, source: String, text: String, timestamp: String) {
+<a href=#192 id=192 data-nosnippet>192</a>    <span class="kw">if </span><span class="kw-2">*</span>state.active_session_key.peek() == session_key {
+<a href=#193 id=193 data-nosnippet>193</a>        <span class="kw">if </span>source == <span class="string">"web" </span>{
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw">let </span><span class="kw-2">mut </span>echoes = state.pending_user_echoes.write();
+<a href=#195 id=195 data-nosnippet>195</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(pos) = echoes.iter().position(|t| t == <span class="kw-2">&amp;</span>text) {
+<a href=#196 id=196 data-nosnippet>196</a>                echoes.remove(pos);
+<a href=#197 id=197 data-nosnippet>197</a>                <span class="kw">return</span>;
+<a href=#198 id=198 data-nosnippet>198</a>            }
+<a href=#199 id=199 data-nosnippet>199</a>        }
+<a href=#200 id=200 data-nosnippet>200</a>        push_chat_message(
+<a href=#201 id=201 data-nosnippet>201</a>            state,
+<a href=#202 id=202 data-nosnippet>202</a>            ChatMessageDto {
+<a href=#203 id=203 data-nosnippet>203</a>                seq: <span class="prelude-val">None</span>,
+<a href=#204 id=204 data-nosnippet>204</a>                session_id: <span class="prelude-val">None</span>,
+<a href=#205 id=205 data-nosnippet>205</a>                timestamp,
+<a href=#206 id=206 data-nosnippet>206</a>                sender: <span class="string">"user"</span>.to_string(),
+<a href=#207 id=207 data-nosnippet>207</a>                bot_id: <span class="prelude-val">None</span>,
+<a href=#208 id=208 data-nosnippet>208</a>                bot_name: <span class="prelude-val">None</span>,
+<a href=#209 id=209 data-nosnippet>209</a>                bot_avatar: <span class="prelude-val">None</span>,
+<a href=#210 id=210 data-nosnippet>210</a>                text,
+<a href=#211 id=211 data-nosnippet>211</a>                is_success: <span class="bool-val">true</span>,
+<a href=#212 id=212 data-nosnippet>212</a>                error: <span class="prelude-val">None</span>,
+<a href=#213 id=213 data-nosnippet>213</a>                mentioned_bots: Vec::new(),
+<a href=#214 id=214 data-nosnippet>214</a>                mentions_owner: <span class="bool-val">false</span>,
+<a href=#215 id=215 data-nosnippet>215</a>                files: Vec::new(),
+<a href=#216 id=216 data-nosnippet>216</a>            },
+<a href=#217 id=217 data-nosnippet>217</a>        );
+<a href=#218 id=218 data-nosnippet>218</a>    }
+<a href=#219 id=219 data-nosnippet>219</a>}
+<a href=#220 id=220 data-nosnippet>220</a>
+<a href=#221 id=221 data-nosnippet>221</a><span class="doccomment">/// Dispatches a deserialized [`WebEvent`] against the central [`AppState`].
+<a href=#222 id=222 data-nosnippet>222</a></span><span class="kw">pub fn </span>handle_ws_event(<span class="kw-2">mut </span>state: AppState, ev: WebEvent) {
+<a href=#223 id=223 data-nosnippet>223</a>    forward_web_event_to_voice(state, <span class="kw-2">&amp;</span>ev);
+<a href=#224 id=224 data-nosnippet>224</a>    <span class="kw">match </span>ev {
+<a href=#225 id=225 data-nosnippet>225</a>        ev @ WebEvent::SessionUpdated { .. } =&gt; on_session_updated(state, ev),
+<a href=#226 id=226 data-nosnippet>226</a>        WebEvent::UserMessage { session_key, source, text, timestamp } =&gt; {
+<a href=#227 id=227 data-nosnippet>227</a>            on_user_message(state, session_key, source, text, timestamp);
+<a href=#228 id=228 data-nosnippet>228</a>        }
+<a href=#229 id=229 data-nosnippet>229</a>        WebEvent::StreamDelta { session_key, text, .. } =&gt; {
 <a href=#230 id=230 data-nosnippet>230</a>            <span class="kw">if </span><span class="kw-2">*</span>state.active_session_key.peek() == session_key {
-<a href=#231 id=231 data-nosnippet>231</a>                state.ask_state.set(<span class="prelude-val">None</span>);
-<a href=#232 id=232 data-nosnippet>232</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = state.sessions.write().iter_mut().find(|x| x.session_key == session_key) {
-<a href=#233 id=233 data-nosnippet>233</a>                    s.asking = <span class="bool-val">false</span>;
-<a href=#234 id=234 data-nosnippet>234</a>                }
-<a href=#235 id=235 data-nosnippet>235</a>            }
-<a href=#236 id=236 data-nosnippet>236</a>        }
-<a href=#237 id=237 data-nosnippet>237</a>        ev @ WebEvent::TurnResult { .. } =&gt; on_turn_result(state, ev),
-<a href=#238 id=238 data-nosnippet>238</a>        other =&gt; dispatch_system_event(state, other),
-<a href=#239 id=239 data-nosnippet>239</a>    }
-<a href=#240 id=240 data-nosnippet>240</a>}
+<a href=#231 id=231 data-nosnippet>231</a>                <span class="kw">let </span>stick = is_chat_near_bottom();
+<a href=#232 id=232 data-nosnippet>232</a>                state.live_stream_text.set(text);
+<a href=#233 id=233 data-nosnippet>233</a>                schedule_scroll_if_sticky(stick);
+<a href=#234 id=234 data-nosnippet>234</a>            }
+<a href=#235 id=235 data-nosnippet>235</a>        }
+<a href=#236 id=236 data-nosnippet>236</a>        WebEvent::OfficeBotDelta { session_key, bot_id, bot_name, bot_avatar, text } =&gt; {
+<a href=#237 id=237 data-nosnippet>237</a>            on_office_bot_delta(state, session_key, bot_id, bot_name, bot_avatar, text);
+<a href=#238 id=238 data-nosnippet>238</a>        }
+<a href=#239 id=239 data-nosnippet>239</a>        ev @ WebEvent::OfficeBotResult { .. } =&gt; on_office_bot_result(state, ev),
+<a href=#240 id=240 data-nosnippet>240</a>        ev @ WebEvent::AskQuestion { .. } =&gt; on_ask_question(state, ev),
+<a href=#241 id=241 data-nosnippet>241</a>        WebEvent::AskResolved { session_key, .. } =&gt; {
+<a href=#242 id=242 data-nosnippet>242</a>            <span class="kw">if </span><span class="kw-2">*</span>state.active_session_key.peek() == session_key {
+<a href=#243 id=243 data-nosnippet>243</a>                state.ask_state.set(<span class="prelude-val">None</span>);
+<a href=#244 id=244 data-nosnippet>244</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(s) = state.sessions.write().iter_mut().find(|x| x.session_key == session_key) {
+<a href=#245 id=245 data-nosnippet>245</a>                    s.asking = <span class="bool-val">false</span>;
+<a href=#246 id=246 data-nosnippet>246</a>                }
+<a href=#247 id=247 data-nosnippet>247</a>            }
+<a href=#248 id=248 data-nosnippet>248</a>        }
+<a href=#249 id=249 data-nosnippet>249</a>        ev @ WebEvent::TurnResult { .. } =&gt; on_turn_result(state, ev),
+<a href=#250 id=250 data-nosnippet>250</a>        other =&gt; dispatch_system_event(state, other),
+<a href=#251 id=251 data-nosnippet>251</a>    }
+<a href=#252 id=252 data-nosnippet>252</a>}
 </code></pre></div></section></main></body></html>

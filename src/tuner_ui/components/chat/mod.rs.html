@@ -54,7 +54,7 @@
 <a href=#54 id=54 data-nosnippet>54</a>            div { id: <span class="string">"chat-messages"</span>, class: <span class="string">"chat-messages"</span>,
 <a href=#55 id=55 data-nosnippet>55</a>                <span class="kw">if </span>managing {
 <a href=#56 id=56 data-nosnippet>56</a>                    EngineManagerView {}
-<a href=#57 id=57 data-nosnippet>57</a>                } <span class="kw">else if </span>is_draft {
+<a href=#57 id=57 data-nosnippet>57</a>                } <span class="kw">else if </span>is_draft &amp;&amp; msgs.is_empty() {
 <a href=#58 id=58 data-nosnippet>58</a>                    <span class="kw">if </span>needs_onboard {
 <a href=#59 id=59 data-nosnippet>59</a>                        OnboardingWizard {}
 <a href=#60 id=60 data-nosnippet>60</a>                    } <span class="kw">else if </span>is_tg &amp;&amp; !tg_connected {

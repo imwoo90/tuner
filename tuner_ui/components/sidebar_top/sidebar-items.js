@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["SidebarTopSection","TransportSegTabs"],"struct":["SidebarTopSectionProps","TransportSegTabsProps"]};
+window.SIDEBAR_ITEMS = {"fn":["SidebarTopSection","TgNewTopicForm","TransportSegTabs"],"struct":["SidebarTopSectionProps","TgNewTopicFormProps","TransportSegTabsProps"]};

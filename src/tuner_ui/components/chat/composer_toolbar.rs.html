@@ -128,44 +128,49 @@
 <a href=#128 id=128 data-nosnippet>128</a>    };
 <a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>show_stop = !managing &amp;&amp; active_sess.is_some_and(|s| s.busy || s.asking);
 <a href=#130 id=130 data-nosnippet>130</a>    <span class="kw">let </span>stop_cls = <span class="kw">if </span>show_stop { <span class="string">"stop-btn" </span>} <span class="kw">else </span>{ <span class="string">"stop-btn hidden" </span>};
-<a href=#131 id=131 data-nosnippet>131</a>
-<a href=#132 id=132 data-nosnippet>132</a>    <span class="macro">rsx!</span> {
-<a href=#133 id=133 data-nosnippet>133</a>        div { class: <span class="string">"composer-toolbar"</span>,
-<a href=#134 id=134 data-nosnippet>134</a>            div { class: <span class="string">"composer-tools-left"</span>,
-<a href=#135 id=135 data-nosnippet>135</a>                AttachAndSlashButtons { lang, slash_open, slash_idx }
-<a href=#136 id=136 data-nosnippet>136</a>                span { class: <span class="string">"toolbar-divider" </span>}
-<a href=#137 id=137 data-nosnippet>137</a>                ProviderSelectChip { lang, prov: prov.clone() }
-<a href=#138 id=138 data-nosnippet>138</a>                ModelAndEffortChips { lang, prov, cur_model, cur_effort }
-<a href=#139 id=139 data-nosnippet>139</a>            }
-<a href=#140 id=140 data-nosnippet>140</a>            div { class: <span class="string">"composer-tools-right"</span>,
-<a href=#141 id=141 data-nosnippet>141</a>                button {
-<a href=#142 id=142 data-nosnippet>142</a>                    id: <span class="string">"btn-stop"</span>,
-<a href=#143 id=143 data-nosnippet>143</a>                    class: <span class="string">"{stop_cls}"</span>,
-<a href=#144 id=144 data-nosnippet>144</a>                    r#type: <span class="string">"button"</span>,
-<a href=#145 id=145 data-nosnippet>145</a>                    title: <span class="string">"{t(lang, \"stopBtnTitle\")}"</span>,
-<a href=#146 id=146 data-nosnippet>146</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
-<a href=#147 id=147 data-nosnippet>147</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
-<a href=#148 id=148 data-nosnippet>148</a>                            stop_current_session(state).<span class="kw">await</span>;
-<a href=#149 id=149 data-nosnippet>149</a>                        });
-<a href=#150 id=150 data-nosnippet>150</a>                    },
-<a href=#151 id=151 data-nosnippet>151</a>                    <span class="string">"{t(lang, \"stopBtn\")}"
-<a href=#152 id=152 data-nosnippet>152</a>                </span>}
-<a href=#153 id=153 data-nosnippet>153</a>                button {
-<a href=#154 id=154 data-nosnippet>154</a>                    id: <span class="string">"btn-send"</span>,
-<a href=#155 id=155 data-nosnippet>155</a>                    class: <span class="string">"send-btn"</span>,
-<a href=#156 id=156 data-nosnippet>156</a>                    r#type: <span class="string">"button"</span>,
-<a href=#157 id=157 data-nosnippet>157</a>                    title: <span class="string">"{t(lang, \"sendBtnTitle\")}"</span>,
-<a href=#158 id=158 data-nosnippet>158</a>                    <span class="string">"aria-label"</span>: <span class="string">"{t(lang, \"sendBtnTitle\")}"</span>,
-<a href=#159 id=159 data-nosnippet>159</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
-<a href=#160 id=160 data-nosnippet>160</a>                        slash_open.set(<span class="bool-val">false</span>);
-<a href=#161 id=161 data-nosnippet>161</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
-<a href=#162 id=162 data-nosnippet>162</a>                            send_composer_prompt(state).<span class="kw">await</span>;
-<a href=#163 id=163 data-nosnippet>163</a>                        });
-<a href=#164 id=164 data-nosnippet>164</a>                    },
-<a href=#165 id=165 data-nosnippet>165</a>                    <span class="string">"↑"
-<a href=#166 id=166 data-nosnippet>166</a>                </span>}
-<a href=#167 id=167 data-nosnippet>167</a>            }
-<a href=#168 id=168 data-nosnippet>168</a>        }
-<a href=#169 id=169 data-nosnippet>169</a>    }
-<a href=#170 id=170 data-nosnippet>170</a>}
+<a href=#131 id=131 data-nosnippet>131</a>    <span class="kw">let </span>sending = <span class="kw-2">*</span>state.is_sending.read();
+<a href=#132 id=132 data-nosnippet>132</a>
+<a href=#133 id=133 data-nosnippet>133</a>    <span class="macro">rsx!</span> {
+<a href=#134 id=134 data-nosnippet>134</a>        div { class: <span class="string">"composer-toolbar"</span>,
+<a href=#135 id=135 data-nosnippet>135</a>            div { class: <span class="string">"composer-tools-left"</span>,
+<a href=#136 id=136 data-nosnippet>136</a>                AttachAndSlashButtons { lang, slash_open, slash_idx }
+<a href=#137 id=137 data-nosnippet>137</a>                span { class: <span class="string">"toolbar-divider" </span>}
+<a href=#138 id=138 data-nosnippet>138</a>                ProviderSelectChip { lang, prov: prov.clone() }
+<a href=#139 id=139 data-nosnippet>139</a>                ModelAndEffortChips { lang, prov, cur_model, cur_effort }
+<a href=#140 id=140 data-nosnippet>140</a>            }
+<a href=#141 id=141 data-nosnippet>141</a>            div { class: <span class="string">"composer-tools-right"</span>,
+<a href=#142 id=142 data-nosnippet>142</a>                button {
+<a href=#143 id=143 data-nosnippet>143</a>                    id: <span class="string">"btn-stop"</span>,
+<a href=#144 id=144 data-nosnippet>144</a>                    class: <span class="string">"{stop_cls}"</span>,
+<a href=#145 id=145 data-nosnippet>145</a>                    r#type: <span class="string">"button"</span>,
+<a href=#146 id=146 data-nosnippet>146</a>                    title: <span class="string">"{t(lang, \"stopBtnTitle\")}"</span>,
+<a href=#147 id=147 data-nosnippet>147</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#148 id=148 data-nosnippet>148</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
+<a href=#149 id=149 data-nosnippet>149</a>                            stop_current_session(state).<span class="kw">await</span>;
+<a href=#150 id=150 data-nosnippet>150</a>                        });
+<a href=#151 id=151 data-nosnippet>151</a>                    },
+<a href=#152 id=152 data-nosnippet>152</a>                    <span class="string">"{t(lang, \"stopBtn\")}"
+<a href=#153 id=153 data-nosnippet>153</a>                </span>}
+<a href=#154 id=154 data-nosnippet>154</a>                button {
+<a href=#155 id=155 data-nosnippet>155</a>                    id: <span class="string">"btn-send"</span>,
+<a href=#156 id=156 data-nosnippet>156</a>                    class: <span class="string">"send-btn"</span>,
+<a href=#157 id=157 data-nosnippet>157</a>                    r#type: <span class="string">"button"</span>,
+<a href=#158 id=158 data-nosnippet>158</a>                    disabled: sending,
+<a href=#159 id=159 data-nosnippet>159</a>                    title: <span class="string">"{t(lang, \"sendBtnTitle\")}"</span>,
+<a href=#160 id=160 data-nosnippet>160</a>                    <span class="string">"aria-label"</span>: <span class="string">"{t(lang, \"sendBtnTitle\")}"</span>,
+<a href=#161 id=161 data-nosnippet>161</a>                    onclick: <span class="kw">move </span>|<span class="kw">_</span>| {
+<a href=#162 id=162 data-nosnippet>162</a>                        <span class="kw">if </span><span class="kw-2">*</span>state.is_sending.peek() {
+<a href=#163 id=163 data-nosnippet>163</a>                            <span class="kw">return</span>;
+<a href=#164 id=164 data-nosnippet>164</a>                        }
+<a href=#165 id=165 data-nosnippet>165</a>                        slash_open.set(<span class="bool-val">false</span>);
+<a href=#166 id=166 data-nosnippet>166</a>                        wasm_bindgen_futures::spawn_local(<span class="kw">async move </span>{
+<a href=#167 id=167 data-nosnippet>167</a>                            send_composer_prompt(state).<span class="kw">await</span>;
+<a href=#168 id=168 data-nosnippet>168</a>                        });
+<a href=#169 id=169 data-nosnippet>169</a>                    },
+<a href=#170 id=170 data-nosnippet>170</a>                    <span class="string">"↑"
+<a href=#171 id=171 data-nosnippet>171</a>                </span>}
+<a href=#172 id=172 data-nosnippet>172</a>            }
+<a href=#173 id=173 data-nosnippet>173</a>        }
+<a href=#174 id=174 data-nosnippet>174</a>    }
+<a href=#175 id=175 data-nosnippet>175</a>}
 </code></pre></div></section></main></body></html>

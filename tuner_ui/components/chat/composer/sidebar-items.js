@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["ComposerFooter","HitlBannerBar","PendingAttachmentsRow","handle_composer_keydown"],"struct":["HitlBannerBarProps"]};
+window.SIDEBAR_ITEMS = {"fn":["ComposerErrorBanner","ComposerFooter","HitlBannerBar","PendingAttachmentsRow","handle_composer_keydown","is_image_attachment"],"struct":["HitlBannerBarProps","PendingAttachmentsRowProps"]};

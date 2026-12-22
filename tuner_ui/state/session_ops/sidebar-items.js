@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["delete_session_by_key","open_file_preview","patch_session_meta","prune_old_sessions"]};
+window.SIDEBAR_ITEMS = {"fn":["create_telegram_topic_direct","delete_session_by_key","open_file_preview","patch_session_meta","prune_old_sessions"]};

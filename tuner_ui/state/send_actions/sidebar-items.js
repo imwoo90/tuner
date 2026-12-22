@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["dispatch_prompt_payload","ensure_active_session","ensure_active_session_inner","ensure_active_session_result","push_optimistic_user_bubble","rollback_optimistic_send","send_composer_prompt","set_local_session_busy","should_optimistic_echo","try_run_builtin_slash"],"struct":["SendingGuard"]};
