@@ -192,40 +192,29 @@ pub async fn execute_web_turn(
     }
     let lock = ctx.sessions.lock_pool.get((key.chat_id, key.topic_id));
     let _topic_guard = lock.lock().await;
-    let Ok(Some(mut sess)) = ctx.sessions.get_active(&key).await else {
-        return;
-    };
-    let normalized = normalize_command_text(&raw_text, None);
-    if try_route_open_ask_turn(&ctx, &mut sess, &raw_text, &normalized, &extra_files).await {
-        return;
-    }
-    let Some(prompt_body) = apply_web_directive(&ctx, &mut sess, &normalized, false).await else {
-        return;
-    };
+    let Ok(Some(mut sess)) = ctx.sessions.get_active(&key).await else { return; };
+    let norm = normalize_command_text(&raw_text, None);
+    if try_route_open_ask_turn(&ctx, &mut sess, &raw_text, &norm, &extra_files).await { return; }
+    let Some(body) = apply_web_directive(&ctx, &mut sess, &norm, false).await else { return; };
     emit_session_updated(&ctx, &sess, true, false).await;
+    broadcast_and_mirror_web_prompt(&ctx, &sess, &key, &raw_text).await;
     let sid = match ensure_web_session_ready_for_turn(&ctx, &mut sess, false).await {
         Ok(s) if !s.is_empty() => s,
-        Ok(_) => {
-            emit_session_updated(&ctx, &sess, false, false).await;
-            return;
-        }
-        Err(e) => {
-            emit_web_error(&ctx, &sess, &e).await;
-            return;
-        }
+        Ok(_) => return emit_session_updated(&ctx, &sess, false, false).await,
+        Err(e) => return emit_web_error(&ctx, &sess, &e).await,
     };
     let files = drain_web_attachments(&ctx, &mut sess, &extra_files).await;
-    let mut full_prompt = escape_non_workflow_slash(prompt_body);
+    let mut full_prompt = escape_non_workflow_slash(body);
     inject_pre_downloaded_files(&mut full_prompt, &files);
     office::bots_prompt::append_secretary_parts_hint(&ctx, &mut full_prompt).await;
-    log_and_mirror_web_prompt(&ctx, &sess, &key, &sid, &raw_text).await;
+    let topic = (sess.topic_id, sess.topic_name.as_deref());
+    log_telegram_message(&ctx.working_dir, &sid, topic, "user", None, &raw_text, (true, None));
     let _fg = crate::upgrade::begin_foreground_run();
     let _turn_g = ctx.cli.begin_topic_turn(key.chat_id, key.topic_id);
     stream_web_turn(&ctx, &sess, &sid, &full_prompt).await;
 }
 
-async fn log_and_mirror_web_prompt(ctx: &WebAppCtx, sess: &SessionData, key: &SessionKey, sid: &str, raw_text: &str) {
-    log_telegram_message(&ctx.working_dir, sid, (sess.topic_id, sess.topic_name.as_deref()), "user", None, raw_text, (true, None));
+async fn broadcast_and_mirror_web_prompt(ctx: &WebAppCtx, sess: &SessionData, key: &SessionKey, raw_text: &str) {
     ctx.events
         .publish(WebEvent::UserMessage {
             session_key: key.storage_key(),

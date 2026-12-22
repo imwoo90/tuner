@@ -54,7 +54,7 @@ pub fn ChatScrollArea() -> Element {
             div { id: "chat-messages", class: "chat-messages",
                 if managing {
                     EngineManagerView {}
-                } else if is_draft {
+                } else if is_draft && msgs.is_empty() {
                     if needs_onboard {
                         OnboardingWizard {}
                     } else if is_tg && !tg_connected {

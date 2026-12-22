@@ -63,6 +63,11 @@ pub fn read_live_allowed_ids(ctx: &WebAppCtx) -> (Vec<i64>, Vec<i64>) {
     (ctx.config.allowed_user_ids.clone(), ctx.config.allowed_group_ids.clone())
 }
 
+/// Caches the connected Telegram bot's `@username` resolved during startup or hot-connect.
+pub async fn cache_bot_username(username: Option<String>) {
+    hot_tg().lock().await.username = username;
+}
+
 /// Resolves the connected Telegram bot's `@username` (without `@`), caching after first lookup.
 pub async fn resolve_bot_username(ctx: &WebAppCtx) -> Option<String> {
     let bot = ctx.bot_clone().await?;

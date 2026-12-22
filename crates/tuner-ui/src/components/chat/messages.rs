@@ -115,12 +115,24 @@ pub fn LiveStreamBubble() -> Element {
     let managing = *state.engine_manager_open.read();
     let single_txt = state.live_stream_text.read().clone();
     let bot_streams = state.live_bot_streams.read().clone();
+    let has_ask = state.ask_state.read().as_ref().is_some_and(|a| !a.questions.is_empty());
+    let active_sess = state.active_session();
+    let sending = *state.is_sending.read();
+    let is_waiting = !managing && !has_ask && (sending || active_sess.as_ref().is_some_and(|s| s.busy && !s.asking));
 
-    let hidden = managing || (single_txt.is_empty() && bot_streams.is_empty());
+    let hidden = managing || (single_txt.is_empty() && bot_streams.is_empty() && !is_waiting);
     let cls = if hidden {
         "msg-row msg-bot live-stream hidden"
     } else {
         "msg-row msg-bot live-stream"
+    };
+    let indicator = if single_txt.is_empty()
+        && bot_streams.is_empty()
+        && (sending || active_sess.as_ref().is_none_or(|s| s.session_id.is_empty()))
+    {
+        t(lang, "sessionPreparing")
+    } else {
+        t(lang, "streaming")
     };
 
     let body_html = if hidden {
@@ -141,6 +153,8 @@ pub fn LiveStreamBubble() -> Element {
             })
             .collect();
         parts.join("<hr style=\"border:none;border-top:1px solid var(--border);margin:8px 0;\">")
+    } else if single_txt.is_empty() {
+        String::from("<div class=\"stream-wait-dots\" aria-hidden=\"true\"><span></span><span></span><span></span></div>")
     } else {
         render_markdown_with_lang(&single_txt, lang)
     };
@@ -149,7 +163,7 @@ pub fn LiveStreamBubble() -> Element {
         div { id: "live-stream-bubble", class: "{cls}",
             div { class: "msg-sender-row",
                 span { "Tuner" }
-                span { class: "stream-indicator", "{t(lang, \"streaming\")}" }
+                span { class: "stream-indicator", "{indicator}" }
             }
             div { id: "live-stream-body", class: "msg-body", dangerous_inner_html: "{body_html}" }
         }

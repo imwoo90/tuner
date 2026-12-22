@@ -23,12 +23,13 @@ use crate::state::AppState;
 use crate::state::actions::{close_mobile_drawers, open_file_preview};
 use crate::state::boot::spawn_dashboard_boot;
 use crate::state::chat_actions::upload_browser_files;
-use crate::utils::dom::copy_text_to_clipboard;
+use crate::utils::dom::{copy_text_to_clipboard, focus_by_id};
 use crate::utils::url::base64_decode_utf8;
 use dioxus::prelude::*;
 use dioxus::web::WebEventExt;
 use gloo_timers::future::TimeoutFuture;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 fn handle_delegated_shell_click(state: AppState, lang: Lang, raw_ev: &web_sys::MouseEvent) {
     let Some(target) = raw_ev
@@ -77,6 +78,77 @@ fn extract_dropped_files(ev: &DragEvent) -> Vec<web_sys::File> {
     out
 }
 
+fn is_unrelated_paste_target(ev: &web_sys::ClipboardEvent) -> bool {
+    let Some(el) = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) else {
+        return false;
+    };
+    let tag = el.tag_name().to_ascii_uppercase();
+    if tag == "INPUT" || tag == "TEXTAREA" {
+        return el.id() != "chat-input";
+    }
+    el.get_attribute("contenteditable").is_some_and(|v| v != "false")
+}
+
+fn extract_clipboard_files(ev: &web_sys::ClipboardEvent) -> (Vec<web_sys::File>, String) {
+    let Some(dt) = ev.clipboard_data() else {
+        return (Vec::new(), String::new());
+    };
+    let plain = dt.get_data("text/plain").unwrap_or_default();
+    let mut files = Vec::new();
+    let items = dt.items();
+    for idx in 0..items.length() {
+        if let Some(item) = items.get(idx)
+            && item.kind() == "file"
+            && let Ok(Some(f)) = item.get_as_file()
+        {
+            files.push(f);
+        }
+    }
+    if files.is_empty()
+        && let Some(flist) = dt.files()
+    {
+        for idx in 0..flist.length() {
+            if let Some(f) = flist.get(idx) {
+                files.push(f);
+            }
+        }
+    }
+    (files, plain)
+}
+
+fn install_window_paste_listener(state: AppState) {
+    let Some(win) = web_sys::window() else {
+        return;
+    };
+    let on_paste = Closure::<dyn FnMut(web_sys::ClipboardEvent)>::new(move |ev| {
+        let tg_draft_blocked = state.active_session_key.peek().is_empty()
+            && *state.transport_tab.peek() == "tg"
+            && !*state.telegram_connected.peek();
+        if *state.voice_open.peek()
+            || *state.engine_manager_open.peek()
+            || *state.needs_onboarding.peek()
+            || tg_draft_blocked
+            || is_unrelated_paste_target(&ev)
+        {
+            return;
+        }
+        let (files, plain) = extract_clipboard_files(&ev);
+        if files.is_empty() {
+            return;
+        }
+        let trimmed = plain.trim();
+        if trimmed.is_empty() || files.iter().any(|f| f.name() == trimmed) {
+            ev.prevent_default();
+        }
+        wasm_bindgen_futures::spawn_local(async move {
+            upload_browser_files(state, files).await;
+            focus_by_id("chat-input");
+        });
+    });
+    let _ = win.add_event_listener_with_callback("paste", on_paste.as_ref().unchecked_ref());
+    on_paste.forget();
+}
+
 /// Root `/dashboard` SPA workspace component.
 #[component]
 pub fn AppShell() -> Element {
@@ -86,6 +158,7 @@ pub fn AppShell() -> Element {
 
     use_hook(move || {
         spawn_dashboard_boot(state);
+        install_window_paste_listener(state);
     });
 
     let lang = *state.lang.read();

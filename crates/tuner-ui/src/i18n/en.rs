@@ -81,7 +81,11 @@ const CORE_EN: &[(&str, &str)] = &[
     ("segWeb", "Web"),
     ("segTg", "Telegram"),
     ("newTgTopicBtn", "+ New Topic"),
-    ("newTgTopicTitle", "Open a blank draft for a new Telegram topic"),
+    ("newTgTopicTitle", "Create a new Telegram topic"),
+    ("tgTopicFormTitle", "Create Telegram Topic"),
+    ("creating", "Creating…"),
+    ("sessionPreparing", "Starting session…"),
+    ("sendFailedFallback", "Failed to send message. Please try again."),
     ("draftTitleWeb", "New Chat"),
     ("draftTitleTg", "New Telegram Topic"),
     ("draftHeroTitleWeb", "How can I help you?"),
@@ -131,6 +135,8 @@ const CORE_EN: &[(&str, &str)] = &[
     ("officeEmptyBoardSub", "Click any profile pill above to start a chat in that profile, or switch profiles at the top-left."),
     ("botFilterAll", "All Profiles"),
     ("botOnlyRoomTag", "Profile Sync"),
+    ("uploadingFiles", "Uploading…"),
+    ("uploadFailedFallback", "File upload failed."),
 ];
 
 /// Looks up a core English string by `key`.

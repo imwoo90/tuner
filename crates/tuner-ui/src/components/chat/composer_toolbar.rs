@@ -128,6 +128,7 @@ pub fn ComposerToolbar(
     };
     let show_stop = !managing && active_sess.is_some_and(|s| s.busy || s.asking);
     let stop_cls = if show_stop { "stop-btn" } else { "stop-btn hidden" };
+    let sending = *state.is_sending.read();
 
     rsx! {
         div { class: "composer-toolbar",
@@ -154,9 +155,13 @@ pub fn ComposerToolbar(
                     id: "btn-send",
                     class: "send-btn",
                     r#type: "button",
+                    disabled: sending,
                     title: "{t(lang, \"sendBtnTitle\")}",
                     "aria-label": "{t(lang, \"sendBtnTitle\")}",
                     onclick: move |_| {
+                        if *state.is_sending.peek() {
+                            return;
+                        }
                         slash_open.set(false);
                         wasm_bindgen_futures::spawn_local(async move {
                             send_composer_prompt(state).await;

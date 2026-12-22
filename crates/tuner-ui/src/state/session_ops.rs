@@ -13,11 +13,53 @@
 use crate::api::http::{api_fetch, api_mutate_json};
 use crate::i18n::t_vars;
 use crate::state::AppState;
-use crate::state::actions::{load_sessions, select_session};
+use crate::state::actions::{close_mobile_drawers, load_sessions, select_session};
 use crate::state::studio_sync::is_studio_artifact_path;
+use crate::utils::dom::focus_by_id;
 use crate::utils::url::encode_uri_component;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
+use tuner_proto::dto::SessionSummaryDto;
+
+/// Creates a live Telegram forum topic immediately from the sidebar `+ New Topic` inline form.
+pub async fn create_telegram_topic_direct(
+    mut state: AppState,
+    raw_title: String,
+) -> Result<SessionSummaryDto, String> {
+    let draft = state.draft.peek().clone();
+    let prov = if draft.provider.is_empty() { "antigravity".to_string() } else { draft.provider };
+    let title = raw_title.trim().to_string();
+    let csrf = state.csrf_token.peek().clone();
+    let payload = serde_json::json!({
+        "transport": "tg",
+        "chat_id": state.preferred_tg_chat_id(),
+        "silent_greeting": false,
+        "topic_name": (!title.is_empty()).then_some(title),
+        "provider": prov,
+        "model": (!draft.model.is_empty()).then_some(draft.model),
+        "effort": (!draft.effort.is_empty()).then_some(draft.effort),
+        "owner_bot_id": "default",
+    });
+    let res = api_mutate_json("/dashboard/api/sessions", "POST", &csrf, &payload).await?;
+    if !res.ok() {
+        return Err(res.error_message().unwrap_or_else(|| format!("HTTP {}", res.status)));
+    }
+    let created = res.json::<SessionSummaryDto>().ok_or_else(|| "Invalid session payload".to_string())?;
+    state.tg_topic_creating.set(false);
+    state.needs_onboarding.set(false);
+    state.office_open.set(false);
+    close_mobile_drawers(state);
+    {
+        let mut list = state.sessions.write();
+        if !list.iter().any(|s| s.session_key == created.session_key) {
+            list.insert(0, created.clone());
+        }
+    }
+    select_session(state, Some(created.clone())).await;
+    focus_by_id("chat-input");
+    wasm_bindgen_futures::spawn_local(async move { load_sessions(state).await; });
+    Ok(created)
+}
 
 /// Patches session metadata (`pinned`, `archived`, `topic_name`, `provider`, `model`, `effort`).
 pub async fn patch_session_meta(state: AppState, session_key: &str, patch: serde_json::Value) {

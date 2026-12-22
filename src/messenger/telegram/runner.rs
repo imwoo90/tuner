@@ -165,6 +165,37 @@ fn spawn_web_warmup(paths: &TunerPaths) {
     });
 }
 
+async fn attach_telegram_bot(
+    web_ctx: &WebAppCtx,
+    cfg: &Arc<CliConfig>,
+    bot: &Bot,
+    bot_info: &BotInfo,
+) {
+    web_ctx.set_bot(bot.clone()).await;
+    crate::messenger::web::api_telegram::cache_bot_username(bot_info.username.clone()).await;
+    web_ctx
+        .events
+        .publish(crate::messenger::web::events::WebEvent::TelegramStatusUpdated {
+            connected: true,
+            bot_username: bot_info.username.clone(),
+        })
+        .await;
+    let targets = if !cfg.allowed_group_ids.is_empty() {
+        cfg.allowed_group_ids.clone()
+    } else {
+        cfg.allowed_user_ids.clone()
+    };
+    web_ctx.bus.register_transport(Arc::new(
+        super::transport::TelegramTransport::with_targets(bot.clone(), targets)
+            .with_context(cfg.clone(), web_ctx.sessions.clone()),
+    ));
+    let _ = super::commands_registry::register_commands_with_config(bot, cfg).await;
+    let (b, s) = (bot.clone(), web_ctx.sessions.clone());
+    tokio::spawn(async move {
+        reply::send_startup_notification(b, s).await;
+    });
+}
+
 /// Spawns the live Telegram long-polling dispatcher and attaches `bot` to `web_ctx`.
 pub fn spawn_telegram_dispatcher(
     web_ctx: Arc<WebAppCtx>,
@@ -173,22 +204,7 @@ pub fn spawn_telegram_dispatcher(
     bot_info: Arc<BotInfo>,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
-        web_ctx.set_bot(bot.clone()).await;
-        let targets = if !cfg.allowed_group_ids.is_empty() {
-            cfg.allowed_group_ids.clone()
-        } else {
-            cfg.allowed_user_ids.clone()
-        };
-        web_ctx.bus.register_transport(Arc::new(
-            super::transport::TelegramTransport::with_targets(bot.clone(), targets)
-                .with_context(cfg.clone(), web_ctx.sessions.clone()),
-        ));
-        let _ = super::commands_registry::register_commands_with_config(&bot, &cfg).await;
-        let (b, s) = (bot.clone(), web_ctx.sessions.clone());
-        tokio::spawn(async move {
-            reply::send_startup_notification(b, s).await;
-        });
-
+        attach_telegram_bot(&web_ctx, &cfg, &bot, &bot_info).await;
         let media_group_manager = Arc::new(super::media_group::MediaGroupManager::new());
         let handler = dptree::entry()
             .branch(Update::filter_message().endpoint(handle_message))

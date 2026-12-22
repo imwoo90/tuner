@@ -81,7 +81,11 @@ const CORE_KO: &[(&str, &str)] = &[
     ("segWeb", "웹 대화"),
     ("segTg", "텔레그램"),
     ("newTgTopicBtn", "+ 새 토픽"),
-    ("newTgTopicTitle", "새 텔레그램 토픽 작성 화면 열기"),
+    ("newTgTopicTitle", "새 텔레그램 토픽 만들기"),
+    ("tgTopicFormTitle", "새 텔레그램 토픽 만들기"),
+    ("creating", "생성 중…"),
+    ("sessionPreparing", "대화 준비 중…"),
+    ("sendFailedFallback", "전송에 실패했습니다. 다시 시도해 주세요."),
     ("draftTitleWeb", "새 대화"),
     ("draftTitleTg", "새 텔레그램 토픽"),
     ("draftHeroTitleWeb", "무엇을 도와드릴까요?"),
@@ -131,6 +135,8 @@ const CORE_KO: &[(&str, &str)] = &[
     ("officeEmptyBoardSub", "상단 프로필 배지를 눌러 해당 프로필로 새 대화를 시작하거나, 좌측 상단에서 프로필을 전환하세요."),
     ("botFilterAll", "전체 프로필"),
     ("botOnlyRoomTag", "프로필 협의"),
+    ("uploadingFiles", "첨부 업로드 중…"),
+    ("uploadFailedFallback", "파일 업로드에 실패했습니다."),
 ];
 
 const SLASH_KO: &[(&str, &str)] = &[

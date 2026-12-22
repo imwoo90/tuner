@@ -15,7 +15,90 @@ use crate::components::profile_switcher::ProfileSwitcher;
 use crate::i18n::{Lang, t};
 use crate::state::AppState;
 use crate::state::actions::{open_draft_mode, switch_transport_tab};
+use crate::state::session_ops::create_telegram_topic_direct;
+use crate::utils::dom::focus_by_id;
 use dioxus::prelude::*;
+use gloo_timers::future::TimeoutFuture;
+
+#[component]
+fn TgNewTopicForm(lang: Lang) -> Element {
+    let mut state = use_context::<AppState>();
+    let mut title = use_signal(String::new);
+    let mut busy = use_signal(|| false);
+    let mut err_msg = use_signal(|| Option::<String>::None);
+
+    let mut submit = move || {
+        if *busy.peek() {
+            return;
+        }
+        let val = title.peek().clone();
+        busy.set(true);
+        err_msg.set(None);
+        wasm_bindgen_futures::spawn_local(async move {
+            match create_telegram_topic_direct(state, val).await {
+                Ok(_) => {
+                    title.set(String::new());
+                    busy.set(false);
+                }
+                Err(e) => {
+                    err_msg.set(Some(e));
+                    busy.set(false);
+                }
+            }
+        });
+    };
+
+    let mut submit_click = submit;
+    let submit_lbl = if *busy.read() { t(lang, "creating") } else { t(lang, "create") };
+
+    rsx! {
+        div { id: "tg-new-topic-form", class: "new-topic-form",
+            div { class: "new-topic-mode-label", "✈️ {t(lang, \"tgTopicFormTitle\")}" }
+            input {
+                id: "inp-new-tg-topic",
+                r#type: "text",
+                disabled: *busy.read(),
+                placeholder: "{t(lang, \"topicNamePlaceholder\")}",
+                autocomplete: "off",
+                value: "{title}",
+                oninput: move |e| title.set(e.value()),
+                onkeydown: move |ev| {
+                    if ev.key() == Key::Enter && !ev.is_composing() {
+                        ev.prevent_default();
+                        submit();
+                    } else if ev.key() == Key::Escape {
+                        ev.prevent_default();
+                        state.tg_topic_creating.set(false);
+                    }
+                },
+            }
+            if let Some(err) = err_msg.read().clone() {
+                div { id: "tg-topic-error", class: "tg-topic-error", "⚠️ {err}" }
+            }
+            div { class: "new-topic-row",
+                span {}
+                div { class: "new-topic-btns",
+                    button {
+                        id: "btn-cancel-tg-topic",
+                        class: "ghost-btn",
+                        r#type: "button",
+                        disabled: *busy.read(),
+                        onclick: move |_| state.tg_topic_creating.set(false),
+                        "{t(lang, \"cancel\")}"
+                    }
+                    button {
+                        id: "btn-create-tg-topic",
+                        class: "btn btn-primary btn-sm",
+                        r#type: "button",
+                        disabled: *busy.read(),
+                        onclick: move |_| submit_click(),
+                        "{submit_lbl}"
+                    }
+                }
+            }
+        }
+    }
+}
 
 #[component]
 fn TransportSegTabs(lang: Lang, is_tg: bool, web_cnt: usize, tg_cnt: usize) -> Element {
@@ -64,10 +147,11 @@ pub fn SidebarTopSection(web_cnt: usize, tg_cnt: usize) -> Element {
     let warm_active = *state.warm_pool_active.read();
     let prof_slug = state.auth_me.read().profile.clone().unwrap_or_else(|| "default".into());
 
+    let tg_creating = *state.tg_topic_creating.read();
     let ws_cls = if ws_online { "ws-dot online" } else { "ws-dot offline" };
     let ws_title = if ws_online { t(lang, "wsConnected") } else { t(lang, "wsReconnecting") };
     let mut new_btn_cls = String::from("ghost-btn btn-new-topic");
-    if is_draft {
+    if (is_tg && tg_creating) || (!is_tg && is_draft) {
         new_btn_cls.push_str(" active");
     }
     if is_tg && !tg_connected {
@@ -91,12 +175,26 @@ pub fn SidebarTopSection(web_cnt: usize, tg_cnt: usize) -> Element {
                     r#type: "button",
                     title: "{new_btn_title}",
                     onclick: move |_| {
-                        wasm_bindgen_futures::spawn_local(async move {
-                            open_draft_mode(state).await;
-                        });
+                        if *state.transport_tab.peek() == "tg" {
+                            let next = !*state.tg_topic_creating.peek();
+                            state.tg_topic_creating.set(next);
+                            if next {
+                                wasm_bindgen_futures::spawn_local(async move {
+                                    TimeoutFuture::new(15).await;
+                                    focus_by_id("inp-new-tg-topic");
+                                });
+                            }
+                        } else {
+                            wasm_bindgen_futures::spawn_local(async move {
+                                open_draft_mode(state).await;
+                            });
+                        }
                     },
                     "{new_btn_txt}"
                 }
+            }
+            if is_tg && tg_creating {
+                TgNewTopicForm { lang }
             }
             ProfileSwitcher {}
             input {

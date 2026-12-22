@@ -18,8 +18,10 @@ use crate::components::chat::slash_menu::{
 use crate::components::chat::studio_drafts::StudioDraftMemosRow;
 use crate::i18n::{Lang, t, t_vars};
 use crate::state::AppState;
+use crate::state::actions::open_file_preview;
 use crate::state::chat_actions::{open_browser_session, send_composer_prompt};
 use crate::utils::dom::sync_textarea_height;
+use crate::utils::url::encode_uri_component;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
@@ -58,11 +60,19 @@ fn HitlBannerBar(lang: Lang) -> Element {
     }
 }
 
+fn is_image_attachment(path: &str) -> bool {
+    let low = path.to_ascii_lowercase();
+    [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"]
+        .iter()
+        .any(|ext| low.ends_with(ext))
+}
+
 #[component]
-fn PendingAttachmentsRow() -> Element {
+fn PendingAttachmentsRow(lang: Lang) -> Element {
     let state = use_context::<AppState>();
     let pending = state.pending_attachments.read().clone();
-    let cls = if pending.is_empty() {
+    let uploading = *state.uploading_attachments.read();
+    let cls = if pending.is_empty() && uploading == 0 {
         "pending-attachments hidden"
     } else {
         "pending-attachments"
@@ -72,8 +82,28 @@ fn PendingAttachmentsRow() -> Element {
             for f in &pending {
                 {
                     let base = f.rsplit('/').next().unwrap_or(f);
-                    rsx! { span { key: "att-{f}", class: "pill", "📎 {base}" } }
+                    let path_c = f.clone();
+                    let img_src = is_image_attachment(f)
+                        .then(|| format!("/dashboard/api/file?path={}&raw=1", encode_uri_component(f)));
+                    rsx! {
+                        button {
+                            key: "att-{f}",
+                            class: "pill att-pill",
+                            r#type: "button",
+                            title: "{base}",
+                            onclick: move |_| open_file_preview(state, path_c.clone()),
+                            if let Some(src) = img_src {
+                                img { class: "att-thumb", src: "{src}", alt: "{base}" }
+                            } else {
+                                span { "📎" }
+                            }
+                            span { class: "att-name", "{base}" }
+                        }
+                    }
                 }
+            }
+            if uploading > 0 {
+                span { id: "uploading-pill", class: "pill pill-info", "⏳ {t(lang, \"uploadingFiles\")}" }
             }
         }
     }
@@ -125,10 +155,32 @@ fn handle_composer_keydown(
     }
     if ev.key() == Key::Enter && !ev.modifiers().shift() && !ev.is_composing() {
         ev.prevent_default();
+        if *state.is_sending.peek() {
+            return;
+        }
         slash_open.set(false);
         wasm_bindgen_futures::spawn_local(async move {
             send_composer_prompt(state).await;
         });
+    }
+}
+
+#[component]
+fn ComposerErrorBanner() -> Element {
+    let mut state = use_context::<AppState>();
+    let Some(err_msg) = state.composer_error.read().clone() else {
+        return rsx! {};
+    };
+    rsx! {
+        div { id: "composer-error", class: "composer-error", role: "alert",
+            span { "⚠️ {err_msg}" }
+            button {
+                class: "ghost-icon-btn",
+                r#type: "button",
+                onclick: move |_| state.composer_error.set(None),
+                "×"
+            }
+        }
     }
 }
 
@@ -171,10 +223,11 @@ pub fn ComposerFooter() -> Element {
         footer { class: "{shell_cls}",
             div { class: "composer-container",
                 HitlBannerBar { lang }
+                ComposerErrorBanner {}
                 SlashMenu { items: ac_items, menu_open: slash_open, active_index: slash_idx }
                 div { class: "composer-card",
                     StudioDraftMemosRow { lang }
-                    PendingAttachmentsRow {}
+                    PendingAttachmentsRow { lang }
                     textarea {
                         id: "chat-input",
                         rows: "1",

@@ -6,7 +6,8 @@
 //! ## Submodules
 //! - [`actions`] (`actions.rs`): Session selection, history, and model/office refresh.
 //! - [`boot`] (`boot.rs`): Initial `/auth/me`, viewport/postMessage listeners, and boot.
-//! - [`chat_actions`] (`chat_actions.rs`): Prompt send, AskQuestion, and file uploads.
+//! - [`chat_actions`] (`chat_actions.rs`): Ask, uploads, HITL, theme toggles.
+//! - [`send_actions`] (`send_actions.rs`): Send lock, optimistic UI, Draft creation.
 //! - [`session_ops`] (`session_ops.rs`): Session patch, delete, prune, and preview.
 //! - [`slash_ops`] (`slash_ops.rs`): Composer config updates and built-in slash runner.
 //! - [`studio_state`] (`studio_state.rs`): Studio draft memos and iframe bridge.
@@ -22,6 +23,7 @@
 pub mod actions;
 pub mod boot;
 pub mod chat_actions;
+pub mod send_actions;
 pub mod session_ops;
 pub mod slash_ops;
 pub mod studio_state;
@@ -120,10 +122,20 @@ pub struct AppState {
     pub live_bot_streams: Signal<BTreeMap<String, LiveBotStream>>,
     /// Active `AskQuestion` state.
     pub ask_state: Signal<Option<ActiveAskDto>>,
-    /// Pending attachment paths.
+    /// Pending attachments.
     pub pending_attachments: Signal<Vec<String>>,
+    /// Active uploads.
+    pub uploading_attachments: Signal<usize>,
     /// Composer text.
     pub composer_text: Signal<String>,
+    /// Send lock.
+    pub is_sending: Signal<bool>,
+    /// Composer error.
+    pub composer_error: Signal<Option<String>>,
+    /// Optimistic echoes.
+    pub pending_user_echoes: Signal<Vec<String>>,
+    /// Inline TG topic form.
+    pub tg_topic_creating: Signal<bool>,
     /// Model catalogs by provider.
     pub models_by_provider: Signal<HashMap<String, Vec<ModelOptionDto>>>,
     /// Slash catalogs by provider.
@@ -152,33 +164,33 @@ pub struct AppState {
     pub preview_path: Signal<String>,
     /// Loaded preview result.
     pub preview_data: Signal<Option<Result<FilePreviewDto, String>>>,
-    /// Studio plugin draft memos and iframe bridge signals.
+    /// Studio draft memos.
     pub studio: StudioState,
-    /// Active HITL sessions.
+    /// HITL sessions.
     pub hitl_sessions: Signal<Vec<HitlSessionItemDto>>,
-    /// Selected HITL browser token.
+    /// Active browser token.
     pub active_browser_token: Signal<String>,
-    /// Completed HITL site notice.
+    /// Browser done notice.
     pub browser_done_site: Signal<Option<String>>,
-    /// HITL browser launch in-flight flag.
+    /// Browser launching flag.
     pub browser_launching: Signal<bool>,
-    /// HITL browser launch error banner.
+    /// Browser launch error.
     pub browser_launch_error: Signal<String>,
-    /// Office stage open flag.
+    /// Office open flag.
     pub office_open: Signal<bool>,
-    /// Voice stage open flag.
+    /// Voice open flag.
     pub voice_open: Signal<bool>,
-    /// Voice Desk Stage reactive state bundle.
+    /// Voice state bundle.
     pub voice: VoiceState,
-    /// Engine manager open flag.
+    /// Engine manager flag.
     pub engine_manager_open: Signal<bool>,
-    /// Onboarding needed flag.
+    /// Onboarding flag.
     pub needs_onboarding: Signal<bool>,
     /// UI language.
     pub lang: Signal<Lang>,
     /// Dark theme flag.
     pub is_dark: Signal<bool>,
-    /// Compact mobile viewport flag.
+    /// Mobile viewport flag.
     pub is_mobile_narrow: Signal<bool>,
 }
 
@@ -201,7 +213,10 @@ impl AppState {
             active_session_key: sig(), show_archived: sig(), search_query: sig(),
             renaming_key: sig(), confirming_delete_key: sig(), prune_toast: sig(),
             messages: sig(), live_stream_text: sig(), live_bot_streams: sig(),
-            ask_state: sig(), pending_attachments: sig(), composer_text: sig(),
+            ask_state: sig(), pending_attachments: sig(), uploading_attachments: sig(),
+            composer_text: sig(),
+            is_sending: sig(), composer_error: sig(), pending_user_echoes: sig(),
+            tg_topic_creating: sig(),
             models_by_provider: sig(), slash_commands: sig(), ready_providers: sig(),
             draft: sig(), sidebar_open: sig(), profile_menu_open: sig(),
             profile_creating: sig(), inspector_open: sig(), inspector_mobile_open: sig(),

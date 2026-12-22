@@ -167,11 +167,16 @@ fn dispatch_system_event(mut state: AppState, ev: WebEvent) {
             handle_provider_setup_updated(state, provider);
         }
         WebEvent::TelegramStatusUpdated { connected, bot_username } => {
+            let next_name = bot_username.unwrap_or_default();
+            let changed = *state.telegram_connected.peek() != connected
+                || *state.telegram_bot_username.peek() != next_name;
             state.telegram_connected.set(connected);
-            state.telegram_bot_username.set(bot_username.unwrap_or_default());
-            bump_provider_setup_seq(state);
-            if *state.inspector_tab.peek() == "engines" {
-                notify_inspector_refresh(state);
+            state.telegram_bot_username.set(next_name);
+            if changed {
+                bump_provider_setup_seq(state);
+                if *state.inspector_tab.peek() == "engines" {
+                    notify_inspector_refresh(state);
+                }
             }
         }
         WebEvent::OfficeUpdated => {
@@ -183,8 +188,15 @@ fn dispatch_system_event(mut state: AppState, ev: WebEvent) {
     }
 }
 
-fn on_user_message(state: AppState, session_key: String, text: String, timestamp: String) {
+fn on_user_message(mut state: AppState, session_key: String, source: String, text: String, timestamp: String) {
     if *state.active_session_key.peek() == session_key {
+        if source == "web" {
+            let mut echoes = state.pending_user_echoes.write();
+            if let Some(pos) = echoes.iter().position(|t| t == &text) {
+                echoes.remove(pos);
+                return;
+            }
+        }
         push_chat_message(
             state,
             ChatMessageDto {
@@ -211,8 +223,8 @@ pub fn handle_ws_event(mut state: AppState, ev: WebEvent) {
     forward_web_event_to_voice(state, &ev);
     match ev {
         ev @ WebEvent::SessionUpdated { .. } => on_session_updated(state, ev),
-        WebEvent::UserMessage { session_key, text, timestamp, .. } => {
-            on_user_message(state, session_key, text, timestamp);
+        WebEvent::UserMessage { session_key, source, text, timestamp } => {
+            on_user_message(state, session_key, source, text, timestamp);
         }
         WebEvent::StreamDelta { session_key, text, .. } => {
             if *state.active_session_key.peek() == session_key {

@@ -101,6 +101,21 @@ pub async fn handle_ws(
 async fn pump_ws_events(socket: WebSocket, ctx: Arc<WebAppCtx>, sid: String) {
     let mut rx = ctx.events.subscribe();
     let (mut sender, mut receiver) = socket.split();
+    let tg_connected = ctx.bot.read().await.is_some();
+    let tg_user = if tg_connected {
+        super::api_telegram::resolve_bot_username(&ctx).await
+    } else {
+        None
+    };
+    let init_ev = super::events::WebEvent::TelegramStatusUpdated {
+        connected: tg_connected,
+        bot_username: tg_user,
+    };
+    if let Ok(txt) = serde_json::to_string(&init_ev)
+        && sender.send(WsMsg::Text(txt)).await.is_err()
+    {
+        return;
+    }
     let mut ping_iv = tokio::time::interval(std::time::Duration::from_secs(20));
     loop {
         tokio::select! {

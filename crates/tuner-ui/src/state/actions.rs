@@ -229,6 +229,9 @@ pub async fn select_session(mut state: AppState, target: Option<SessionSummaryDt
         state.studio.clear_all();
     }
     state.engine_manager_open.set(false);
+    state.tg_topic_creating.set(false);
+    state.composer_error.set(None);
+    state.pending_user_echoes.set(Vec::new());
     state.messages.set(Vec::new());
     state.live_stream_text.set(String::new());
     state.live_bot_streams.write().clear();
@@ -277,6 +280,8 @@ pub async fn switch_transport_tab(mut state: AppState, next_transport: &str) {
         return;
     }
     state.transport_tab.set(next_transport.to_string());
+    state.tg_topic_creating.set(false);
+    state.composer_error.set(None);
     state.renaming_key.set(String::new());
     state.confirming_delete_key.set(String::new());
     state.engine_manager_open.set(false);

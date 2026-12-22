@@ -96,6 +96,25 @@ pub async fn api_mutate_json<B: serde::Serialize>(
     api_fetch(url, method, csrf_token, Some(&encoded)).await
 }
 
+/// Returns a clean upload filename, synthesizing `clipboard.<ext>` for unnamed pasted images.
+pub fn resolve_upload_filename(raw_name: &str, mime_type: &str) -> String {
+    let trimmed = raw_name.trim();
+    if !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case("blob") {
+        return trimmed.to_string();
+    }
+    let ext = match mime_type.trim().to_ascii_lowercase().as_str() {
+        "image/png" => "png",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        "image/bmp" => "bmp",
+        "image/avif" => "avif",
+        "application/pdf" => "pdf",
+        _ => "bin",
+    };
+    format!("clipboard.{ext}")
+}
+
 /// Uploads a single [`web_sys::File`] via `multipart/form-data` to `/dashboard/api/sessions/upload`.
 pub async fn api_upload_file(
     csrf_token: &str,
@@ -104,7 +123,8 @@ pub async fn api_upload_file(
 ) -> Result<RawApiResponse, String> {
     let fd = web_sys::FormData::new().map_err(|e| format!("{e:?}"))?;
     let _ = fd.append_with_str("session_key", session_key);
-    let _ = fd.append_with_blob("file", file);
+    let fname = resolve_upload_filename(&file.name(), &file.type_());
+    let _ = fd.append_with_blob_and_filename("file", file, &fname);
     post_upload_formdata(csrf_token, &fd).await
 }
 
@@ -230,4 +250,18 @@ pub fn install_js_bridges(csrf_signal: Signal<String>) {
     );
     let _ = js_sys::Reflect::set(&win, &JsValue::from_str("__tunerApiFetch"), fetch_cb.as_ref());
     fetch_cb.forget();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_upload_filename;
+
+    #[test]
+    fn test_resolve_upload_filename_handles_screenshots_and_named_files() {
+        assert_eq!(resolve_upload_filename("image.png", "image/png"), "image.png");
+        assert_eq!(resolve_upload_filename("", "image/png"), "clipboard.png");
+        assert_eq!(resolve_upload_filename("blob", "image/jpeg"), "clipboard.jpg");
+        assert_eq!(resolve_upload_filename("  ", "image/webp"), "clipboard.webp");
+        assert_eq!(resolve_upload_filename("", "application/octet-stream"), "clipboard.bin");
+    }
 }
