@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["find_playwright_chromium","is_profile_in_use","needs_no_sandbox","prepare_profile_dir","resolve_browser_binary"]};
+window.SIDEBAR_ITEMS = {"constant":["PROFILE_LOCK_FILE"],"fn":["acquire_profile_lock","cmdline_matches_profile","find_live_browser_pid","find_playwright_chromium","needs_no_sandbox","prepare_profile_dir","resolve_browser_binary"],"struct":["VaultProfileLock"]};
