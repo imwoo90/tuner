@@ -1,9 +1,9 @@
 //! # Playwright-Compatible `storage_state.json` Persistence (`cdp_state.rs`)
 //!
 //! ## Overview
-//! Imports existing cookies into a live Chrome CDP session and atomically exports
-//! browser cookies plus page `localStorage` origins in Playwright's exact
-//! `{"cookies": [...], "origins": [...]}` schema (`chmod 0600`).
+//! Selectively restores missing cookies from Playwright `storage_state.json` without overwriting
+//! live Chrome SQLite cookies, and atomically exports browser cookies plus page `localStorage`
+//! origins in Playwright's exact `{"cookies": [...], "origins": [...]}` schema (`chmod 0600`).
 //!
 //! ## Search Tags
 //! #storage-state, #playwright-cookies, #cdp-cookies, #atomic-write
@@ -45,7 +45,68 @@ pub fn validate_http_url(raw: &str) -> Result<String, String> {
     }
 }
 
-/// Loads saved cookies from an existing Playwright `storage_state.json` into Chrome via CDP.
+fn to_cdp_cookie_param(c: &Value) -> Option<Value> {
+    let name = c.get("name")?.as_str()?;
+    let val = c.get("value")?.as_str()?;
+    let domain = c.get("domain")?.as_str()?;
+    let path = c.get("path").and_then(Value::as_str).unwrap_or("/");
+    let mut obj = json!({
+        "name": name,
+        "value": val,
+        "domain": domain,
+        "path": path,
+        "secure": c.get("secure").and_then(Value::as_bool).unwrap_or(false),
+        "httpOnly": c.get("httpOnly").and_then(Value::as_bool).unwrap_or(false),
+    });
+    if let Some(exp) = c.get("expires").and_then(Value::as_f64)
+        && exp > 0.0
+        && let Some(map) = obj.as_object_mut()
+    {
+        map.insert("expires".to_string(), json!(exp));
+    }
+    if let Some(ss) = c.get("sameSite").and_then(Value::as_str)
+        && matches!(ss, "Strict" | "Lax" | "None")
+        && let Some(map) = obj.as_object_mut()
+    {
+        map.insert("sameSite".to_string(), json!(ss));
+    }
+    Some(obj)
+}
+
+/// Filters saved Playwright cookies against live Chrome cookies, returning only missing entries
+/// (such as `expires=-1` session cookies discarded on exit) so live rotated cookies are never
+/// overwritten by an older `storage_state.json` snapshot.
+pub(crate) fn build_missing_cdp_cookies(
+    saved_cookies: &[Value],
+    existing_cookies: &[Value],
+) -> Vec<Value> {
+    let existing: HashSet<(&str, &str, &str)> = existing_cookies
+        .iter()
+        .filter_map(|c| {
+            let domain = c.get("domain")?.as_str()?;
+            let name = c.get("name")?.as_str()?;
+            let path = c.get("path").and_then(Value::as_str).unwrap_or("/");
+            Some((domain, name, path))
+        })
+        .collect();
+
+    saved_cookies
+        .iter()
+        .filter(|c| {
+            let Some(domain) = c.get("domain").and_then(Value::as_str) else {
+                return false;
+            };
+            let Some(name) = c.get("name").and_then(Value::as_str) else {
+                return false;
+            };
+            let path = c.get("path").and_then(Value::as_str).unwrap_or("/");
+            !existing.contains(&(domain, name, path))
+        })
+        .filter_map(to_cdp_cookie_param)
+        .collect()
+}
+
+/// Restores only cookies missing from Chrome's live SQLite DB using `storage_state.json`.
 pub async fn seed_existing_storage_state(browser_ws_url: &str, state_path: &Path) {
     let Ok(raw) = std::fs::read_to_string(state_path) else {
         return;
@@ -53,52 +114,41 @@ pub async fn seed_existing_storage_state(browser_ws_url: &str, state_path: &Path
     let Ok(parsed) = serde_json::from_str::<Value>(&raw) else {
         return;
     };
-    let Some(cookies) = parsed.get("cookies").and_then(|c| c.as_array()) else {
+    let Some(saved_cookies) = parsed.get("cookies").and_then(Value::as_array) else {
         return;
     };
-    if cookies.is_empty() {
+    if saved_cookies.is_empty() {
         return;
     }
-    let mut cdp_cookies = Vec::with_capacity(cookies.len());
-    for c in cookies {
-        let Some(name) = c.get("name").and_then(Value::as_str) else {
-            continue;
-        };
-        let Some(val) = c.get("value").and_then(Value::as_str) else {
-            continue;
-        };
-        let Some(domain) = c.get("domain").and_then(Value::as_str) else {
-            continue;
-        };
-        let mut obj = json!({
-            "name": name,
-            "value": val,
-            "domain": domain,
-            "path": c.get("path").and_then(Value::as_str).unwrap_or("/"),
-            "secure": c.get("secure").and_then(Value::as_bool).unwrap_or(false),
-            "httpOnly": c.get("httpOnly").and_then(Value::as_bool).unwrap_or(false),
-        });
-        if let Some(exp) = c.get("expires").and_then(Value::as_f64)
-            && exp > 0.0
-            && let Some(map) = obj.as_object_mut()
-        {
-            map.insert("expires".to_string(), json!(exp));
-        }
-        if let Some(ss) = c.get("sameSite").and_then(Value::as_str)
-            && matches!(ss, "Strict" | "Lax" | "None")
-            && let Some(map) = obj.as_object_mut()
-        {
-            map.insert("sameSite".to_string(), json!(ss));
-        }
-        cdp_cookies.push(obj);
+    // Fail-safe: never overwrite live persistent cookies if Storage.getCookies cannot be queried.
+    let Ok(live_res) = cdp_call_ws(browser_ws_url, "Storage.getCookies", json!({})).await else {
+        return;
+    };
+    let existing_cookies = live_res
+        .get("cookies")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let missing = build_missing_cdp_cookies(saved_cookies, existing_cookies);
+    if missing.is_empty() {
+        return;
     }
-    if !cdp_cookies.is_empty() {
-        let _ = cdp_call_ws(
-            browser_ws_url,
-            "Storage.setCookies",
-            json!({ "cookies": cdp_cookies }),
-        )
-        .await;
+    if cdp_call_ws(
+        browser_ws_url,
+        "Storage.setCookies",
+        json!({ "cookies": missing }),
+    )
+    .await
+    .is_err()
+    {
+        for ck in missing {
+            let _ = cdp_call_ws(
+                browser_ws_url,
+                "Storage.setCookies",
+                json!({ "cookies": [ck] }),
+            )
+            .await;
+        }
     }
 }
 

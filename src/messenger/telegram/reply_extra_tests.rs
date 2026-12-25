@@ -386,16 +386,21 @@ mod tests {
         };
         use crate::session::data::SessionData;
 
-        // `@neon` and `@orchestrator-neon` shortcuts resolve on antigravity only
+        // `@neon`, `@helium`, and `@orchestrator-neon` shortcuts resolve on antigravity only
         assert_eq!(
             resolve_directive_for_provider("antigravity", Some("xhigh"), "@neon check status"),
             DirectiveOutcome::Resolved("gemini-4-neon".into(), Some("xhigh".into()), "check status")
+        );
+        assert_eq!(
+            resolve_directive_for_provider("antigravity", Some("xhigh"), "@helium fast fix"),
+            DirectiveOutcome::Resolved("gemini-helium".into(), Some("xhigh".into()), "fast fix")
         );
         assert_eq!(
             resolve_directive_for_provider("antigravity", Some("xhigh"), "@orchestrator-neon run team"),
             DirectiveOutcome::Resolved("gemini-pro-orchestrator-neon".into(), None, "run team")
         );
         assert_eq!(parse_model_directive_for_provider("claude", "@neon hi").0, None);
+        assert_eq!(parse_model_directive_for_provider("claude", "@helium hi").0, None);
         assert_eq!(parse_model_directive_for_provider("codex", "@orchestrator-neon hi").0, None);
 
         // `config.effort` for `gemini-4-neon` must NOT leak onto other models or providers

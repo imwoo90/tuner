@@ -8,7 +8,10 @@
 //! ## Search Tags
 //! #xvfb-launcher, #chrome-cdp-spawner, #persistent-profile, #orphan-reaper
 
-use super::browser_env::{needs_no_sandbox, prepare_profile_dir, resolve_browser_binary};
+use super::browser_env::{
+    acquire_profile_lock, needs_no_sandbox, prepare_profile_dir, resolve_browser_binary,
+    VaultProfileLock,
+};
 use crate::cli::common::kill_process_group;
 use crate::setup::doctor::which_bin;
 use std::path::Path;
@@ -33,6 +36,8 @@ pub struct BrowserRuntime {
     pub cdp_port: u16,
     /// Browser-level CDP WebSocket URL (`ws://127.0.0.1:<cdp_port>/devtools/browser/<id>`).
     pub browser_ws_url: String,
+    /// Exclusive `.vault_profile.lock` flock held after child processes tear down.
+    _profile_lock: Option<VaultProfileLock>,
 }
 
 async fn spawn_xvfb() -> Result<(Child, String), String> {
@@ -162,6 +167,7 @@ fn spawn_parent_death_watchdog(pgids: &[u32]) -> Option<Child> {
 impl BrowserRuntime {
     /// Launches `Xvfb` + headed Chrome against `profile_dir` and awaits CDP readiness.
     pub async fn launch(profile_dir: &Path, initial_url: &str) -> Result<Self, String> {
+        let profile_lock = acquire_profile_lock(profile_dir)?;
         prepare_profile_dir(profile_dir)?;
         let chrome_bin = resolve_browser_binary()?;
         let (mut xvfb_child, display) = spawn_xvfb().await?;
@@ -206,10 +212,11 @@ impl BrowserRuntime {
             watchdog_child,
             cdp_port,
             browser_ws_url: format!("ws://127.0.0.1:{cdp_port}{ws_path}"),
+            _profile_lock: Some(profile_lock),
         })
     }
 
-    /// Terminates Chrome, `Xvfb`, and the parent-death watchdog cleanly.
+    /// Terminates Chrome, `Xvfb`, and the parent-death watchdog cleanly, then releases the profile lock.
     pub async fn shutdown(&mut self) {
         if let Some(mut wd) = self.watchdog_child.take() {
             let _ = wd.kill().await;
@@ -227,5 +234,6 @@ impl BrowserRuntime {
         }
         let _ = self.xvfb_child.kill().await;
         let _ = self.xvfb_child.wait().await;
+        self._profile_lock.take();
     }
 }

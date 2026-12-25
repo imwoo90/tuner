@@ -27,6 +27,7 @@ pub fn normalize_model_id(raw: &str) -> &str {
         "opus" | "claude-opus" | "opus-5-5" | "opus5.5" => "claude-opus-5-5",
         "sonnet" | "claude-sonnet" | "sonnet-5-5" | "sonnet5.5" => "claude-sonnet-5-5",
         "neon" | "gemini-neon" | "gemini-4-neon" => "gemini-4-neon",
+        "helium" | "gemini-helium" | "gemini-4-helium" => "gemini-helium",
         "flash" | "gemini" | "gemini-2.5-flash" | "gemini-3-flash" | "gemini-3.0-flash"
         | "gemini-3.5-flash" | "gemini-3.6-flash" | "gemini-3.7-flash" | "hydrogen"
         | "gemini-hydrogen" | "gemini-4-hydrogen" => "gemini-4-hydrogen",
@@ -126,7 +127,7 @@ pub fn supported_efforts_with_catalog(model: &str, catalog: Option<&[String]>) -
 
     if canonical.contains("orchestrator") || canonical.starts_with("gpt-oss-120b") {
         Vec::new()
-    } else if canonical.contains("hydrogen") || canonical.contains("neon") {
+    } else if canonical.contains("hydrogen") || canonical.contains("neon") || canonical.contains("helium") {
         vec!["high".into(), "xhigh".into(), "medium".into(), "low".into()]
     } else {
         vec!["high".into(), "medium".into(), "low".into()]
@@ -178,7 +179,7 @@ pub(crate) fn default_effort_for_canonical(canonical: &str, supported: &[String]
     }
     let pref = if canonical.contains("neon") {
         "medium"
-    } else if ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "hydrogen", "3.8-flash"]
+    } else if ["claude-", "opus", "sonnet", "pro", "argon", "carbon", "helium", "hydrogen", "3.8-flash"]
         .iter()
         .any(|k| canonical.contains(k))
     {

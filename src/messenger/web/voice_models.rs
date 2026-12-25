@@ -48,6 +48,7 @@ fn map_spoken_model_token(raw: &str) -> String {
     }
     const MAP: &[(&str, &str, &str)] = &[
         ("하이드로젠", "hydrogen", "gemini-4-hydrogen"),
+        ("헬륨", "helium", "gemini-helium"),
         ("네온", "neon", "gemini-4-neon"),
         ("아르곤", "argon", "gemini-4-argon"),
         ("카본", "carbon", "gemini-4-carbon"),

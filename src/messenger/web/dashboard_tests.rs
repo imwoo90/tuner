@@ -1675,6 +1675,19 @@ async fn test_voice_spoken_model_resolution_and_parallel_batch_briefing() {
     assert_eq!(p3, "antigravity");
     assert_eq!(m3, "gemini-pro-orchestrator-neon");
 
+    let (p4, m4, e4) = super::voice_models::resolve_spoken_model_spec(
+        &ctx,
+        "antigravity",
+        None,
+        Some("제미나이 헬륨"),
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(p4, "antigravity");
+    assert_eq!(m4, "gemini-helium");
+    assert_eq!(e4.as_deref(), Some("high"));
+
     // 2. configure_topic updates an existing topic's provider/model/effort cleanly
     let s_init = ctx
         .sessions

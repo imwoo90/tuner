@@ -387,13 +387,18 @@ fn test_antigravity_default_settings_isolation_and_per_model_defaults() {
     assert!(exp_pty.windows(2).any(|w| w == ["--model", "gemini-4-neon"]));
     assert!(exp_pty.windows(2).any(|w| w == ["--effort", "xhigh"]));
 
-    // 3. Per-model default efforts
+    // 3. Per-model default efforts & Gemini Helium (`agy 1.6.4`) xhigh support
     assert_eq!(model_spec::default_effort_for_model("gemini-4-neon").as_deref(), Some("medium"));
+    assert_eq!(model_spec::default_effort_for_model("gemini-helium").as_deref(), Some("high"));
     assert_eq!(model_spec::default_effort_for_model("gemini-4-carbon").as_deref(), Some("high"));
     assert_eq!(model_spec::default_effort_for_model("gemini-4-hydrogen").as_deref(), Some("high"));
     assert_eq!(model_spec::default_effort_for_model("claude-opus-5-5").as_deref(), Some("high"));
     assert_eq!(model_spec::default_effort_for_model("claude-sonnet-5-5").as_deref(), Some("high"));
     assert_eq!(model_spec::default_effort_for_model("gemini-pro-orchestrator-neon"), None);
     assert_eq!(model_spec::default_effort_for_model("antigravity-default"), None);
+    let (hm, he) = AntigravityCli::resolve_cli_model_effort(Some("helium"), Some("xhigh"));
+    assert_eq!(hm.as_deref(), Some("gemini-helium"));
+    assert_eq!(he.as_deref(), Some("xhigh"));
+    assert!(model_spec::fallback_models().iter().any(|m| m == "gemini-helium-xhigh"));
 }
 

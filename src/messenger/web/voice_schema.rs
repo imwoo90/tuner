@@ -95,7 +95,7 @@ fn read_tool_decls() -> Vec<Value> {
         }),
         json!({
             "name": "list_available_models",
-            "description": "Lists available CLI providers (antigravity, claude, codex), models (e.g. gemini-4-hydrogen, gemini-4-neon, gemini-4-carbon, gemini-pro-orchestrator, sonnet, opus, astra), and effort levels.",
+            "description": "Lists available CLI providers (antigravity, claude, codex), models (e.g. gemini-4-neon, gemini-helium, gemini-4-hydrogen, gemini-4-carbon, gemini-pro-orchestrator, sonnet, opus, astra), and effort levels.",
             "parameters": {
                 "type": "OBJECT",
                 "properties": {
@@ -119,7 +119,7 @@ fn delegation_decls() -> Vec<Value> {
                     "create_new_topic_title": { "type": "STRING", "description": "Set a concise topic title to create a brand-new topic." },
                     "transport": { "type": "STRING", "description": "Optional transport: 'web' (default) or 'tg'." },
                     "provider": { "type": "STRING", "description": "Optional CLI engine: 'antigravity', 'claude', or 'codex'." },
-                    "model": { "type": "STRING", "description": "Optional model ID or alias (e.g. 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-pro-orchestrator', 'sonnet', 'opus', 'astra')." },
+                    "model": { "type": "STRING", "description": "Optional model ID or alias (e.g. 'gemini-4-neon', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-pro-orchestrator', 'sonnet', 'opus', 'astra')." },
                     "effort": { "type": "STRING", "description": "Optional reasoning effort ('minimal', 'low', 'medium', 'high', 'xhigh', 'max')." }
                 },
                 "required": ["prompt"]
@@ -138,7 +138,7 @@ fn session_mutation_decls() -> Vec<Value> {
                 "properties": {
                     "session_key": { "type": "STRING", "description": "Target topic key (defaults to active topic)." },
                     "provider": { "type": "STRING", "description": "New provider ('antigravity', 'claude', 'codex')." },
-                    "model": { "type": "STRING", "description": "New model ID or alias (e.g. 'gemini-4-hydrogen', 'neon', 'carbon', 'sonnet', 'astra')." },
+                    "model": { "type": "STRING", "description": "New model ID or alias (e.g. 'neon', 'helium', 'gemini-4-hydrogen', 'carbon', 'sonnet', 'astra')." },
                     "effort": { "type": "STRING", "description": "New effort level ('low', 'medium', 'high', 'xhigh', 'max')." },
                     "topic_name": { "type": "STRING", "description": "Optional new topic title." }
                 }

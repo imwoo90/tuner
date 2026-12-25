@@ -3,8 +3,12 @@
 use super::vault::{current_unix_secs, VaultEntry, VaultStore};
 use super::vault_auth::{
     browser::BrowserRuntime,
+    browser_env::{acquire_profile_lock, cmdline_matches_profile, PROFILE_LOCK_FILE},
     cdp::{cdp_call_ws, list_page_targets, CdpController},
-    cdp_state::{send_graceful_browser_close, validate_http_url},
+    cdp_state::{
+        build_missing_cdp_cookies, seed_existing_storage_state, send_graceful_browser_close,
+        validate_http_url,
+    },
     canonical_storage_slug, parse_vault_auth_args,
     proxy::{
         build_ipc_router, has_active_auth_sessions, load_tunnel_endpoint, publish_tunnel_endpoint,
@@ -348,6 +352,10 @@ async fn test_live_xvfb_cdp_vault_typing_storage_state_and_cleanup() {
     let secret_pw = "UltraSecretVaultPw#2026";
 
     let mut browser = BrowserRuntime::launch(&ctx_dir, "about:blank").await.unwrap();
+    assert!(
+        acquire_profile_lock(&ctx_dir).is_err(),
+        "BrowserRuntime must hold exclusive .vault_profile.lock while active"
+    );
     let cdp = Arc::new(CdpController::new(
         browser.cdp_port,
         Some("wim_user".to_string()),
@@ -410,6 +418,10 @@ async fn test_live_xvfb_cdp_vault_typing_storage_state_and_cleanup() {
     srv_handle.abort();
     send_graceful_browser_close(&browser.browser_ws_url).await;
     browser.shutdown().await;
+    assert!(
+        acquire_profile_lock(&ctx_dir).is_ok(),
+        "BrowserRuntime::shutdown must release .vault_profile.lock after Chrome exits"
+    );
 
     // Verify exported Playwright storage_state.json schema & 0600 permissions
     let saved_json: Value =
@@ -431,4 +443,167 @@ async fn test_live_xvfb_cdp_vault_typing_storage_state_and_cleanup() {
         let mode = std::fs::metadata(&state_path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
     }
+}
+
+async fn spawn_mock_cdp_cookie_ws(
+    live_cookies: Vec<Value>,
+) -> (String, Arc<tokio::sync::Mutex<Vec<Value>>>) {
+    use axum::extract::ws::{Message as AxumWsMsg, WebSocketUpgrade};
+    let live = Arc::new(live_cookies);
+    let set_calls: Arc<tokio::sync::Mutex<Vec<Value>>> = Arc::new(tokio::sync::Mutex::new(vec![]));
+    let calls_ref = set_calls.clone();
+    let app = Router::new().route(
+        "/cdp",
+        get(move |ws: WebSocketUpgrade| {
+            let live = live.clone();
+            let calls = calls_ref.clone();
+            async move {
+                ws.on_upgrade(move |mut sock| async move {
+                    while let Some(Ok(AxumWsMsg::Text(txt))) = sock.next().await {
+                        let req: Value = serde_json::from_str(&txt).unwrap();
+                        let id = req["id"].as_u64().unwrap_or(1);
+                        let method = req["method"].as_str().unwrap_or("");
+                        let result = if method == "Storage.getCookies" {
+                            json!({ "cookies": *live })
+                        } else if method == "Storage.setCookies" {
+                            calls.lock().await.push(req["params"]["cookies"].clone());
+                            json!({})
+                        } else {
+                            json!({})
+                        };
+                        let resp = json!({ "id": id, "result": result }).to_string();
+                        let _ = sock.send(AxumWsMsg::Text(resp)).await;
+                    }
+                })
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("ws://127.0.0.1:{port}/cdp"), set_calls)
+}
+
+#[tokio::test]
+async fn test_seed_existing_storage_state_preserves_live_cookies_and_seeds_missing_only() {
+    let live = vec![
+        json!({"domain": ".google.com", "name": "SID", "path": "/", "value": "LIVE_SID_V2"}),
+        json!({"domain": ".google.com", "name": "__Secure-1PSID", "path": "/", "value": "LIVE_1PSID_V2"}),
+        json!({"domain": ".google.com", "name": "__Secure-1PSIDTS", "path": "/", "value": "LIVE_TS_V2"}),
+        json!({"domain": ".google.com", "name": "OSID", "path": "/", "value": "LIVE_OSID_V2"}),
+    ];
+    let saved = vec![
+        json!({"domain": ".google.com", "name": "SID", "path": "/", "value": "STALE_SID_V1", "expires": 1999999999.0}),
+        json!({"domain": ".google.com", "name": "__Secure-1PSID", "path": "/", "value": "STALE_1PSID_V1", "expires": 1999999999.0}),
+        json!({"domain": ".google.com", "name": "__Secure-1PSIDTS", "path": "/", "value": "STALE_TS_V1", "expires": 1999999999.0}),
+        json!({"domain": ".google.com", "name": "OSID", "path": "/", "value": "STALE_OSID_V1", "expires": 1999999999.0}),
+        json!({"domain": ".google.com", "name": "OSID", "path": "/mail", "value": "MAIL_SCOPED_OSID", "expires": -1.0}),
+        json!({"domain": ".jlcpcb.com", "name": "JLCPCB_SESSION_ID", "path": "/", "value": "EPHEMERAL_SESS", "expires": -1.0, "httpOnly": true, "secure": true, "sameSite": "Lax"}),
+    ];
+
+    let missing = build_missing_cdp_cookies(&saved, &live);
+    assert_eq!(missing.len(), 2);
+    assert!(missing.iter().all(|c| c["value"] != "STALE_SID_V1"));
+    assert!(missing.iter().any(|c| c["name"] == "JLCPCB_SESSION_ID" && c.get("expires").is_none()));
+    assert!(missing.iter().any(|c| c["name"] == "OSID" && c["path"] == "/mail"));
+
+    let tmp = tempfile::tempdir().unwrap();
+    let state_path = tmp.path().join("google_storage_state.json");
+    std::fs::write(&state_path, json!({"cookies": saved, "origins": []}).to_string()).unwrap();
+
+    let (ws_url, set_calls) = spawn_mock_cdp_cookie_ws(live.clone()).await;
+    seed_existing_storage_state(&ws_url, &state_path).await;
+    let calls = set_calls.lock().await;
+    assert_eq!(calls.len(), 1);
+    let seeded = calls[0].as_array().unwrap();
+    assert_eq!(seeded.len(), 2);
+    assert!(seeded.iter().any(|c| c["name"] == "JLCPCB_SESSION_ID"));
+    assert!(!seeded.iter().any(|c| c["name"] == "SID" || c["name"] == "__Secure-1PSIDTS"));
+    drop(calls);
+
+    // When all saved cookies already exist in Chrome's DB, Storage.setCookies must not be called.
+    let all_present_path = tmp.path().join("already_present.json");
+    std::fs::write(&all_present_path, json!({"cookies": live, "origins": []}).to_string()).unwrap();
+    let (ws_url2, set_calls2) = spawn_mock_cdp_cookie_ws(live).await;
+    seed_existing_storage_state(&ws_url2, &all_present_path).await;
+    assert!(set_calls2.lock().await.is_empty());
+}
+
+#[test]
+fn test_cmdline_matches_profile_handles_space_flattened_chrome_and_symlinks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let real_ctx = tmp.path().join("chromium_google_ctx");
+    std::fs::create_dir_all(&real_ctx).unwrap();
+
+    // Linux Google Chrome v149 space-flattened /proc/<pid>/cmdline
+    let flattened = format!(
+        "/opt/google/chrome/chrome --lang=ko-KR --user-data-dir={} --no-sandbox ",
+        real_ctx.display()
+    );
+    assert!(cmdline_matches_profile(flattened.as_bytes(), &real_ctx));
+
+    // Standard NUL-separated /proc/<pid>/cmdline
+    let nul_sep = format!(
+        "/usr/bin/chromium\0--disable-infobars\0--user-data-dir={}\0",
+        real_ctx.display()
+    );
+    assert!(cmdline_matches_profile(nul_sep.as_bytes(), &real_ctx));
+
+    // Non-Chrome process mentioning --user-data-dir must NOT match
+    let non_chrome = format!("/usr/bin/python3\0vault_browser.py\0--user-data-dir={}\0", real_ctx.display());
+    assert!(!cmdline_matches_profile(non_chrome.as_bytes(), &real_ctx));
+
+    // Different sibling directory with shared prefix must NOT match
+    let other_ctx = format!(
+        "/opt/google/chrome/chrome --user-data-dir={}_other --no-sandbox",
+        real_ctx.display()
+    );
+    assert!(!cmdline_matches_profile(other_ctx.as_bytes(), &real_ctx));
+
+    // Symlink vs canonicalized path parity
+    #[cfg(unix)]
+    {
+        let link_ctx = tmp.path().join("symlink_google_ctx");
+        std::os::unix::fs::symlink(&real_ctx, &link_ctx).unwrap();
+        assert!(cmdline_matches_profile(flattened.as_bytes(), &link_ctx));
+        let via_link = format!("/usr/bin/google-chrome-stable --user-data-dir={}", link_ctx.display());
+        assert!(cmdline_matches_profile(via_link.as_bytes(), &real_ctx));
+    }
+}
+
+#[tokio::test]
+async fn test_vault_profile_lock_blocks_concurrent_access_and_releases_on_drop() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ctx_dir = tmp.path().join("chromium_google_ctx");
+    let lock_path = ctx_dir.join(PROFILE_LOCK_FILE);
+    let singleton = ctx_dir.join("SingletonLock");
+
+    let guard = acquire_profile_lock(&ctx_dir).unwrap();
+    std::fs::write(&singleton, "active-singleton").unwrap();
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&lock_path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+    let meta = std::fs::read_to_string(&lock_path).unwrap();
+    assert!(meta.contains(&format!("pid={}", std::process::id())));
+
+    // Concurrent acquire must fail immediately with holder details
+    let err = acquire_profile_lock(&ctx_dir).err().unwrap();
+    assert!(err.contains("already locked"), "Unexpected error: {err}");
+    assert!(err.contains(&format!("pid={}", std::process::id())));
+
+    // BrowserRuntime::launch must also fail BEFORE deleting SingletonLock
+    let launch_err = BrowserRuntime::launch(&ctx_dir, "about:blank").await.err().unwrap();
+    assert!(launch_err.contains("already locked"), "Unexpected launch error: {launch_err}");
+    assert!(singleton.exists(), "SingletonLock must not be removed while profile lock is held");
+
+    // Releasing guard unlocks immediately for subsequent sessions
+    drop(guard);
+    let reacquired = acquire_profile_lock(&ctx_dir);
+    assert!(reacquired.is_ok(), "Expected lock re-acquisition after Drop");
 }
