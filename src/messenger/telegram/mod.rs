@@ -6,14 +6,14 @@
 //! ## Submodules
 //! - [`formatting`] (`formatting/mod.rs`): Markdown-to-HTML and chunk splitting.
 //! - [`reply`] (`reply.rs`): Reply context extraction and mention filtering.
-//! - [`reply_directives`] (`reply_directives.rs`): `@model` directives and session model display.
-//! - [`session_init`] (`session_init.rs`): Lazy session boot and topic seed synthesis.
-//! - [`history`] (`history.rs`): Persistent JSONL message logging.
-//! - [`handover`] (`handover.rs`): Handover summary across `/new` resets.
-//! - [`handover_helpers`] (`handover_helpers.rs`): Transcript helpers for handover.
-//! - [`commands`] (`commands.rs`): Primary slash command router.
-//! - [`cron_selector`] (`cron_selector.rs`): Inline keyboard selector for cron tasks.
-//! - [`cron_formatter`] (`cron_formatter.rs`): Human-readable cron formatting.
+//! - [`reply_directives`] (`reply_directives.rs`): `@model` directives.
+//! - [`session_init`] (`session_init.rs`): Lazy session boot.
+//! - [`history`] (`history.rs`): JSONL message logging.
+//! - [`handover`] (`handover.rs`): `/new` handover summary.
+//! - [`handover_helpers`] (`handover_helpers.rs`): Handover transcript helpers.
+//! - [`commands`] (`commands.rs`): Slash command router.
+//! - [`cron_selector`] (`cron_selector.rs`): Cron inline keyboard.
+//! - [`cron_formatter`] (`cron_formatter.rs`): Cron display formatter.
 //! - [`stream`] (`stream.rs`): Debounced PTY streaming and progress updates.
 //! - [`transport`] (`transport.rs`): Adapts bus envelopes into Teloxide API calls.
 //! - [`lang`] (`lang.rs`): Language menu and locale persistence.
@@ -28,6 +28,7 @@
 //! - [`review`] (`review.rs`): Review session manager.
 //! - [`review_server`] (`review_server.rs`): Review HTTP server.
 //! - [`review_tunnel`] (`review_tunnel.rs`): Tunnel health & fallback.
+//! - [`review_tunnel_dns`] (`review_tunnel_dns.rs`): DoH DNS & IPv4-pinned readiness probe.
 //! - [`review_store`] (`review_store.rs`): Review token store.
 //! - [`review_callback`] (`review_callback.rs`): Review callbacks.
 //! - [`media_group`] (`media_group.rs`): Album upload aggregator.
@@ -130,8 +131,8 @@ pub mod attachments;
 pub mod attachments_dl;
 pub mod review;
 pub mod review_server;
-/// Quick Tunnel health probe and fallback URL resolver.
 pub mod review_tunnel;
+pub mod review_tunnel_dns;
 pub mod review_store;
 pub mod review_callback;
 #[cfg(test)]

@@ -85,35 +85,13 @@ pub(crate) fn is_loopback_url(url: &str) -> bool {
 /// Probes `GET <base_url>/health` and returns `true` only on HTTP `200 OK` with `"OK"` body.
 pub(crate) async fn probe_tunnel_health(base_url: &str, timeout: Duration) -> bool {
     let health_url = format!("{}/health", base_url.trim_end_matches('/'));
-    let Ok(client) = reqwest::Client::builder()
-        .timeout(timeout)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-    else {
-        return false;
-    };
-    match client.get(&health_url).send().await {
-        Ok(resp) if resp.status() == reqwest::StatusCode::OK => resp
-            .text()
-            .await
-            .map(|body| body.trim() == "OK")
-            .unwrap_or(false),
-        _ => false,
-    }
+    super::review_tunnel_dns::probe_url_exact_body(&health_url, "OK", timeout).await
 }
 
-/// Waits briefly for Cloudflare Quick Tunnel DNS propagation, then verifies `/health` (`200 OK`).
+/// Waits for Cloudflare Quick Tunnel DNS publication on `1.1.1.1`, then verifies `/health` (`200 OK`).
 pub(crate) async fn wait_for_tunnel_ready(base_url: &str) -> bool {
-    tokio::time::sleep(Duration::from_millis(1200)).await;
-    for attempt in 0..2 {
-        if probe_tunnel_health(base_url, Duration::from_millis(2500)).await {
-            return true;
-        }
-        if attempt == 0 {
-            tokio::time::sleep(Duration::from_millis(1200)).await;
-        }
-    }
-    false
+    let health_url = format!("{}/health", base_url.trim_end_matches('/'));
+    super::review_tunnel_dns::wait_for_url_exact_body(&health_url, "OK", Duration::from_secs(14)).await
 }
 
 /// Returns a validated explicit `TUNER_PUBLIC_URL` override if configured in environment.
@@ -205,7 +183,10 @@ async fn spawn_tunnel_monitor(mut child: Child, mut reader: BufReader<ChildStder
     });
 }
 
-async fn read_cloudflared_url_until_registered(reader: &mut BufReader<ChildStderr>) -> Option<String> {
+/// Reads `cloudflared` stderr until both a `trycloudflare.com` URL and `Registered tunnel connection` appear.
+pub(crate) async fn read_cloudflared_url_until_registered(
+    reader: &mut BufReader<ChildStderr>,
+) -> Option<String> {
     let (mut line, mut found_url, mut url_at, start) = (String::new(), None, None::<Instant>, Instant::now());
     while start.elapsed() < Duration::from_secs(12) {
         if url_at.is_some_and(|t| t.elapsed() >= Duration::from_secs(5)) { break; }

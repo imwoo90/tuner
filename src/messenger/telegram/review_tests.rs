@@ -271,4 +271,84 @@ async fn wait_for_server_healthy(port: u16, client: &reqwest::Client) {
         assert_eq!(parse_tunnel_url("INF | https://valid-host-123.trycloudflare.com |"), Some("https://valid-host-123.trycloudflare.com".to_string()));
         assert_eq!(parse_tunnel_url("Requesting on https://api.trycloudflare.com"), None);
     }
+
+    #[test]
+    fn test_doh_ipv4_parser_and_trycloudflare_host_detection() {
+        use super::super::review_tunnel_dns::{
+            is_trycloudflare_host, parse_doh_ipv4_response, DohLookup,
+        };
+        use std::net::Ipv4Addr;
+
+        assert!(is_trycloudflare_host("outreach-ladies-levitra-derby.trycloudflare.com"));
+        assert!(!is_trycloudflare_host("trycloudflare.com"));
+        assert!(!is_trycloudflare_host("127.0.0.1"));
+        assert!(!is_trycloudflare_host("tuner.example.com"));
+
+        let ok_json = r#"{"Status":0,"Answer":[{"type":5,"data":"alias.example."},{"type":1,"data":"104.16.230.132"},{"type":1,"data":"104.16.231.132"}]}"#;
+        assert_eq!(
+            parse_doh_ipv4_response(ok_json),
+            DohLookup::Resolved(vec![
+                Ipv4Addr::new(104, 16, 230, 132),
+                Ipv4Addr::new(104, 16, 231, 132),
+            ])
+        );
+
+        let nxdomain_json = r#"{"Status":3,"Authority":[{"name":"trycloudflare.com","type":6,"TTL":60}]}"#;
+        assert_eq!(parse_doh_ipv4_response(nxdomain_json), DohLookup::NotFound);
+        assert_eq!(parse_doh_ipv4_response(r#"{"Status":0,"Answer":[]}"#), DohLookup::NotFound);
+        assert_eq!(parse_doh_ipv4_response("not-json"), DohLookup::Unavailable);
+    }
+
+    #[tokio::test]
+    async fn test_wait_for_url_exact_body_retries_until_ready_and_rejects_persistent_error() {
+        use axum::{http::StatusCode, routing::get, Router};
+        use super::super::review_tunnel_dns::wait_for_url_exact_body;
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+        use std::time::Duration;
+
+        let hits = Arc::new(AtomicUsize::new(0));
+        let hits_c = hits.clone();
+        let ok_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let ok_port = ok_listener.local_addr().unwrap().port();
+        let ok_srv = tokio::spawn(async move {
+            let app = Router::new().route(
+                "/health",
+                get(move || {
+                    let h = hits_c.clone();
+                    async move {
+                        if h.fetch_add(1, Ordering::SeqCst) < 2 {
+                            (StatusCode::SERVICE_UNAVAILABLE, "warming")
+                        } else {
+                            (StatusCode::OK, "OK")
+                        }
+                    }
+                }),
+            );
+            axum::serve(ok_listener, app).await.ok();
+        });
+
+        let bad_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let bad_port = bad_listener.local_addr().unwrap().port();
+        let bad_srv = tokio::spawn(async move {
+            let app = Router::new().route(
+                "/health",
+                get(|| async { (StatusCode::from_u16(530).unwrap(), "Cloudflare 1033") }),
+            );
+            axum::serve(bad_listener, app).await.ok();
+        });
+
+        assert!(
+            wait_for_url_exact_body(&format!("http://127.0.0.1:{ok_port}/health"), "OK", Duration::from_secs(4)).await
+        );
+        assert!(hits.load(Ordering::SeqCst) >= 3);
+        assert!(
+            !wait_for_url_exact_body(&format!("http://127.0.0.1:{bad_port}/health"), "OK", Duration::from_millis(900)).await
+        );
+
+        ok_srv.abort();
+        bad_srv.abort();
+    }
 }

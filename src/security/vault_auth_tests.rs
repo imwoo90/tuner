@@ -607,3 +607,76 @@ async fn test_vault_profile_lock_blocks_concurrent_access_and_releases_on_drop()
     let reacquired = acquire_profile_lock(&ctx_dir);
     assert!(reacquired.is_ok(), "Expected lock re-acquisition after Drop");
 }
+
+#[tokio::test]
+async fn test_establish_auth_tunnel_unregisters_dead_warm_https_and_returns_no_tunnel_fallback() {
+    use super::vault_auth::tunnel::{establish_auth_tunnel, ActiveTunnel};
+    use axum::routing::post;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let vault_dir = tmp.path().join("vault");
+    std::fs::create_dir_all(&vault_dir).unwrap();
+
+    let unregistered = Arc::new(AtomicBool::new(false));
+    let unreg_c = unregistered.clone();
+    let ipc_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ipc_port = ipc_listener.local_addr().unwrap().port();
+    let ipc_srv = tokio::spawn(async move {
+        let app = Router::new()
+            .route(
+                "/internal/auth/register",
+                post(|| async {
+                    axum::Json(json!({ "public_url": "http://100.111.32.91:8743/auth/tok" }))
+                }),
+            )
+            .route(
+                "/internal/auth/unregister",
+                post(move || {
+                    let u = unreg_c.clone();
+                    async move {
+                        u.store(true, Ordering::SeqCst);
+                        axum::Json(json!({ "removed": true }))
+                    }
+                }),
+            );
+        axum::serve(ipc_listener, app).await.ok();
+    });
+
+    let ep = TunnelEndpointInfo {
+        port: 8743,
+        ipc_port,
+        pid: std::process::id(),
+        ipc_secret: "test-secret".to_string(),
+    };
+    std::fs::write(
+        vault_dir.join("tunnel_endpoint.json"),
+        serde_json::to_string(&ep).unwrap(),
+    )
+    .unwrap();
+
+    // Non-loopback Tailscale/LAN fallback from warm `:8743` is accepted immediately even when no_tunnel=false
+    let (url, mut active) = establish_auth_tunnel(&vault_dir, 19999, "tok", 300, false)
+        .await
+        .unwrap();
+    assert_eq!(url, "http://100.111.32.91:8743/auth/tok");
+    assert!(matches!(active, ActiveTunnel::WarmProxy { .. }));
+    active.teardown().await;
+    assert!(unregistered.load(Ordering::SeqCst));
+    ipc_srv.abort();
+
+    // Verify verify_auth_ping accepts exact HITL_PING_MAGIC and rejects non-200 / wrong body
+    use super::vault_auth::proxy::HITL_PING_MAGIC;
+    use super::vault_auth::tunnel::verify_auth_ping;
+    let ping_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ping_port = ping_listener.local_addr().unwrap().port();
+    let ping_srv = tokio::spawn(async move {
+        let app = Router::new()
+            .route("/auth/ok/ping", get(|| async { HITL_PING_MAGIC }))
+            .route("/auth/bad/ping", get(|| async { (StatusCode::from_u16(530).unwrap(), "error") }));
+        axum::serve(ping_listener, app).await.ok();
+    });
+    assert!(verify_auth_ping(&format!("http://127.0.0.1:{ping_port}/auth/ok"), std::time::Duration::from_secs(2)).await);
+    assert!(!verify_auth_ping(&format!("http://127.0.0.1:{ping_port}/auth/bad"), std::time::Duration::from_millis(900)).await);
+    ping_srv.abort();
+}
