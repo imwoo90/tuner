@@ -3,7 +3,7 @@
 //! ## Overview
 //! Maintains the TTL-refreshed in-memory `agy models` capability cache, base-model
 //! lookup helpers, retired-model auto-healing (`gemini-3.8-flash` / `gemini-4-argon`),
-//! and the `agy 1.6.4` static fallback model catalog.
+//! and the `agy 1.6.7` static fallback model catalog.
 //!
 //! ## Submodules
 //! None (leaf module).
@@ -101,7 +101,7 @@ pub fn is_in_live_catalog(canonical_or_base: &str) -> bool {
     with_live_catalog(|cat| cat.is_some_and(|c| cat_has_base(c, &low)))
 }
 
-/// Static fallback Antigravity (`agy 1.6.4`) model catalog when live `agy models` fails.
+/// Static fallback Antigravity (`agy 1.6.7`) model catalog when live `agy models` fails.
 pub fn fallback_models() -> Vec<String> {
     [
         "gemini-4-neon-high", "gemini-4-neon-xhigh", "gemini-4-neon-medium", "gemini-4-neon-low",

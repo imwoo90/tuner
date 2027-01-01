@@ -9,6 +9,11 @@
 //! ## Search Tags
 //! #error-parser
 
+use super::error_messages::{
+    ERR_AUTH, ERR_CONTEXT_LIMIT, ERR_NOT_FOUND, ERR_RATE_LIMIT, ERR_RATE_LIMIT_PREFIX,
+    ERR_UNAVAILABLE, MSG_CODE_3, MSG_MISSING_KEY, MSG_NOT_FOUND, MSG_PERM_DENIED, MSG_TIMEOUT,
+    SUGG_AUTH, SUGG_CONTEXT, SUGG_MODEL_404, SUGG_OVERLOADED, SUGG_QUOTA, SUGG_RETRY_LATER,
+};
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
@@ -56,25 +61,6 @@ impl AgyErrorPayload {
             && self.error_id.is_none() && self.error.is_none()
     }
 }
-
-const ERR_RATE_LIMIT: &str = "❌ [tuner] Model API rate limit or quota exceeded.";
-const ERR_CONTEXT_LIMIT: &str = "❌ [tuner] Context window or token limit exceeded.";
-const ERR_UNAVAILABLE: &str = "❌ [tuner] Model service is temporarily overloaded or unavailable.";
-const ERR_NOT_FOUND: &str = "❌ [tuner] Model not found or unsupported.";
-const ERR_AUTH: &str = "❌ [tuner] Model API authentication or permission error.";
-
-const SUGG_RETRY_LATER: &str = "💡 Suggestion: Rate limit reached. Please wait a short while before retrying, check 5-hour/weekly quotas with /usage, or switch models with /model (or @flash, @sonnet, @opus, @argon).";
-const SUGG_QUOTA: &str = "💡 Suggestion: Your quota for this model pool has been exhausted. Check 5-hour/weekly reset timers with /usage, or switch models with /model (or @flash, @sonnet, @opus, @argon).";
-const SUGG_CONTEXT: &str = "💡 Suggestion: The prompt or history exceeds the model's context window. Start a fresh session with /new.";
-const SUGG_OVERLOADED: &str = "💡 Suggestion: The provider is experiencing high traffic. Try again shortly, or switch models using /model.";
-const SUGG_MODEL_404: &str = "💡 Suggestion: The selected model does not exist or is unavailable. Use /model to switch to a valid model.";
-const SUGG_AUTH: &str = "💡 Suggestion: Verify your API key in ~/.tuner/.env or check account permissions.";
-
-const MSG_CODE_3: &str = "❌ [tuner] Antigravity model or agent failure (exit code 3).\n💡 Suggestion: The model provider failed to complete the turn. Try again shortly, or switch models with /model.";
-const MSG_MISSING_KEY: &str = "❌ [tuner] API key is missing or not configured.\n💡 Suggestion: Write your API key into ~/.tuner/.env (e.g. PPLX_API_KEY=sk-...).";
-const MSG_TIMEOUT: &str = "❌ [tuner] Antigravity execution timed out.\n💡 Suggestion: Retry with a smaller prompt, or extend the execution timeout.";
-const MSG_PERM_DENIED: &str = "❌ [tuner] Permission denied when executing agy.\n💡 Suggestion: Check execute permissions (chmod +x) for agy.";
-const MSG_NOT_FOUND: &str = "❌ [tuner] agy CLI is not installed or not in PATH.\n💡 Suggestion: Install agy CLI and verify system PATH.";
 
 fn has_any(text: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|&p| text.contains(p))
@@ -170,6 +156,9 @@ fn get_error_guidance(kind: AgyErrorKind, payload: &AgyErrorPayload) -> (&'stati
 
 /// Formats an [`AgyErrorPayload`] with optional active model context.
 pub fn format_agy_error(payload: &AgyErrorPayload, model: Option<&str>) -> String {
+    if let Some(msg) = super::perm_guard::format_user_facing_error(payload) {
+        return msg;
+    }
     let kind = classify_agy_error(payload);
     let (header, suggestion) = get_error_guidance(kind, payload);
     let active_model = model.map(str::trim).filter(|m| !m.is_empty() && *m != "antigravity-default");
@@ -189,8 +178,6 @@ pub fn format_agy_error(payload: &AgyErrorPayload, model: Option<&str>) -> Strin
     }
     out
 }
-
-const ERR_RATE_LIMIT_PREFIX: &str = "❌ [tuner] Model API rate limit or quota exceeded (model: ";
 
 /// Parses CLI stderr and exit status with optional active model context.
 pub fn parse_cli_error(stderr: &str, returncode: i32, model: Option<&str>) -> String {

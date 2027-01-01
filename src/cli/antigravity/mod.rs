@@ -21,6 +21,8 @@
 //! - [`pty_sync`] (`pty_sync.rs`): Per-session PTY prompt initialization lock, applied `/model` tracking, and turn guards.
 //! - [`pty_model_sync`] (`pty_model_sync.rs`): Warm PTY `/model` target synchronization and background-descendant-safe default resets.
 //! - [`ask_fallback`] (`ask_fallback.rs`): Native `AskQuestion` TUI modal probe and Esc+prompt fallback recovery.
+//! - [`perm_guard`] (`perm_guard.rs`): Hidden tool-approval modal fail-fast detector and Esc recovery guard.
+//! - [`error_messages`] (`error_messages.rs`): Diagnostic headers and recovery suggestion templates.
 //! - [`error_parser`] (`error_parser.rs`): User-friendly classification of CLI quota and runtime errors.
 //!
 //! ## Search Tags
@@ -82,9 +84,16 @@ pub mod ask_fallback;
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 /// Unit tests for `ask_fallback` TUI probing and prompt formatting.
 pub mod ask_fallback_tests;
+/// Hidden tool-approval modal fail-fast detector and Esc recovery guard for `agy`.
+pub mod perm_guard;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+/// Unit tests for `perm_guard` tool-confirmation detection and PTY recovery.
+pub mod perm_guard_tests;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 pub mod trust_tests;
+pub(crate) mod error_messages;
 pub mod error_parser;
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]

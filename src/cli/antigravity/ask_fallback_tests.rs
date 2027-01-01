@@ -21,6 +21,8 @@ use crate::cli::AskQuestionData;
 fn test_classify_native_question_modal_ready() {
     let tui = "Question 1/2: Select E2E Target\n> 1. STM32H7\n  2. NRF52840\n  ↑/↓ Navigate · esc Skip";
     assert_eq!(classify_ask_pty_output(tui, 0, 2), AskTuiProbe::NativeReady);
+    let tui_167 = "Question: Select Target\n> 1. STM32H7\n  ↑/↓ navigate · esc skip";
+    assert_eq!(classify_ask_pty_output(tui_167, 0, 1), AskTuiProbe::NativeReady);
     assert_eq!(
         classify_ask_pty_output("Question 2/2: Select E2E Bus\n> 1. SPI_DMA", 1, 2),
         AskTuiProbe::NativeReady

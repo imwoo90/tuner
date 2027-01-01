@@ -33,11 +33,12 @@ pub(crate) enum AskTuiProbe {
 pub(crate) fn classify_ask_pty_output(clean: &str, q_idx: usize, q_total: usize) -> AskTuiProbe {
     let marker = format!("Question {}/{}:", q_idx + 1, q_total);
     let is_perm_prompt = clean.contains("Grant requested permission?");
+    let lower = clean.to_ascii_lowercase();
     if clean.contains(&marker)
         || (q_idx == 0
             && !is_perm_prompt
             && clean.contains("Question")
-            && (clean.contains("esc Skip") || clean.contains("Navigate ·")))
+            && (lower.contains("esc skip") || lower.contains("navigate ·")))
     {
         return AskTuiProbe::NativeReady;
     }

@@ -204,6 +204,30 @@ async fn maybe_reinject_prompt(
     Ok(false)
 }
 
+struct IdleRecovery<'a> {
+    t0: u64,
+    prompt: Option<&'a str>,
+    reinj: bool,
+    retried: bool,
+}
+
+async fn handle_idle_recovery(
+    sessions: &super::session::SessionManager,
+    sid: &str,
+    tp: Option<&PathBuf>,
+    rec: &mut IdleRecovery<'_>,
+    sz: u64,
+    idle: std::time::Duration,
+) -> Result<bool, String> {
+    if maybe_reinject_prompt(sessions, sid, tp, rec.t0, idle, rec.prompt, &mut rec.reinj).await? {
+        return Ok(true);
+    }
+    if idle >= std::time::Duration::from_secs(3) {
+        return super::completion::handle_thinking_only_stall(sessions, sid, tp, &mut rec.t0, sz, &mut rec.retried).await;
+    }
+    Ok(false)
+}
+
 pub(crate) async fn wait_for_log_completion_with_prompt(
     sessions: &super::session::SessionManager,
     sid: &str,
@@ -214,7 +238,8 @@ pub(crate) async fn wait_for_log_completion_with_prompt(
     use std::time::{Duration, Instant};
     let (inact, max_t, start, mut last_act) = (Duration::from_secs(300), Duration::from_secs(3600), Instant::now(), Instant::now());
     let mut last_pty = sessions.get_output_len(sid).await.unwrap_or(0);
-    let (mut t0, mut retried, mut reinj, mut closed) = (sz, false, false, false);
+    let mut rec = IdleRecovery { t0: sz, prompt, reinj: false, retried: false };
+    let (mut closed, mut perm_seen) = (false, None);
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let _w = setup_path_watcher(tp.as_ref(), tx);
     let mut tick = tokio::time::interval(Duration::from_millis(500));
@@ -222,14 +247,12 @@ pub(crate) async fn wait_for_log_completion_with_prompt(
     while last_act.elapsed() < inact && start.elapsed() < max_t {
         check_interruption(sessions, sid).await?;
         let prev = sz;
-        if super::completion::check_completion_step(sessions, sid, tp.as_ref(), t0, &mut sz).await?.is_some() { return Ok(()); }
+        if super::completion::check_completion_step(sessions, sid, tp.as_ref(), rec.t0, &mut sz).await?.is_some() { return Ok(()); }
+        super::perm_guard::poll_permission_block(sessions, sid, sz > prev, &mut perm_seen).await?;
         let pty = sessions.get_output_len(sid).await.unwrap_or(last_pty);
         if sz > prev || pty > last_pty {
             (last_pty, last_act) = (pty, Instant::now());
-        } else if maybe_reinject_prompt(sessions, sid, tp.as_ref(), t0, last_act.elapsed(), prompt, &mut reinj).await?
-            || (last_act.elapsed() >= Duration::from_secs(3)
-                && super::completion::handle_thinking_only_stall(sessions, sid, tp.as_ref(), &mut t0, sz, &mut retried).await?)
-        {
+        } else if handle_idle_recovery(sessions, sid, tp.as_ref(), &mut rec, sz, last_act.elapsed()).await? {
             last_act = Instant::now();
         }
         tokio::select! {
