@@ -3,7 +3,7 @@
 <a href=#3 id=3 data-nosnippet>3</a>//! ## Overview
 <a href=#4 id=4 data-nosnippet>4</a>//! Maintains the TTL-refreshed in-memory `agy models` capability cache, base-model
 <a href=#5 id=5 data-nosnippet>5</a>//! lookup helpers, retired-model auto-healing (`gemini-3.8-flash` / `gemini-4-argon`),
-<a href=#6 id=6 data-nosnippet>6</a>//! and the `agy 1.6.4` static fallback model catalog.
+<a href=#6 id=6 data-nosnippet>6</a>//! and the `agy 1.6.7` static fallback model catalog.
 <a href=#7 id=7 data-nosnippet>7</a>//!
 <a href=#8 id=8 data-nosnippet>8</a>//! ## Submodules
 <a href=#9 id=9 data-nosnippet>9</a>//! None (leaf module).
@@ -101,7 +101,7 @@
 <a href=#101 id=101 data-nosnippet>101</a>    with_live_catalog(|cat| cat.is_some_and(|c| cat_has_base(c, <span class="kw-2">&amp;</span>low)))
 <a href=#102 id=102 data-nosnippet>102</a>}
 <a href=#103 id=103 data-nosnippet>103</a>
-<a href=#104 id=104 data-nosnippet>104</a><span class="doccomment">/// Static fallback Antigravity (`agy 1.6.4`) model catalog when live `agy models` fails.
+<a href=#104 id=104 data-nosnippet>104</a><span class="doccomment">/// Static fallback Antigravity (`agy 1.6.7`) model catalog when live `agy models` fails.
 <a href=#105 id=105 data-nosnippet>105</a></span><span class="kw">pub fn </span>fallback_models() -&gt; Vec&lt;String&gt; {
 <a href=#106 id=106 data-nosnippet>106</a>    [
 <a href=#107 id=107 data-nosnippet>107</a>        <span class="string">"gemini-4-neon-high"</span>, <span class="string">"gemini-4-neon-xhigh"</span>, <span class="string">"gemini-4-neon-medium"</span>, <span class="string">"gemini-4-neon-low"</span>,
