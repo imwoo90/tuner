@@ -18,9 +18,9 @@
 //! - [`transport`] (`transport.rs`): Adapts bus envelopes into Teloxide API calls.
 //! - [`lang`] (`lang.rs`): Language menu and locale persistence.
 //! - [`callbacks`] (`callbacks.rs`): Callback query dispatcher.
-//! - [`ask_callbacks`] (`ask_callbacks.rs`): Callback handlers for `ask_question`.
-//! - [`ask_helpers`] (`ask_helpers.rs`): Active session prompt feeding helpers.
-//! - [`ask_process`] (`ask_process.rs`): Multi-step `ask_question` state machine.
+//! - [`ask_callbacks`] (`ask_callbacks.rs`): `ask_question` callbacks.
+//! - [`ask_helpers`] (`ask_helpers.rs`): Active session prompt helpers.
+//! - [`ask_process`] (`ask_process.rs`): `ask_question` state machine.
 //! - [`multi_select`] (`multi_select.rs`): Multi-option keyboard toggle state.
 //! - [`runner`] (`runner.rs`): Teloxide dispatcher setup and polling loop.
 //! - [`attachments`] (`attachments.rs`): Outbound file delivery.
@@ -36,7 +36,8 @@
 //! - [`observer_subagents`] (`observer_subagents.rs`): Subagent progress streaming.
 //! - [`async_observer`] (`async_observer.rs`): Async turn completion watcher.
 //! - [`commands_usage`] (`commands_usage.rs`): `/usage` dispatcher.
-//! - [`commands_usage_agy`] (`commands_usage_agy.rs`): CloudCode quota for `agy`.
+//! - [`commands_usage_agy`] (`commands_usage_agy.rs`): `agy` quota client.
+//! - [`commands_usage_agy_cli`] (`commands_usage_agy_cli.rs`): `agy usage --json` CLI reader.
 //! - [`commands_usage_claude`] (`commands_usage_claude.rs`): Quota/JSONL for `claude`.
 //! - [`commands_usage_codex`] (`commands_usage_codex.rs`): RPC/JSONL for `codex`.
 //! - [`commands_session`] (`commands_session.rs`): `/new`, `/stop`, `/abort` handlers.
@@ -145,6 +146,7 @@ pub mod observer_subagents;
 pub mod async_observer;
 pub mod commands_usage;
 pub mod commands_usage_agy;
+pub mod commands_usage_agy_cli;
 pub mod commands_usage_claude;
 pub mod commands_usage_codex;
 #[cfg(test)]

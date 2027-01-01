@@ -91,6 +91,107 @@ Press Esc or q to exit
         let ready_frame_refreshes = "└ Models & Quota\nGEMINI MODELS\nWeekly Limit Remaining\n47.88%\nRefreshes in 85h 0m\nFive Hour Limit Remaining\n91.37%\nRefreshes in 4h 23m\nCLAUDE AND GPT MODELS\nWeekly Limit Remaining\n0.00%\nRefreshes in 15h 16m\nFive Hour Limit Remaining\nRefreshes in 2h 10m\n↑/↓ Scroll · esc Close\n";
         assert!(is_quota_modal_ready(ready_frame_refreshes));
         assert!(is_quota_modal_ready(SAMPLE_AGY_USAGE));
+
+        let ready_167_available = "└ Models & Quota\nAccount: u@e.com\nGEMINI MODELS\nWeekly Limit Remaining\n[███░░] 69.03%\nRefreshes in 1d 1h\nFive Hour Limit Remaining\n[█████] 98.35%\nRefreshes in 1h 13m\nCLAUDE AND GPT MODELS\nWeekly Limit Remaining\n[█████] 100.00%\nQuota available\nFive Hour Limit Remaining\n[█████] 100.00%\nQuota available\n";
+        assert!(is_quota_modal_ready(ready_167_available));
+    }
+
+    #[test]
+    fn test_parse_quota_report_ignores_earlier_gemini_mentions_and_stale_frames() {
+        let multi_frame = concat!(
+            "Using GEMINI_API_KEY in workspace...\n",
+            "GEMINI MODELS\n  Loading...\n",
+            "└ Models & Quota\n  Account: wimzzang@gmail.com\n\n",
+            "GEMINI MODELS\r\n  Models within this group: Gemini Neon, Gemini Carbon\r\n\n",
+            "  Weekly Limit Remaining\n[██████████░░░░░] 68.96%\nRefreshes in 1d 1h 36m\r\n\n",
+            "  Five Hour Limit Remaining\n[██████████████░] 98.04%\nRefreshes in 1h 11m\r\n\n\n",
+            "CLAUDE AND GPT MODELS\r\n  Models within this group: Claude Opus 5.5\r\n\n",
+            "  Weekly Limit Remaining\n[███████████████] 100.00%\nQuota available\r\n\n",
+            "  Five Hour Limit Remaining\n[███████████████] 100.00%\nQuota available\r\n"
+        );
+        let report = parse_quota_report(multi_frame);
+        assert_eq!(report.account.as_deref(), Some("wimzzang@gmail.com"));
+        let gemini = report.gemini.expect("Gemini group must not be dropped by earlier GEMINI matches");
+        assert!((gemini.weekly.unwrap().pct - 68.96).abs() < 0.01);
+        assert!((gemini.five_hour.unwrap().pct - 98.04).abs() < 0.01);
+        let claude = report.claude.expect("Claude group expected");
+        assert_eq!(claude.weekly.unwrap().detail, "Quota available");
+        assert_eq!(claude.five_hour.unwrap().pct, 100.0);
+    }
+
+    #[test]
+    fn test_parse_agy_usage_cli_json_v167_schema() {
+        use crate::messenger::telegram::commands_usage_agy_cli::parse_agy_usage_cli_json;
+        let raw = r#"{"conversation_id":"","status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.6897767,"reset_time":"2099-01-02T23:25:08Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.98133045,"reset_time":"2099-01-01T23:00:11Z"}]},{"name":"Claude and GPT models","buckets":[{"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},{"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":1}]}]}}}"#;
+        let rep = parse_agy_usage_cli_json(raw, Some("wimzzang@gmail.com")).unwrap();
+        assert_eq!(rep.account.as_deref(), Some("wimzzang@gmail.com"));
+        let g = rep.gemini.unwrap();
+        assert!((g.weekly.as_ref().unwrap().pct - 68.97767).abs() < 0.01);
+        assert!(g.weekly.unwrap().detail.starts_with("Refreshes in"));
+        assert!((g.five_hour.unwrap().pct - 98.133045).abs() < 0.01);
+        let c = rep.claude.unwrap();
+        assert_eq!(c.weekly.as_ref().unwrap().pct, 100.0);
+        assert_eq!(c.weekly.unwrap().detail, "Quota available");
+        assert_eq!(c.five_hour.unwrap().pct, 100.0);
+    }
+
+    #[tokio::test]
+    async fn test_query_antigravity_quota_cli_reads_unified_token_email() {
+        use crate::messenger::telegram::commands_usage_agy_cli::{
+            query_antigravity_quota_cli, resolve_agy_oauth_token_path,
+        };
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let agy_dir = dir.path().join(".gemini/antigravity-cli");
+        std::fs::create_dir_all(&agy_dir).unwrap();
+        std::fs::write(
+            agy_dir.join("antigravity-oauth-token"),
+            r#"{"token":{"access_token":"old"}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            agy_dir.join("antigravity-oauth-token-unified"),
+            r#"{"id_token_email":"unified@example.com","token":{"access_token":"new"}}"#,
+        )
+        .unwrap();
+        assert!(resolve_agy_oauth_token_path(dir.path()).ends_with("antigravity-oauth-token-unified"));
+
+        let fake_agy = dir.path().join("fake-agy.sh");
+        std::fs::write(
+            &fake_agy,
+            "#!/bin/sh\nprintf '%s\\n' '{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[{\"name\":\"Gemini Models\",\"buckets\":[{\"id\":\"gemini-weekly\",\"window\":\"weekly\",\"remaining_fraction\":0.72,\"reset_time\":\"2099-01-02T00:00:00Z\"},{\"id\":\"gemini-5h\",\"window\":\"5h\",\"remaining_fraction\":0.95,\"reset_time\":\"2099-01-01T00:00:00Z\"}]},{\"name\":\"Claude and GPT models\",\"buckets\":[{\"id\":\"3p-weekly\",\"window\":\"weekly\",\"remaining_fraction\":1},{\"id\":\"3p-5h\",\"window\":\"5h\",\"remaining_fraction\":1}]}]}}}'\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&fake_agy, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut env = std::collections::HashMap::new();
+        env.insert("HOME".to_string(), dir.path().to_string_lossy().to_string());
+        let rep = query_antigravity_quota_cli(&fake_agy.to_string_lossy(), &env)
+            .await
+            .unwrap();
+        assert_eq!(rep.account.as_deref(), Some("unified@example.com"));
+        assert!((rep.gemini.unwrap().weekly.unwrap().pct - 72.0).abs() < 0.01);
+        assert_eq!(rep.claude.unwrap().five_hour.unwrap().pct, 100.0);
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn test_query_antigravity_quota_cli_real_e2e() {
+        use crate::messenger::telegram::commands_usage_agy_cli::query_antigravity_quota_cli;
+        let env: std::collections::HashMap<String, String> = std::env::vars().collect();
+        let report = query_antigravity_quota_cli("agy", &env)
+            .await
+            .expect("agy usage --json should succeed");
+        assert!(report.account.is_some(), "Account email should be resolved from unified token");
+        let gemini = report.gemini.as_ref().expect("Gemini models group expected");
+        assert!(gemini.weekly.is_some() && gemini.five_hour.is_some());
+        let claude = report.claude.as_ref().expect("Claude models group expected");
+        assert!(claude.weekly.is_some() && claude.five_hour.is_some());
+        let rendered = render_quota_message(&report);
+        println!("CLI E2E Rendered:\n{}", rendered);
+        assert!(rendered.contains("GEMINI MODELS (Flash, Pro)"));
+        assert!(rendered.contains("CLAUDE AND GPT MODELS (Opus, Sonnet, GPT)"));
     }
 
     #[test]

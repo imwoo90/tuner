@@ -94,7 +94,7 @@ pub fn parse_limit(text: &str, header: &str) -> Option<QuotaLimit> {
 
 /// Executes `parse_group_block` (parse group block).
 pub fn parse_group_block(text: &str, marker: &str) -> Option<ModelQuotaGroup> {
-    let slice = &text[text.find(marker)?..];
+    let slice = &text[text.rfind(marker)?..];
     let block: String = slice.lines().skip(1).take_while(|l| !l.contains("MODELS")).collect::<Vec<_>>().join("\n");
     let weekly = parse_limit(&block, "Weekly Limit");
     let five_hour = ["Five Hour Limit", "5-Hour Limit", "5 Hour Limit"].iter().find_map(|h| parse_limit(&block, h));
@@ -109,7 +109,9 @@ pub fn parse_quota_report(raw: &str) -> QuotaReport {
         .and_then(|l| l.split("Account").nth(1))
         .map(|v| v.trim_start_matches(':').trim().to_string())
         .filter(|v| !v.is_empty());
-    QuotaReport { account, gemini: parse_group_block(&s, "GEMINI"), claude: parse_group_block(&s, "CLAUDE"), raw_fallback: s }
+    let gemini = parse_group_block(&s, "GEMINI MODELS").or_else(|| parse_group_block(&s, "GEMINI"));
+    let claude = parse_group_block(&s, "CLAUDE AND GPT MODELS").or_else(|| parse_group_block(&s, "CLAUDE"));
+    QuotaReport { account, gemini, claude, raw_fallback: s }
 }
 
 /// Evaluates whether the Antigravity quota modal has finished loading its model groups.
@@ -118,9 +120,9 @@ pub fn is_quota_modal_ready(text: &str) -> bool {
     if !clean.contains("GEMINI MODELS") || !clean.contains("CLAUDE AND GPT MODELS") {
         return false;
     }
-    let after = clean.split("CLAUDE AND GPT MODELS").nth(1).unwrap_or("");
+    let after = clean.rsplit("CLAUDE AND GPT MODELS").next().unwrap_or("");
     let has_5h = ["Five Hour Limit", "5-Hour Limit", "5 Hour Limit"].iter().any(|p| after.contains(p));
-    has_5h && ["Refreshes", "Resets", "Disabled"].iter().any(|p| after.contains(p))
+    has_5h && ["Refreshes", "Resets", "Disabled", "Quota available", "Quota exhausted"].iter().any(|p| after.contains(p))
 }
 
 async fn read_quota_modal_pass(cli: &AntigravityCli, sid: &str, settle_ms: u64) -> Result<String, String> {

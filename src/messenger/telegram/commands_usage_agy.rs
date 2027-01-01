@@ -16,43 +16,14 @@ use teloxide::prelude::*;
 use crate::cli::antigravity::AntigravityCli;
 use crate::session::{data::SessionData, manager::SessionManager};
 use super::commands::send_reply;
-use super::commands_usage::{
-    query_quota_from_pty, render_quota_message, ModelQuotaGroup, QuotaLimit, QuotaReport,
+use super::commands_usage::{query_quota_from_pty, render_quota_message, QuotaReport};
+use super::commands_usage_agy_cli::{
+    parse_quota_group_buckets, query_antigravity_quota_cli, resolve_agy_oauth_token_path,
 };
-use super::commands_usage_claude::format_reset_timestamp;
 
 const AGY_USER_AGENT: &str = "antigravity/cli/1.5.9 (aidev_client; os_type=linux; arch=amd64; cl=1017748741; auth_method=consumer)";
 const AGY_CLOUDCODE_BASE: &str = "https://daily-cloudcode-pa.googleapis.com";
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
-
-fn parse_agy_group_entries(g: &Value) -> Option<ModelQuotaGroup> {
-    let (mut weekly, mut five_hour) = (None, None);
-    let items_opt = g.get("buckets").or_else(|| g.get("entries")).and_then(Value::as_array);
-    if let Some(items) = items_opt {
-        for item in items {
-            let bid = item.get("bucketId").or_else(|| item.get("quotaId")).and_then(Value::as_str).unwrap_or("");
-            let win = item.get("window").and_then(Value::as_str).unwrap_or("");
-            let label = item.get("displayName").or_else(|| item.get("label")).and_then(Value::as_str).unwrap_or("");
-            let frac = item.get("remainingFraction").and_then(Value::as_f64);
-            let detail = item.get("resetTime").and_then(Value::as_str).map(format_reset_timestamp).unwrap_or_default();
-            let pct = (frac.unwrap_or(0.0) * 100.0).clamp(0.0, 100.0);
-            let lim = QuotaLimit { pct, detail };
-            if win == "weekly" || bid.ends_with("weekly") || label.contains("Weekly") {
-                weekly = Some(lim);
-            } else if win == "5h" || bid.ends_with("5h") || label.contains("5-Hour") || label.contains("Five Hour") {
-                five_hour = Some(lim);
-            }
-        }
-    }
-    if weekly.as_ref().is_some_and(|w| w.pct == 0.0)
-        && let Some(ref mut f) = five_hour
-        && f.pct == 0.0
-        && f.detail.is_empty()
-    {
-        f.detail = "Disabled: Weekly limit hit.".to_string();
-    }
-    (weekly.is_some() || five_hour.is_some()).then_some(ModelQuotaGroup { weekly, five_hour })
-}
 
 /// Parses the Google CloudCode `retrieveUserQuotaSummary` JSON response into a [`QuotaReport`].
 pub fn parse_antigravity_quota_json(
@@ -75,12 +46,13 @@ pub fn parse_antigravity_quota_json(
     let (mut gemini, mut claude) = (None, None);
     for g in groups {
         let lower = g
-            .get("displayName")
+            .get("name")
+            .or_else(|| g.get("displayName"))
             .or_else(|| g.get("groupName"))
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_ascii_lowercase();
-        if let Some(group) = parse_agy_group_entries(g) {
+        if let Some(group) = parse_quota_group_buckets(g, false) {
             if lower.contains("gemini") {
                 gemini = Some(group);
             } else if lower.contains("claude") || lower.contains("gpt") {
@@ -202,14 +174,14 @@ pub async fn query_antigravity_quota_http_with_urls(
     parse_antigravity_quota_json(&quota_val, email.as_deref(), tier)
 }
 
-/// Queries Antigravity quota directly from Google's CloudCode endpoint using the default token file.
+/// Queries Antigravity quota directly from Google's CloudCode endpoint using the active token file.
 pub async fn query_antigravity_quota_http() -> Result<QuotaReport, String> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
-    let token_path = PathBuf::from(home).join(".gemini/antigravity-cli/antigravity-oauth-token");
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/root".to_string()));
+    let token_path = resolve_agy_oauth_token_path(&home);
     query_antigravity_quota_http_with_urls(&token_path, AGY_CLOUDCODE_BASE, GOOGLE_TOKEN_URL).await
 }
 
-/// Queries Antigravity quota via CloudCode HTTP with non-intrusive idle PTY fallback.
+/// Queries Antigravity quota via `agy usage --json`, falling back to CloudCode HTTP and idle PTY.
 pub async fn query_antigravity_quota_with_fallback(
     sessions: &SessionManager,
     cli: &AntigravityCli,
@@ -217,6 +189,10 @@ pub async fn query_antigravity_quota_with_fallback(
     cid: i64,
     tid: Option<i64>,
 ) -> Result<QuotaReport, String> {
+    let cli_env = cli.build_env();
+    if let Ok(r) = query_antigravity_quota_cli("agy", &cli_env).await {
+        return Ok(r);
+    }
     let err = match query_antigravity_quota_http().await {
         Ok(r) => return Ok(r),
         Err(e) => e,
